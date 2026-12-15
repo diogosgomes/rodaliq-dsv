@@ -1,0 +1,2 @@
+Rodaliq DSV - ambiente de desenvolvimento. Gerado automaticamente a partir do app da producao.
+Nao edite estes arquivos a mao: rode build_dsv.py. Nao e o Rodaliq real; so dados de teste.
