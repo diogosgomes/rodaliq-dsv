@@ -3990,15 +3990,17 @@ function formCiclo(foco){
   // só as plataformas em que a pessoa tem lançamento ou ciclo informado (a tocada no lápis vem primeiro); sem nenhuma, mostra todas
   const usa=p=>!!man[p]||(S.tb_corridas||[]).some(x=>x.plataforma===p)||(S.tb_repasses||[]).some(x=>x.plataforma===p),f0=typeof foco==='string'&&plats0.includes(foco)?foco:'';
   const ordem=[...(f0?[f0]:[]),...plats0.filter(p=>usa(p)&&p!==f0)],plats=[...ordem,...plats0.filter(p=>!ordem.includes(p))],temMais=ordem.length>0&&ordem.length<plats0.length;
-  plats.forEach(p=>{const oculta=temMais&&!ordem.includes(p),cd=cicloDe(p),st=!cd?'Ainda não informado':cd.fonte==='manual'?'Informado por você':'✓ Detectado dos seus repasses';
-    campos.push({k:'i_'+kk(p),l:p+' · o período começa na',t:'select',op:[NAO,...CICLO_DIAS],help:st,...(oculta?{hide:true,showIf:['mostra',TODAS]}:{})},{k:'d_'+kk(p),l:p+' · o dinheiro cai na',t:'select',op:[NAO,...CICLO_DIAS.map(x=>x+' seguinte')],...(oculta?{hide:true,showIf:['mostra',TODAS]}:{})});
-    val['i_'+kk(p)]=cd?CICLO_DIAS[cd.ini]:NAO;val['d_'+kk(p)]=cd?CICLO_DIAS[cd.dep]+' seguinte':NAO});
+  plats.forEach(p=>{const oculta=temMais&&!ordem.includes(p),cd=cicloDe(p),st=!cd?'Ainda não informado':cd.fonte==='manual'?'Informado por você':'✓ Detectado dos seus repasses',ex=oculta?{hide:true,showIf:['mostra',TODAS]}:{},pa=cd?cicloPeriodos(cd,hoje())[1]:null;
+    campos.push({k:'i_'+kk(p),l:p+' · o período de repasse começa em',t:'date',allowFuture:true,help:st,...ex},{k:'f_'+kk(p),l:p+' · e termina em',t:'date',allowFuture:true,help:'O período semanal tem 7 dias. Exemplo: 07/12 a 13/12.',...ex},{k:'d_'+kk(p),l:p+' · o dinheiro cai na',t:'select',op:[NAO,...CICLO_DIAS.map(x=>x+' seguinte')],...ex});
+    val['i_'+kk(p)]=pa?pa.ini:'';val['f_'+kk(p)]=pa?pa.fim:'';val['d_'+kk(p)]=cd?CICLO_DIAS[cd.dep]+' seguinte':NAO});
   if(temMais){campos.push({k:'mostra',l:'Plataformas exibidas',t:'select',op:['Só as que você usa',TODAS],help:'Para informar o ciclo de uma plataforma em que você ainda não lançou nada, escolha "Todas".'});val.mostra='Só as que você usa'}
-  openForm({titulo:'Ciclo de repasse',sub:'Diga em que dia da semana começa o período de cada plataforma e em que dia o dinheiro cai (o primeiro depois do fim do período). O Rodaliq usa isso para estimar o próximo repasse. Por enquanto, só ciclo semanal. Se já há repasses lançados, o app sugere o ciclo e você corrige se estiver diferente.',campos,val,
+  openForm({titulo:'Ciclo de repasse',sub:'Informe o período de um repasse de cada plataforma (7 dias, por exemplo 07/12 a 13/12) e o dia da semana em que o dinheiro cai (o primeiro depois do fim do período). O Rodaliq usa isso para estimar o próximo repasse. Por enquanto, só ciclo semanal. Se já há repasses lançados, o app sugere o período e você corrige se estiver diferente.',campos,val,
     onSave:o=>{const nv=Object.assign({},man);let er='';const mudou=[];
-      plats.forEach(p=>{const i=CICLO_DIAS.indexOf(o['i_'+kk(p)]),d=CICLO_DIAS.indexOf(String(o['d_'+kk(p)]||'').replace(/ seguinte$/,''));
-        if(i<0&&d<0){delete nv[p];return}
-        if(i<0||d<0){er=er||'Em '+p+', informe os dois dias ou deixe os dois em branco.';return}
+      plats.forEach(p=>{const a=o['i_'+kk(p)]||'',z=o['f_'+kk(p)]||'',d=CICLO_DIAS.indexOf(String(o['d_'+kk(p)]||'').replace(/ seguinte$/,''));
+        if(!a&&!z&&d<0){delete nv[p];return}
+        if(!dataIso(a)||!dataIso(z)||d<0){er=er||'Em '+p+', informe as duas datas do período e o dia em que o dinheiro cai, ou deixe tudo em branco.';return}
+        if(diasEntreIso(a,z)!==6){er=er||'Em '+p+', o período semanal tem 7 dias (por exemplo, 07/12 a 13/12). Ciclos de outro tamanho ainda não são atendidos.';return}
+        const i=dowIso(a);
         const det=cicloDetecta(p);if(det&&det.ini===i&&det.dep===d&&!man[p]){delete nv[p];return}
         if(!man[p]||man[p].ini!==i||man[p].dep!==d)mudou.push(p+' '+CICLO_DIAS[i]+' → '+CICLO_DIAS[d]);nv[p]={ini:i,dep:d}});
       if(er)return er;
