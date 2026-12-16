@@ -3966,8 +3966,8 @@ function cicloMedia(p){
 function prevRepHtml(g,pf){
   const hj=hoje();let h='';
   cicloPlats(g).filter(p=>pf==='Todas'||pf===p).forEach(p=>{
-    const c=cicloDe(p),lapis=`<button type="button" class="ib" data-ciclo="1" aria-label="Ajustar o ciclo de repasse do ${esc(p)}" title="Ajustar o ciclo de repasse">✎</button>`;
-    if(!c){if((S.tb_corridas||[]).some(x=>x.plataforma===p))h+=`<div class="card rpvConv"><span class="small muted">${esc(p)} · prévia de repasse</span><p style="margin:4px 0 2px"><b>Quer ver quanto vai cair no seu repasse?</b></p><div class="small muted">Informe o ciclo de repasse do ${esc(p)} e o Rodaliq calcula uma estimativa a partir dos seus lançamentos.</div><div style="margin-top:10px"><button type="button" class="btn sec sm" data-ciclo="1">Informar ciclo de repasse</button></div></div>`;return}
+    const c=cicloDe(p),lapis=`<button type="button" class="ib" data-ciclo="${esc(p)}" aria-label="Ajustar o ciclo de repasse do ${esc(p)}" title="Ajustar o ciclo de repasse">✎</button>`;
+    if(!c){if((S.tb_corridas||[]).some(x=>x.plataforma===p))h+=`<div class="card rpvConv"><span class="small muted">${esc(p)} · prévia de repasse</span><p style="margin:4px 0 2px"><b>Quer ver quanto vai cair no seu repasse?</b></p><div class="small muted">Informe o ciclo de repasse do ${esc(p)} e o Rodaliq calcula uma estimativa a partir dos seus lançamentos.</div><div style="margin-top:10px"><button type="button" class="btn sec sm" data-ciclo="${esc(p)}">Informar ciclo de repasse</button></div></div>`;return}
     cicloPeriodos(c,hj).forEach(per=>{
       const d=cicloDias(p,per.ini,per.fim);if(!d.length||cicloLancado(p,per))return;
       const v=r2(sum(d,x=>x.valor)),atraso=hj>per.dep,podeLancar=hj>=per.dep,dl=new Set(d.map(x=>x.data)),ndias=dl.size,ntot=[0,1,2,3,4,5,6].map(i=>addDiasIso(per.ini,i)).filter(x=>diaConta(x)||dl.has(x)).length;
@@ -3983,13 +3983,17 @@ function prevRepHtml(g,pf){
   });
   return h?`<div style="display:grid;gap:10px;margin-bottom:12px">${h}</div>`:'';
 }
-function formCiclo(){
-  const grupos=[...(!abaOff('corridas')?['corridas']:[]),...(!abaOff('ifood')?['entregas']:[])],plats=grupos.flatMap(cicloPlats);
-  if(!plats.length)return;
-  const c=cfg(),man=c.ciclosRep||{},NAO='— não informado —',campos=[],val={},kk=p=>p.replace(/\W/g,'_');
-  plats.forEach(p=>{const cd=cicloDe(p),st=!cd?'Ainda não informado':cd.fonte==='manual'?'Informado por você':'✓ Detectado dos seus repasses';
-    campos.push({k:'i_'+kk(p),l:p+' · o período começa na',t:'select',op:[NAO,...CICLO_DIAS],help:st},{k:'d_'+kk(p),l:p+' · o dinheiro cai na',t:'select',op:[NAO,...CICLO_DIAS.map(x=>x+' seguinte')]});
+function formCiclo(foco){
+  const grupos=[...(!abaOff('corridas')?['corridas']:[]),...(!abaOff('ifood')?['entregas']:[])],plats0=grupos.flatMap(cicloPlats);
+  if(!plats0.length)return;
+  const c=cfg(),man=c.ciclosRep||{},NAO='— não informado —',TODAS='Todas',campos=[],val={},kk=p=>p.replace(/\W/g,'_');
+  // só as plataformas em que a pessoa tem lançamento ou ciclo informado (a tocada no lápis vem primeiro); sem nenhuma, mostra todas
+  const usa=p=>!!man[p]||(S.tb_corridas||[]).some(x=>x.plataforma===p)||(S.tb_repasses||[]).some(x=>x.plataforma===p),f0=typeof foco==='string'&&plats0.includes(foco)?foco:'';
+  const ordem=[...(f0?[f0]:[]),...plats0.filter(p=>usa(p)&&p!==f0)],plats=[...ordem,...plats0.filter(p=>!ordem.includes(p))],temMais=ordem.length>0&&ordem.length<plats0.length;
+  plats.forEach(p=>{const oculta=temMais&&!ordem.includes(p),cd=cicloDe(p),st=!cd?'Ainda não informado':cd.fonte==='manual'?'Informado por você':'✓ Detectado dos seus repasses';
+    campos.push({k:'i_'+kk(p),l:p+' · o período começa na',t:'select',op:[NAO,...CICLO_DIAS],help:st,...(oculta?{hide:true,showIf:['mostra',TODAS]}:{})},{k:'d_'+kk(p),l:p+' · o dinheiro cai na',t:'select',op:[NAO,...CICLO_DIAS.map(x=>x+' seguinte')],...(oculta?{hide:true,showIf:['mostra',TODAS]}:{})});
     val['i_'+kk(p)]=cd?CICLO_DIAS[cd.ini]:NAO;val['d_'+kk(p)]=cd?CICLO_DIAS[cd.dep]+' seguinte':NAO});
+  if(temMais){campos.push({k:'mostra',l:'Plataformas exibidas',t:'select',op:['Só as que você usa',TODAS],help:'Para informar o ciclo de uma plataforma em que você ainda não lançou nada, escolha "Todas".'});val.mostra='Só as que você usa'}
   openForm({titulo:'Ciclo de repasse',sub:'Diga em que dia da semana começa o período de cada plataforma e em que dia o dinheiro cai (o primeiro depois do fim do período). O Rodaliq usa isso para estimar o próximo repasse. Por enquanto, só ciclo semanal. Se já há repasses lançados, o app sugere o ciclo e você corrige se estiver diferente.',campos,val,
     onSave:o=>{const nv=Object.assign({},man);let er='';const mudou=[];
       plats.forEach(p=>{const i=CICLO_DIAS.indexOf(o['i_'+kk(p)]),d=CICLO_DIAS.indexOf(String(o['d_'+kk(p)]||'').replace(/ seguinte$/,''));
@@ -8123,7 +8127,7 @@ $('#view').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return
 $('#view').addEventListener('click',e=>{
   {const cd=e.target.closest('[data-caldia]');if(cd){calDia(cd.dataset.caldia);return}}
   {const lr=e.target.closest('[data-lancarrep]');if(lr){const[p,ini,fim,dep]=lr.dataset.lancarrep.split('|');(cicloGrupo(p)==='corridas'?formRepasse:formRepasseIfood)({data:dep<=hoje()?dep:hoje(),plataforma:p,ini,fim,veiculo:cfg().veiculoPadrao});return}}
-  if(e.target.closest('[data-ciclo]')){formCiclo();return}
+  {const bc=e.target.closest('[data-ciclo]');if(bc){formCiclo(bc.dataset.ciclo);return}}
   if(e.target.closest('[data-acao=reservas]')){irReservas();return}
   if(e.target.closest('[data-acao=rvnovo]')){formReserva();return}
   {const sb=e.target.closest('[data-rvs]');if(sb){UI.rvSub=sb.dataset.rvs;render();return}}
