@@ -1959,12 +1959,14 @@ function formRepasseIfood(r){
     onSave:o=>{const er=fechaOutra(o,'entregas');if(er)return er;if(o.ini&&o.fim&&o.ini>o.fim)return'O início do período é depois do fim.';upsert('tb_repasses',Object.assign({id:r.id||uid('r')},o))},
     onDel:r.id?()=>remover('tb_repasses',r.id):null});
 }
-function voltaBanner(sec){const v=UI.voltaRep;if(!v||v.sec!==sec)return '';const r=S.tb_repasses.find(x=>x.id===v.id);if(!r)return '';
+function voltaBanner(sec){const v=UI.voltaRep;if(!v||v.sec!==sec)return '';
+  if(!v.id)return `<div class="note am" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px"><b>Lançando os dias que faltam</b> (período ${fmtD(v.ini)} a ${fmtD(v.fim)}). Lance os dias e volte para ver a estimativa.</span><button type="button" class="chip on" data-voltarep="1">← Voltar aos repasses</button></div>`;
+  const r=S.tb_repasses.find(x=>x.id===v.id);if(!r)return '';
   return `<div class="note am" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px"><b>Conferindo o repasse de ${fmtD(r.data)}</b>${r.ini&&r.fim?' (período '+fmtD(r.ini)+' a '+fmtD(r.fim)+')':''}. Lance ou corrija os dias desse período e volte para conferir.</span><button type="button" class="chip on" data-voltarep="1">← Voltar aos repasses</button></div>`}
 function vIfood(){
   const sub=UI.sub.ifood||'diario',meta=cfg().metaDiaria,ym=UI.mes,br=!foraBR(),pf=(PLAT_ENT.includes(UI.entPlat)||UI.entPlat===OUTROS)?UI.entPlat:'Todas',entFp=r=>pf==='Todas'||r.plataforma===pf,tagPl=r=>`<span class="tag pEnt${r.plataforma==='99Food'?' dash':''}">${esc(platRot(r))}</span>`;
   if(sub==='diario'){const g=mesGuard();if(g)return g}
-  let h=`<div class="toolbar"><div class="subtabs" style="margin:0"><button class="chip${sub==='diario'?' on':''}" data-sub="ifood:diario">Diário</button><button class="chip${sub==='repasses'?' on':''}" data-sub="ifood:repasses">Repasses semanais</button></div>${monthPicker(mesIni())}${veicPicker()}<span class="sp"></span>${sub==='diario'?'<button class="btn sm" data-new="ifood">＋ Entregas<span class="kbd"> (L)</span></button>':'<button class="btn sm" data-new="ifoodRep">＋ Repasse<span class="kbd"> (L)</span></button>'}</div><div class="toolbar" role="group" aria-label="Filtrar por plataforma"><span class="small muted"><b>Plataforma:</b></span><div class="subtabs" style="margin:0">${['Todas',...PLAT_ENT,OUTROS].map(p=>`<button class="chip${pf===p?' on':''}" data-entp="${p}">${p}</button>`).join('')}</div></div>${mesNota()}`;
+  let h=`<div class="toolbar"><div class="subtabs" style="margin:0"><button class="chip${sub==='diario'?' on':''}" data-sub="ifood:diario">Diário</button><button class="chip${sub==='repasses'?' on':''}" data-sub="ifood:repasses">Repasses semanais${prevRepChip('entregas')}</button></div>${monthPicker(mesIni())}${veicPicker()}<span class="sp"></span>${sub==='diario'?'<button class="btn sm" data-new="ifood">＋ Entregas<span class="kbd"> (L)</span></button>':'<button class="btn sm" data-new="ifoodRep">＋ Repasse<span class="kbd"> (L)</span></button>'}</div><div class="toolbar" role="group" aria-label="Filtrar por plataforma"><span class="small muted"><b>Plataforma:</b></span><div class="subtabs" style="margin:0">${['Todas',...PLAT_ENT,OUTROS].map(p=>`<button class="chip${pf===p?' on':''}" data-entp="${p}">${p}</button>`).join('')}</div></div>${mesNota()}`;
   if(sub==='diario'){h+=voltaBanner('ifood');
     const L=S.tb_corridas.filter(fVeic).filter(fIfood).filter(entFp),m=doMes(L,ym),hj=L.filter(r=>r.data===hoje());
     const mAll=doMes(S.tb_corridas.filter(fVeic).filter(fIfood),ym),dias=new Set(m.map(r=>r.data)).size,vm=sum(m,r=>r.valor),vg=sum(m,r=>r.viagens),mn=sum(m,r=>r.min),pdm=porDia(ym),bat=Object.values(pdm).filter(v=>v>=meta).length;
@@ -2480,7 +2482,7 @@ function cardKm(){
 function vCorridas(){
   const sub=UI.sub.corridas,meta=cfg().metaDiaria,pf=(META_PLAT.includes(UI.corrPlat)||UI.corrPlat===OUTROS)?UI.corrPlat:'Todas',cFp=r=>pf==='Todas'||r.plataforma===pf;
   if(sub==='diario'){const g=mesGuard();if(g)return g}
-  let h=`<div class="toolbar"><div class="subtabs" style="margin:0"><button class="chip${sub==='diario'?' on':''}" data-sub="corridas:diario">Diário</button><button class="chip${sub==='repasses'?' on':''}" data-sub="corridas:repasses">Repasses semanais</button></div>${monthPicker(mesIni())}${veicPicker()}<span class="sp"></span>${sub==='diario'?'<button class="btn sm" data-new="corrida">＋ Corridas<span class="kbd"> (L)</span></button>':'<button class="btn sm" data-new="repasse">＋ Repasse<span class="kbd"> (L)</span></button>'}</div><div class="toolbar" role="group" aria-label="Filtrar por plataforma"><span class="small muted"><b>Plataforma:</b></span><div class="subtabs" style="margin:0">${['Todas',...META_PLAT,OUTROS].map(p=>`<button class="chip${pf===p?' on':''}" data-corrp="${p}">${p}</button>`).join('')}</div></div>${mesNota()}`;
+  let h=`<div class="toolbar"><div class="subtabs" style="margin:0"><button class="chip${sub==='diario'?' on':''}" data-sub="corridas:diario">Diário</button><button class="chip${sub==='repasses'?' on':''}" data-sub="corridas:repasses">Repasses semanais${prevRepChip('corridas')}</button></div>${monthPicker(mesIni())}${veicPicker()}<span class="sp"></span>${sub==='diario'?'<button class="btn sm" data-new="corrida">＋ Corridas<span class="kbd"> (L)</span></button>':'<button class="btn sm" data-new="repasse">＋ Repasse<span class="kbd"> (L)</span></button>'}</div><div class="toolbar" role="group" aria-label="Filtrar por plataforma"><span class="small muted"><b>Plataforma:</b></span><div class="subtabs" style="margin:0">${['Todas',...META_PLAT,OUTROS].map(p=>`<button class="chip${pf===p?' on':''}" data-corrp="${p}">${p}</button>`).join('')}</div></div>${mesNota()}`;
   const ym=UI.mes;
   if(sub==='diario'){h+=voltaBanner('corridas');
     const L=S.tb_corridas.filter(fVeic).filter(fPlat).filter(cFp),mAll=doMes(S.tb_corridas.filter(fVeic).filter(fPlat),ym);
@@ -3965,6 +3967,16 @@ function cicloMedia(p){
   for(const r of L){const d=cicloDias(p,r.ini,r.fim);if(!d.length)continue;difs.push(r2(r.valor-sum(d,x=>x.valor)));if(difs.length===4)break}
   return difs.length>=3?{n:difs.length,m:r2(sum(difs,x=>x)/difs.length)}:null;
 }
+/* V157: dias do período que ainda faltam lançar = dias anteriores a hoje que contam para a meta, sem "não rodei" e sem nenhum lançamento */
+const cicloFalta=per=>[0,1,2,3,4,5,6].map(i=>addDiasIso(per.ini,i)).filter(x=>x<hoje()&&diaConta(x)&&!temLancDia(x));
+function prevRepPend(g){const hj=hoje();let n=0;cicloPlats(g).forEach(p=>{const c=cicloDe(p);if(!c)return;cicloPeriodos(c,hj).forEach(per=>{if(hj>per.dep&&cicloDias(p,per.ini,per.fim).length&&!cicloLancado(p,per))n++})});return n}
+const prevRepChip=g=>{const n=prevRepPend(g);return n?` <span class="small" style="font-weight:500">⚠ ${n} por lançar</span>`:''};
+function naoRodeiCartao(d,desfaz){
+  const c=cfg(),l=new Set(c.diasSemRodar||[]);
+  if(desfaz){l.delete(d);UI.nrCartao=null}else{
+    if(d>=hoje()||temLancDia(d)){toast('Só dá para marcar um dia passado, sem lançamentos.');return}
+    l.add(d);UI.nrCartao=d;toast('Dia marcado como não rodei. Ele sai da meta do mês.')}
+  c.diasSemRodar=[...l].sort();salvar('tb_config');audit('Edição','Metas',(desfaz?'Dia voltou a contar: ':'Dia sem rodar: ')+fmtBR(d));render()}
 function prevRepHtml(g,pf){
   const hj=hoje();let h='';
   cicloPlats(g).filter(p=>pf==='Todas'||pf===p).forEach(p=>{
@@ -3973,13 +3985,14 @@ function prevRepHtml(g,pf){
     cicloPeriodos(c,hj).forEach(per=>{
       const d=cicloDias(p,per.ini,per.fim);if(!d.length||cicloLancado(p,per))return;
       const v=r2(sum(d,x=>x.valor)),atraso=hj>per.dep,podeLancar=hj>=per.dep,dl=new Set(d.map(x=>x.data)),ndias=dl.size,ntot=[0,1,2,3,4,5,6].map(i=>addDiasIso(per.ini,i)).filter(x=>diaConta(x)||dl.has(x)).length;
-      const med=!atraso?cicloMedia(p):null;
+      const med=!atraso?cicloMedia(p):null,falta=cicloFalta(per),nr=UI.nrCartao&&UI.nrCartao>=per.ini&&UI.nrCartao<=per.fim&&semRodar(UI.nrCartao)?UI.nrCartao:'',sec=g==='corridas'?'corridas':'ifood';
       h+=`<div class="card">
         <div class="rpvTop"><span class="small muted">${esc(p)} · ${per.atual?'repasse da semana atual':'semana anterior'}</span><span>${atraso?'<span class="tag a">⚠ Repasse não lançado</span>':'<span class="tag g">ⓘ Estimativa</span>'}${lapis}</span></div>
         <div class="rpvVal num">${brl(v)}</div>
         <div class="small muted">Previsto para ${wdOf(per.dep).toLowerCase()} ${fmtD(per.dep)} · período ${fmtD(per.ini)} a ${fmtD(per.fim)}</div>
         ${per.atual?`<div class="small muted" style="margin-top:4px">📅 ${ndias} de ${ntot} dias lançados. O valor cresce conforme você lança.</div>`:''}
         ${med?`<div class="rpvMed">Nas últimas ${med.n} semanas, o repasse veio em média <b>${Math.abs(med.m)<0.01?'igual ao':brl(Math.abs(med.m))+(med.m<0?' abaixo do':' acima do')}</b> que você lançou no diário.</div>`:''}
+        ${falta.length||nr?`<div style="border-top:.5px solid var(--line);margin-top:12px;padding-top:10px">${falta.length?`<div class="small" style="font-weight:500;margin-bottom:6px">Falta lançar</div>`+falta.map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><span>${wdOf(x).toLowerCase()} ${fmtD(x)}</span><span style="display:inline-flex;gap:8px"><button type="button" class="btn sec sm" data-lancdia="${sec}|${esc(p)}|${x}|${per.ini}|${per.fim}">Lançar</button><button type="button" class="btn sec sm" data-nrdia="${x}">Não rodei</button></span></div>`).join(''):''}${nr?`<div class="small muted" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>✓ ${wdOf(nr).toLowerCase()} ${fmtD(nr)} marcado como Não rodei</span><button type="button" class="btn sec sm" data-nrdesfaz="${nr}">Desfazer</button></div>`:''}</div>`:''}
         ${podeLancar?`<div style="margin-top:10px"><button type="button" class="btn sm" data-lancarrep="${esc(p)}|${per.ini}|${per.fim}|${per.dep}">Lançar este repasse</button></div>`:''}
       </div>`});
   });
@@ -8055,6 +8068,7 @@ async function paisAuto(){try{if(!invProd()||!DB||typeof DB.rpc!=='function'||cf
 function render(){
   // V134: a faixa "Voltar aos repasses" só vale enquanto a pessoa continua no Diário a que chegou pelo aviso de repasse sem dias
   if(UI.voltaRep&&(UI.tab!==UI.voltaRep.sec||UI.sub[UI.voltaRep.sec]!=='diario'))UI.voltaRep=null;
+  if(UI.nrCartao&&UI.sub[UI.tab]!=='repasses')UI.nrCartao=null; // V157: o aviso "marcado como Não rodei" só vale enquanto a pessoa fica em Repasses
   if(RASTRO_TELAS.indexOf(UI.tab)>=0)rastro('abriu:'+UI.tab);
   if(!window.__paisAuto){window.__paisAuto=1;setTimeout(paisAuto,1500)}
   if(UI.tab==='admin')UI.tab='painel';
@@ -8134,6 +8148,9 @@ $('#tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;UI.tab=b.da
 $('#view').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const cd=e.target.closest&&e.target.closest('[data-caldia]');if(cd){e.preventDefault();calDia(cd.dataset.caldia)}});
 $('#view').addEventListener('click',e=>{
   {const cd=e.target.closest('[data-caldia]');if(cd){calDia(cd.dataset.caldia);return}}
+  {const nb=e.target.closest('[data-nrdia]');if(nb){naoRodeiCartao(nb.dataset.nrdia,false);return}}
+  {const nd=e.target.closest('[data-nrdesfaz]');if(nd){naoRodeiCartao(nd.dataset.nrdesfaz,true);return}}
+  {const ld=e.target.closest('[data-lancdia]');if(ld){const[sec,p,dia,ini,fim]=ld.dataset.lancdia.split('|');UI.voltaRep={sec,id:null,ini,fim,ymVolta:mesAtual()};UI.tab=sec;UI.sub[sec]='diario';if(sec==='ifood')UI.entPlat=p;if(sec==='corridas')UI.corrPlat=p;UI.mes=dia.slice(0,7);render();window.scrollTo(0,0);return}}
   {const lr=e.target.closest('[data-lancarrep]');if(lr){const[p,ini,fim,dep]=lr.dataset.lancarrep.split('|');(cicloGrupo(p)==='corridas'?formRepasse:formRepasseIfood)({data:dep<=hoje()?dep:hoje(),plataforma:p,ini,fim,veiculo:cfg().veiculoPadrao});return}}
   {const bc=e.target.closest('[data-ciclo]');if(bc){formCiclo(bc.dataset.ciclo);return}}
   if(e.target.closest('[data-acao=reservas]')){irReservas();return}
