@@ -3970,13 +3970,13 @@ function prevRepHtml(g,pf){
     if(!c){if((S.tb_corridas||[]).some(x=>x.plataforma===p))h+=`<div class="card rpvConv"><span class="small muted">${esc(p)} · prévia de repasse</span><p style="margin:4px 0 2px"><b>Quer ver quanto vai cair no seu repasse?</b></p><div class="small muted">Informe o ciclo de repasse do ${esc(p)} e o Rodaliq calcula uma estimativa a partir dos seus lançamentos.</div><div style="margin-top:10px"><button type="button" class="btn sec sm" data-ciclo="1">Informar ciclo de repasse</button></div></div>`;return}
     cicloPeriodos(c,hj).forEach(per=>{
       const d=cicloDias(p,per.ini,per.fim);if(!d.length||cicloLancado(p,per))return;
-      const v=r2(sum(d,x=>x.valor)),atraso=hj>per.dep,podeLancar=hj>=per.dep,ndias=new Set(d.map(x=>x.data)).size;
+      const v=r2(sum(d,x=>x.valor)),atraso=hj>per.dep,podeLancar=hj>=per.dep,dl=new Set(d.map(x=>x.data)),ndias=dl.size,ntot=[0,1,2,3,4,5,6].map(i=>addDiasIso(per.ini,i)).filter(x=>diaConta(x)||dl.has(x)).length;
       const med=!atraso?cicloMedia(p):null;
       h+=`<div class="card">
         <div class="rpvTop"><span class="small muted">${esc(p)} · ${per.atual?'repasse da semana atual':'semana anterior'}</span><span>${atraso?'<span class="tag a">⚠ Repasse não lançado</span>':'<span class="tag g">ⓘ Estimativa</span>'}${lapis}</span></div>
         <div class="rpvVal num">${brl(v)}</div>
         <div class="small muted">Previsto para ${wdOf(per.dep).toLowerCase()} ${fmtD(per.dep)} · período ${fmtD(per.ini)} a ${fmtD(per.fim)}</div>
-        ${per.atual?`<div class="small muted" style="margin-top:4px">📅 ${ndias} de 7 dias lançados. O valor cresce conforme você lança.</div>`:''}
+        ${per.atual?`<div class="small muted" style="margin-top:4px">📅 ${ndias} de ${ntot} dias lançados. O valor cresce conforme você lança.</div>`:''}
         ${med?`<div class="rpvMed">Nas últimas ${med.n} semanas, o repasse veio em média <b>${Math.abs(med.m)<0.01?'igual ao':brl(Math.abs(med.m))+(med.m<0?' abaixo do':' acima do')}</b> que você lançou no diário.</div>`:''}
         ${podeLancar?`<div style="margin-top:10px"><button type="button" class="btn sm" data-lancarrep="${esc(p)}|${per.ini}|${per.fim}|${per.dep}">Lançar este repasse</button></div>`:''}
       </div>`});
