@@ -3812,7 +3812,7 @@ async function checarTrocaSenha(){if(!await precisoTrocarSenha())return;
       <div class="field"><label for="csN2">Repita a nova senha</label><div class="pw"><input class="inp" type="password" id="csN2" autocomplete="new-password"><button type="button" data-eye="csN2" aria-label="Mostrar senha">👁</button></div></div>
       <div class="err" id="csErr"></div><div class="mfoot"><button class="btn sec" id="csSair">↩ Sair</button><button class="btn" id="csOk">Salvar e continuar</button></div></div>`;
     document.body.appendChild(ov);const q=x=>ov.querySelector(x),err=t=>{q('#csErr').textContent=t};
-    ov.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=q('#'+b.dataset.eye);i.type=i.type==='password'?'text':'password';b.setAttribute('aria-label',i.type==='password'?'Mostrar senha':'Ocultar senha')});
+    ov.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=q('#'+b.dataset.eye);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁':'🙈';b.setAttribute('aria-label',i.type==='password'?'Mostrar senha':'Ocultar senha')});
     q('#csSair').onclick=()=>sairSemAudit();
     q('#csOk').onclick=async()=>{const n=q('#csN').value,n2=q('#csN2').value;if(n.length<8)return err('A senha precisa de 8 caracteres ou mais.');if(n!==n2)return err('As senhas não conferem.');
       q('#csOk').disabled=true;
