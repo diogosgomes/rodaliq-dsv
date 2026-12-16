@@ -621,7 +621,6 @@ body:has(#admPage) .fab,body:has(#ajuPage) .fab{z-index:61}body:has(#admPage) .f
         <button data-m="imp">⬆ Importar backup</button>
         <button data-m="desf" class="hidden">↩ Desfazer última importação</button><div class="small muted hidden" id="desfInfo" style="padding:0 14px 6px"></div>
         <button data-m="cfg" id="mCfg">🎯 Metas e preferências</button>
-        <button data-m="ciclo" class="hidden">🔁 Ciclo de repasse</button>
         <button data-m="prevap" class="hidden">👁 Ver como outro usuário</button>
         <button data-m="avisos" class="hidden">🔔 Avisos neste aparelho</button>
         <button data-m="tema">🌓 Tema</button>
@@ -3308,6 +3307,9 @@ function formCfg(){
     onSave:o=>{const d=usoTrab()?[...new Set(o.dias.split(/[,; ]+/).map(Number).filter(x=>x>=0&&x<=6))].sort():c.diasMeta;if(!d.length)return'Informe ao menos um dia.';
       Object.assign(c,{...(usoTrab()?{metaDiaria:o.metaDiaria}:{}),...(caronaOn()?{precoCarona:o.precoCarona||0}:{}),diasMeta:d,veiculoPadrao:o.veiculoPadrao,pais:o.pais,moeda:String(o.moeda||'BRL').split(' ')[0],ok_meta:true});salvar('tb_config');audit('Edição','Configurações',`Meta diária ${brl(c.metaDiaria)} · carona ${brl(c.precoCarona)}/pass. · veículo padrão ${c.veiculoPadrao}`);render();toast('Preferências salvas')}});
   {const a=fc&&fc.g('precoCarona')&&fc.g('precoCarona').closest('.ov').querySelector('[data-goperc]');if(a)a.onclick=e=>{e.preventDefault();formPercursos()}}
+  // V157: o ciclo de repasse fica aqui (tela própria, aberta por este botão); só para quem tem Corridas ou Entregas
+  if(!abaOff('corridas')||!abaOff('ifood')){const g0=fc&&fc.g('moeda'),w=g0&&g0.closest('[data-w]');
+    if(w){const d=document.createElement('div');d.className='field full';d.innerHTML='<label>Ciclo de repasse</label><button type="button" class="btn sec" data-cfgciclo="1">🔁 Ciclo de repasse de cada plataforma</button><span class="small muted">Em que dia começa o período de repasse de cada plataforma e em que dia o dinheiro cai. Serve para estimar o próximo repasse.</span>';w.insertAdjacentElement('afterend',d);d.querySelector('[data-cfgciclo]').onclick=()=>formCiclo()}}
 }
 function formVeic(opt){opt=opt||{};
   const ov=document.createElement('div');ov.className='ov';
@@ -4139,7 +4141,7 @@ async function ajuSalvar(v){const novo=Object.assign({},AJU_PADRAO,AJU,v);
   else{const {error}=await DB.from('tb_ajustes').upsert({chave:'apoio',valor:novo,atualizado_em:new Date().toISOString()},{onConflict:'chave'});if(error)throw error}
   AJU=novo;AJU.rec=recNorm(AJU.rec);aplicaAjustes()}
 const foraBR=()=>{try{if(SIM_FORA)return true;if(ehPrincipal())return false;const p=S.tb_config.pais;return !!p&&p!=='Brasil'&&p!=='BR'}catch(e){return false}};
-function aplicaAjustes(){{const mc=document.getElementById('mCfg');if(mc)mc.textContent=usoTrab()?'🎯 Metas e preferências':'🎯 Preferências'}{const cb=document.querySelector('.menu [data-m="ciclo"]');if(cb)cb.classList.toggle('hidden',abaOff('corridas')&&abaOff('ifood'))}const b=document.querySelector('.menu [data-m="apoio"]');if(b)b.classList.toggle('hidden',!apoVe());
+function aplicaAjustes(){{const mc=document.getElementById('mCfg');if(mc)mc.textContent=usoTrab()?'🎯 Metas e preferências':'🎯 Preferências'}const b=document.querySelector('.menu [data-m="apoio"]');if(b)b.classList.toggle('hidden',!apoVe());
   {const fb=document.querySelector('.menu [data-m="foto"]');if(fb)fb.classList.toggle('hidden',!fotoOn());if(fotoOn()&&!FOTO_CARREGADA&&UID){FOTO_CARREGADA=true;fotoCarregar()}else perfIniciais()}
   donoAtualiza();
   {const tb=document.querySelector('[data-t="meuveiculo"]');if(tb)tb.textContent='🚗 '+mvNome();const fb=document.querySelector('[data-fab="meuveiculo"]');if(fb)fb.textContent='🚗 '+mvNome()}
@@ -8209,7 +8211,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#fabWrap'))$('#fabMe
 $('#optBtn').onclick=e=>{e.stopPropagation();$('#bellMenu').classList.add('hidden');$('#perfMenu').classList.add('hidden');const m=$('#optMenu');m.classList.toggle('hidden');if(!m.classList.contains('hidden'))posMenu(m,$('#optBtn'))};
 window.addEventListener('scroll',()=>{['bellMenu','optMenu','perfMenu'].forEach(id=>{const m=document.getElementById(id);if(m&&!m.classList.contains('hidden')&&window.innerWidth<=640)posMenu(m,document.getElementById(id==='bellMenu'?'bellBtn':id==='perfMenu'?'perfBtn':'optBtn'))})},{passive:true});
 document.addEventListener('click',e=>{if(!e.target.closest('#optWrap'))$('#optMenu').classList.add('hidden');if(!e.target.closest('#perfWrap'))$('#perfMenu').classList.add('hidden');if(!e.target.closest('#bellWrap'))$('#bellMenu').classList.add('hidden')});
-const MENU_ACOES={foto:formFoto,falar:formFalar,apoio:formApoiar,corrigir:async()=>{try{await ajuCarregar()}catch(e){}formCorrigir()},excluir:formExcluirConta,cfg:formCfg,ciclo:formCiclo,veic:formVeic,perc:formPercursos,parc:formParceiros,cnh:formCnh,tema:formTema,onb:()=>primeiroAcesso(false),termos:()=>verTermos(),aud:verAuditoria,pass:formSenha,mfa:mfaTela,prevap:()=>prevApoiador(true),avisos:()=>formAvisos(),exp:exportar,imp:()=>$('#impFile').click(),desf:desfazImportacao,out:sair};
+const MENU_ACOES={foto:formFoto,falar:formFalar,apoio:formApoiar,corrigir:async()=>{try{await ajuCarregar()}catch(e){}formCorrigir()},excluir:formExcluirConta,cfg:formCfg,veic:formVeic,perc:formPercursos,parc:formParceiros,cnh:formCnh,tema:formTema,onb:()=>primeiroAcesso(false),termos:()=>verTermos(),aud:verAuditoria,pass:formSenha,mfa:mfaTela,prevap:()=>prevApoiador(true),avisos:()=>formAvisos(),exp:exportar,imp:()=>$('#impFile').click(),desf:desfazImportacao,out:sair};
 const menuClique=id=>e=>{const b=e.target.closest('[data-m]');if(!b)return;$(id).classList.add('hidden');const f=MENU_ACOES[b.dataset.m];if(f)f()};
 $('#optMenu').onclick=menuClique('#optMenu');
 $('#perfMenu').onclick=menuClique('#perfMenu');
