@@ -601,7 +601,6 @@ body:has(#admPage) .fab,body:has(#ajuPage) .fab{z-index:61}body:has(#admPage) .f
         <div class="field"><label for="cadEmail">E-mail</label><input class="inp" type="email" id="cadEmail" maxlength="120" autocomplete="email" autocapitalize="none" inputmode="email"></div>
         <div class="field"><label for="cadEmail2">Confirmar e-mail</label><input class="inp" type="email" id="cadEmail2" maxlength="120" autocomplete="off" autocapitalize="none" inputmode="email"></div>
         <div class="field"><label for="cadPass">Crie uma senha (8 caracteres ou mais)</label><div class="pw"><input class="inp" id="cadPass" type="password" autocomplete="new-password" maxlength="72"><button type="button" data-eye="cadPass" aria-label="Mostrar senha">👁</button></div></div>
-        <div class="field"><label for="cadPass2">Repita a senha</label><div class="pw"><input class="inp" id="cadPass2" type="password" autocomplete="new-password" maxlength="72"><button type="button" data-eye="cadPass2" aria-label="Mostrar senha">👁</button></div></div>
         <div class="field"><label for="cadBirth">Data de nascimento</label><input class="inp" type="date" id="cadBirth" min="1900-01-01" autocomplete="bday"></div>
         <div class="field"><label for="cadPais">🌎 País do WhatsApp</label><select class="inp" id="cadPais"><option value="55|Brasil">Brasil (+55)</option></select></div>
         <div class="field"><label for="cadDdd">💬 WhatsApp</label>
@@ -8293,7 +8292,7 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
     st.textContent=tm==='ok'?'✔ De acordo. Você já pode criar a conta.':(tm==='no'?'Você não concordou, então a conta não pode ser criada. Se mudar de ideia, toque em “Ler e dar o aceite”.':'Leia e dê o seu “De acordo” para criar a conta.');$('#cadTmBtn').textContent=tm?'Ler de novo':'Ler e dar o aceite'};
   const vista=on=>{const lf=$('#fLogin');
     if(on){document.querySelectorAll('#login .invLink').forEach(x=>{x.dataset.h0=x.classList.contains('hidden')?'1':'0';x.classList.add('hidden')});lf.classList.add('hidden');form.classList.remove('hidden');$('#cadFields').classList.remove('hidden');$('#cadDone').classList.add('hidden');$('#lErr').textContent='';tm=null;tmRef();msg('');setTimeout(()=>$('#cadNome').focus(),50)}
-    else{form.classList.add('hidden');lf.classList.remove('hidden');document.querySelectorAll('#login .invLink').forEach(x=>{if(x.dataset.h0==='0')x.classList.remove('hidden')});form.reset();$('#cadPass').value='';$('#cadPass').type='password';$('#cadPass2').value='';$('#cadPass2').type='password';$('#cadUf').textContent='';tm=null;cadAplicaLink()}};
+    else{form.classList.add('hidden');lf.classList.remove('hidden');document.querySelectorAll('#login .invLink').forEach(x=>{if(x.dataset.h0==='0')x.classList.remove('hidden')});form.reset();$('#cadPass').value='';$('#cadPass').type='password';$('#cadUf').textContent='';tm=null;cadAplicaLink()}};
   // V158: data de nascimento (prova de maioridade e aviso de aniversário) e WhatsApp, iguais aos do pedido de convite
   const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const isMinor=b=>{const lim=new Date();lim.setFullYear(lim.getFullYear()-18);return /^\d{4}-\d{2}-\d{2}$/.test(b)&&b>ymd(lim)};
@@ -8331,8 +8330,7 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
     if(!/^\p{L}[\p{L}'’-]{1,39}$/u.test(nome))return msg('Informe só o seu primeiro nome, com letras (de 2 a 40).');
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)||em.length>120)return msg('Informe um e-mail válido.');
     if($('#cadEmail2').value.trim().toLowerCase()!==em)return msg('Os e-mails informados não são iguais. Confira o campo “Confirmar e-mail”.',0,'#cadEmail2');
-    if(pw.length<8)return msg('A senha precisa de 8 caracteres ou mais.',0,'#cadPass');
-    if($('#cadPass2').value!==pw)return msg('As senhas informadas não são iguais. Confira o campo “Repita a senha”.',0,'#cadPass2');
+    if(pw.length<8)return msg('A senha precisa de 8 caracteres ou mais.');
     const birth=$('#cadBirth').value,intl=!ehBR(),ddd=invDigits($('#cadDdd').value),num=invDigits($('#cadPhone').value);
     if(!/^\d{4}-\d{2}-\d{2}$/.test(birth)||birth<'1900-01-01')return msg('Informe a data de nascimento.');
     if(isMinor(birth))return msg('Menores de 18 anos não podem criar conta.');
@@ -8343,7 +8341,7 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
     if(tm!=='ok')return msg('Leia os Termos de uso e a Política de privacidade e dê o “De acordo” para criar a conta.');
     if(!DB)return msg('Não foi possível enviar agora. Tente de novo em instantes.');
     $('#cadBtn').disabled=true;msg('Criando sua conta…',true);
-    try{const j=await tsfPost({acao:'cadastro',nome,email:em,senha:pw,nasc:birth,whatsapp:wa,consent:true,consent_v:TERMOS_V,consent_tags:PED_TAGS});$('#cadPass').value='';$('#cadPass2').value='';msg('');feito(em,!!(j&&j.simulado))}
+    try{const j=await tsfPost({acao:'cadastro',nome,email:em,senha:pw,nasc:birth,whatsapp:wa,consent:true,consent_v:TERMOS_V,consent_tags:PED_TAGS});$('#cadPass').value='';msg('');feito(em,!!(j&&j.simulado))}
     catch(err){
       if(err&&err.message==='teto'){CAD_CHEIO=true;const e0=em;vista(false);try{$('#invOpen').click()}catch(x){}
         setTimeout(()=>{try{$('#invEmail').value=e0;$('#invEmail2').value=e0;const m=$('#invMsg');m.className='ivInfo';m.textContent='Hoje o cadastro imediato não está disponível. Faça seu pedido de convite e responderemos em breve.'}catch(x){}},120)}
