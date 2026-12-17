@@ -7559,7 +7559,7 @@ function formCnh(opt){opt=opt||{};const OB=!!opt.obrig; // OB = primeira entrada
     <div class="card${ear==='sem_cnh'?' hidden':''}" id="pfCnh" style="margin-top:12px"><h3 style="margin:0 0 6px;font-size:14px">🪪 Minha CNH</h3>
       <div class="small muted" style="margin-bottom:6px">Usada só para os alertas de renovação e de pontos. O Rodaliq não consulta o Detran nem qualquer sistema oficial: os dados são os que você digita, e não substituem a consulta oficial.</div>
       <div class="field"><label id="pfCatL">Categoria</label><input type="text" id="pfCatV" value="${cat0}" hidden><div class="chips" id="pfCat">${PF_CATS.map(x=>`<button type="button" data-cat="${x}" class="chip${x===cat0?' on':''}">${x}</button>`).join('')}</div><div class="small muted">A = moto | B = carro | C, D, E = carro + pesados (caminhão, ônibus, carreta) | AB, AC, AD, AE = moto + os veículos da respectiva letra.</div></div>
-      <div class="field"><label>Validade (opcional)</label><input class="inp" type="date" id="pfVal" value="${esc(c.validade||'')}"></div></div>
+      <div class="field"><label>Validade (opcional)</label><input class="inp" type="date" id="pfVal" value="${esc(c.validade||'')}"><div class="small muted">Informe para o Rodaliq avisar você quando a CNH estiver perto de vencer.</div></div></div>
     <div id="pfErr" class="err" role="alert"></div>
     <div class="mfoot">${OB?'':'<button type="button" class="btn sec" id="pfCancel">Cancelar</button>'}<span style="flex:1"></span><button type="button" class="btn" id="pfOk">${OB?'Continuar':'Salvar'}</button></div></div>`;
   if(OB)ov.id='usoAsk';
