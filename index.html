@@ -7598,7 +7598,7 @@ function formCnh(opt){opt=opt||{};const OB=!!opt.obrig; // OB = primeira entrada
       salvar('tb_config');
       audit('Edição','Configurações','Meu perfil atualizado'+(val?' · validade da CNH '+fmtBR(val):''));
       fecha();aplicaAjustes();if(abaOff(UI.tab))UI.tab='painel';render();toast('Perfil salvo');
-      if(OB){if(opt.apos)opt.apos();setTimeout(janelaPessoal,400)}else if(us.includes('entregas')&&ifoodOn())janelaEntregas(vs);else janelaPessoal()
+      if(OB){if(opt.apos)opt.apos();if(us.includes('entregas')&&ifoodOn())setTimeout(()=>janelaEntregas(vs),400);else setTimeout(janelaPessoal,400)}else if(us.includes('entregas')&&ifoodOn())janelaEntregas(vs);else janelaPessoal()
     }catch(ex){bt.disabled=false;err('Não foi possível salvar agora. Tente de novo em instantes.')}});
 }
 // V127: assistente "passo a passo" do entregador: leva a pessoa por cada passo, abre o lançamento certo e volta sozinho para o próximo
