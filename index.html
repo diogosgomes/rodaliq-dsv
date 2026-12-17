@@ -7534,22 +7534,12 @@ function usoOpcoes(atuais){ // viagens e caronas só aparece para quem tem esse 
     ...(nivelVe('ifood')||(atuais||[]).includes('entregas')?[['entregas','Entregas','Entregador de aplicativo: iFood, 99Food, Keeta, Rappi e outros apps de entrega.']]:[])];
   if(nivelVe('carona')||(atuais||[]).includes('carona'))l.push(['carona','Viagens e caronas','Dividir os custos de uma viagem com passageiros.']);
   return l}
-function usoPergunta(){ // primeira entrada: uma pergunta curta; dá para mudar depois em Meu perfil
+function usoPergunta(){ // primeira entrada de quem ainda não tem perfil (ex.: conta criada em "Crie sua conta"): janela obrigatória com as mesmas perguntas do pedido de convite; dá para mudar depois em Meu perfil
   return new Promise(res=>{
     if(VISAO||PF_SIM||!DB||!UID||usosAtual()||document.getElementById('usoAsk')){res();return}
-    const ov=document.createElement('div');ov.className='ov';ov.id='usoAsk';document.body.appendChild(ov);
-    ov.innerHTML=`<div class="modal" style="max-width:440px"><h2>Como você usa seu veículo?</h2><div class="small muted" style="margin-bottom:10px">Marque tudo o que vale para você. Dá para mudar depois em Meu perfil.</div>
-      ${usoOpcoes([]).map(([k,t,d])=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer"><input type="checkbox" name="uaU" value="${k}" style="margin-top:3px"><span><b>${t}</b><br><span class="small muted">${d}</span></span></label>`).join('')}
-      <div id="uaErr" class="err" role="alert"></div><div class="mfoot"><span style="flex:1"></span><button type="button" class="btn" id="uaOk">Continuar</button></div></div>`;
-    ov.addEventListener('change',e=>{if(e.target.name==='uaU')usoPessoalOculta(ov.querySelector('.modal'),false)});
-    ov.querySelector('#uaOk').onclick=async()=>{
-      const us=[...ov.querySelectorAll('input[name=uaU]:checked')].map(x=>x.value),er=ov.querySelector('#uaErr');
-      if(!us.length){er.textContent='Marque pelo menos uma opção.';return}
-      const bt=ov.querySelector('#uaOk');bt.disabled=true;
-      try{await pfSalvaUsos(us,'usuario');ov.remove();aplicaAjustes();if(abaOff(UI.tab))UI.tab='painel';render();res();setTimeout(janelaPessoal,400)}
-      catch(ex){bt.disabled=false;er.textContent='Não foi possível salvar agora. Tente de novo em instantes.'}}})
+    formCnh({obrig:true,apos:res})})
 }
-function formCnh(){
+function formCnh(opt){opt=opt||{};const OB=!!opt.obrig; // OB = primeira entrada de quem não tem perfil: janela obrigatória, sem cancelar
   const c=PF_SIM?{}:(cfg().cnh||{}),P=PERFIL_MOT||{},n=pfNorm(P);
   const us0=(PF_SIM?pfUsos(P):(pfUsos(P)||usosDosDados()))||[];
   const ear=n.inf?(n.ear||''):(c.ear?'sim':'');
@@ -7558,9 +7548,9 @@ function formCnh(){
   const ov=document.createElement('div');ov.className='ov';document.body.appendChild(ov);
   const R=(nm,v,t,ck)=>`<label><input type="radio" name="${nm}" value="${v}"${ck?' checked':''}> ${t}</label>`;
   const trab0=usoTrabDe(us0);
-  ov.innerHTML=`<div class="modal" style="max-width:480px"><h2>🚗 Meu perfil</h2>
+  ov.innerHTML=`<div class="modal" style="max-width:480px"><h2>${OB?'🚗 Complete o seu perfil':'🚗 Meu perfil'}</h2>
     ${PF_SIM?`<div class="note small" style="margin-bottom:8px">🧪 <b>Simulação (só no HMO):</b> você está vendo o perfil de <b>${esc(PF_SIM.nome)}</b> como ele apareceria na conta dele, já preenchido com o pedido de convite. Nada é gravado.</div>`:''}
-    <div class="small muted" style="margin-bottom:6px">Você pode atualizar as informações quando quiser.</div>
+    <div class="small muted" style="margin-bottom:6px">${OB?'Responda para continuar. Dá para mudar depois em Meu perfil.':'Você pode atualizar as informações quando quiser.'}</div>
     <div class="field"><label>Como você usa seu veículo?</label><div class="small muted">Marque tudo o que vale para você.</div><div class="pfOpts" id="pfUs" style="flex-direction:column;align-items:flex-start;gap:6px">${usoOpcoes(us0).map(([k,t,d])=>`<label style="align-items:flex-start"><input type="checkbox" name="pfU" value="${k}"${us0.includes(k)?' checked':''}> <span>${t}${d?`<br><span class="small muted">${d}</span>`:''}</span></label>`).join('')}</div></div>
     ${recVe('impostos')||PF_SIM?`<div class="field${trab0?'':' hidden'}" id="pfRegBox"><label>Você trabalha como?</label><div class="pfOpts" style="flex-direction:column;align-items:flex-start;gap:6px">${R('pfR','autonomo','Autônomo (pessoa física, CPF)',P.regime==='autonomo')}${R('pfR','mei','MEI (CNPJ)',P.regime==='mei')}</div><div class="small muted">${TXT_REG_AJUDA}</div></div>`:''}
     <div class="field${trab0?'':' hidden'}" id="pfEarBox"><label>Sua CNH tem EAR (Exerce Atividade Remunerada)?</label><div class="pfOpts">${R('pfE','sim','Sim',ear==='sim')}${R('pfE','nao','Não',ear==='nao')}${R('pfE','sem_cnh','Não possuo CNH',ear==='sem_cnh')}</div></div>
@@ -7571,10 +7561,11 @@ function formCnh(){
       <div class="field"><label id="pfCatL">Categoria</label><input type="text" id="pfCatV" value="${cat0}" hidden><div class="chips" id="pfCat">${PF_CATS.map(x=>`<button type="button" data-cat="${x}" class="chip${x===cat0?' on':''}">${x}</button>`).join('')}</div><div class="small muted">A = moto | B = carro | C, D, E = carro + pesados (caminhão, ônibus, carreta) | AB, AC, AD, AE = moto + os veículos da respectiva letra.</div></div>
       <div class="field"><label>Validade (opcional)</label><input class="inp" type="date" id="pfVal" value="${esc(c.validade||'')}"></div></div>
     <div id="pfErr" class="err" role="alert"></div>
-    <div class="mfoot"><button type="button" class="btn sec" id="pfCancel">Cancelar</button><span style="flex:1"></span><button type="button" class="btn" id="pfOk">Salvar</button></div></div>`;
+    <div class="mfoot">${OB?'':'<button type="button" class="btn sec" id="pfCancel">Cancelar</button>'}<span style="flex:1"></span><button type="button" class="btn" id="pfOk">${OB?'Continuar':'Salvar'}</button></div></div>`;
+  if(OB)ov.id='usoAsk';
   let cat=cat0;
   usoPessoalOculta(ov.querySelector('#pfUs'),us0.includes('pessoal'));
-  ov.__fechar=()=>fechaComPerda(ov,()=>{ov.remove();if(PF_SIM){PERFIL_MOT=PF_SIM.antes;PF_SIM=null}});marcaPerda(ov);
+  ov.__fechar=OB?(()=>{}):(()=>fechaComPerda(ov,()=>{ov.remove();if(PF_SIM){PERFIL_MOT=PF_SIM.antes;PF_SIM=null}}));if(!OB)marcaPerda(ov);
   ov.addEventListener('mousedown',e=>{if(e.target===ov)ov.__fechar()});
   const rd=nm=>(ov.querySelector(`input[name=${nm}]:checked`)||{}).value||null,fecha=()=>{ov.remove();if(PF_SIM){PERFIL_MOT=PF_SIM.antes;PF_SIM=null}},err=t=>{ov.querySelector('#pfErr').textContent=t};
   const usosSel=()=>[...ov.querySelectorAll('input[name=pfU]:checked')].map(x=>x.value);
@@ -7607,7 +7598,7 @@ function formCnh(){
       salvar('tb_config');
       audit('Edição','Configurações','Meu perfil atualizado'+(val?' · validade da CNH '+fmtBR(val):''));
       fecha();aplicaAjustes();if(abaOff(UI.tab))UI.tab='painel';render();toast('Perfil salvo');
-      if(us.includes('entregas')&&ifoodOn())janelaEntregas(vs);else janelaPessoal()
+      if(OB){if(opt.apos)opt.apos();setTimeout(janelaPessoal,400)}else if(us.includes('entregas')&&ifoodOn())janelaEntregas(vs);else janelaPessoal()
     }catch(ex){bt.disabled=false;err('Não foi possível salvar agora. Tente de novo em instantes.')}});
 }
 // V127: assistente "passo a passo" do entregador: leva a pessoa por cada passo, abre o lançamento certo e volta sozinho para o próximo
