@@ -527,10 +527,94 @@ body:has(#admPage) .fab,body:has(#ajuPage) .fab{z-index:61}body:has(#admPage) .f
 .regChips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.regChips button{padding:6px 11px;border:1.5px solid var(--ink);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}.regChips button.on{background:var(--ink);color:var(--card);font-weight:700}
 .regBox{max-height:min(60vh,420px);overflow-y:auto;overscroll-behavior:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--ink) transparent;border-top:1px solid var(--line)}.regBox::-webkit-scrollbar{width:9px}.regBox::-webkit-scrollbar-thumb{background:var(--ink);border-radius:6px;border:2px solid var(--card)}.regBox .regRow:first-child{border-top:0}.regRow{padding:5px 8px 5px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .autoSeg{display:flex;border:1.5px solid var(--ink);border-radius:9px;overflow:hidden;margin:8px 0 4px}.autoSeg button{flex:1;padding:9px 2px;border:0;border-right:1.5px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;font-size:13px}.autoSeg button:last-child{border-right:0}.autoSeg button.on{background:var(--ink);color:var(--card);font-weight:700}
+
+/* ===== V159: landing page (quem ainda não entrou) ===== */
+#landing{position:fixed;inset:0;z-index:60;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--card);color:var(--ink)}
+body.lpOn #login{display:none!important}
+#landing .lpIn{max-width:520px;margin:0 auto;padding-left:18px;padding-right:18px}
+#landing .lpHero{background:#0b1222;color:#fff;text-align:center}
+#landing .lpHero .lpIn{padding-top:16px;padding-bottom:22px}
+#landing .lpBrand{display:flex;align-items:center;gap:8px;text-align:left;margin-bottom:26px}
+#landing .lpBrand .t1{font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:24px;letter-spacing:-.02em;line-height:1.05;color:#fff}
+#landing .lpBrand .t1 b{color:#5b9bff}
+#landing .lpSl{font-size:11.5px;color:#9fb3d9;margin-top:2px}
+#landing h1{font-size:25px;line-height:1.25;font-weight:600;margin:0 0 12px}
+#landing .lpLead{font-size:15px;line-height:1.6;color:#c9d6ee;margin:0 0 12px}
+#landing .lpLead b{color:#fff;font-weight:700}
+#landing .lpGr{font-size:13.5px;color:#e6edf9;margin:0 0 12px}
+#landing .lpGr svg{vertical-align:-4px;margin-right:5px}
+#landing .lpGr b{color:#fff}
+#landing .lpAv{display:flex;gap:6px;text-align:left;font-size:11.5px;line-height:1.45;color:#9fb0cc;margin:0 0 14px}
+#landing .lpAv i{font-style:normal;font-weight:700;color:#5b9bff;flex:none}
+#landing .lpCta{display:block;width:100%;background:#1f6feb;color:#fff;border:0;border-radius:10px;padding:13px 12px;font-size:16px;font-weight:600;cursor:pointer;min-height:48px}
+#landing .lpCta:hover{background:#0b4fc4}
+#landing .lpCta.lpEsp{visibility:hidden}
+#landing .lpJa{font-size:13px;color:#9fb3d9;margin-top:10px}
+#landing .lpEnt{background:none;border:0;color:#fff;font-weight:600;font-size:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:6px 8px}
+#landing :is(.lpCta,.lpEnt,.lpLk):focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+#landing .lpSec{padding-top:22px;padding-bottom:6px}
+#landing .lpSec h2{font-size:18px;margin:0 0 12px}
+#landing .lpCard{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--card)}
+#landing .lpCard h3{margin:0 0 4px;font-size:16px;font-weight:700;color:var(--ink);text-transform:none;letter-spacing:0;display:flex;align-items:center;gap:8px}
+body:has(#dsvFaixa) #landing{top:16px}
+#landing main{max-width:none;margin:0;padding:0}
+#landing footer.lpRod{padding-top:16px;padding-bottom:28px}
+#landing .lpIc{width:24px;height:24px;border-radius:7px;background:#1f6feb;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;flex:none}
+#landing .lpS{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+#landing .lpT{font-size:14px;line-height:1.6;color:var(--ink)}
+#landing .lpEx{background:var(--bg);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:13.5px}
+#landing .lpEx .lpE{font-size:11.5px;color:var(--muted);margin-bottom:4px}
+#landing .lpEx .lpR{display:flex;justify-content:space-between;gap:10px}
+#landing .lpEx .lpR span+span{font-weight:600;font-variant-numeric:tabular-nums}
+#landing .lpEx .lpR.lpF{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+#landing .lpNt{font-size:12.5px;color:var(--muted);margin:2px 0 8px;line-height:1.5}
+#landing .lpSt{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;font-size:14px;line-height:1.5}
+#landing .lpSt b{width:24px;height:24px;border-radius:50%;background:var(--blueSoft);color:var(--blue);display:flex;align-items:center;justify-content:center;flex:none;font-size:12.5px}
+#landing .lpFim{background:#0b1222;color:#fff;text-align:center;margin-top:14px}
+#landing .lpFim .lpIn{padding-top:22px;padding-bottom:24px}
+#landing .lpFim .lpQ{font-size:19px;font-weight:600;margin:0 0 8px}
+#landing .lpFim p{font-size:13.5px;color:#c9d6ee;margin:0 0 14px;line-height:1.5}
+#landing .lpFim p b{color:#fff}
+#landing .lpRod{padding-top:16px;padding-bottom:28px;text-align:center;font-size:12.5px;color:var(--muted);line-height:1.8}
+#landing .lpLk{background:none;border:0;color:var(--muted);font-size:12.5px;text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:4px 2px}
+#landing a.lpLk{display:inline}
 </style>
 </head>
 <body>
 <div id="dsvFaixa" role="note" style="position:sticky;top:0;z-index:2147483000;height:16px;overflow:hidden;white-space:nowrap;background:#B00020;color:#fff;font:700 min(10px,2.6vw)/16px Arial,sans-serif;text-align:center;letter-spacing:.3px;pointer-events:none">AMBIENTE DE DESENVOLVIMENTO · NÃO É O RODALIQ REAL</div><style>header,.admStick{top:16px!important}</style>
+
+<!-- ============ LANDING (V159) ============ -->
+<div id="landing" class="hidden" role="region" aria-label="Apresentação do Rodaliq">
+  <div class="lpHero"><div class="lpIn">
+    <div class="lpBrand"><span id="lpLogo"></span><div><div class="t1">roda<b>l<span class="idot">ı</span>q</b></div><div class="lpSl">Gestão para quem “roda”</div></div></div>
+    <h1>Ganhos e custos do seu veículo, num só lugar</h1>
+    <p class="lpLead">Para quem roda por <b>aplicativo</b>, quem faz <b>entregas</b> e quem tem o veículo para <b>uso pessoal</b> e quer saber quanto ele custa.</p>
+    <div class="lpGr"><svg viewBox="0 0 40 52" width="16" height="21" aria-hidden="true"><defs><clipPath id="lpCp"><path d="M7 4h26l-3 40a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z"/></clipPath></defs><g clip-path="url(#lpCp)"><path d="M-40 24q10-6 20 0t20 0 20 0 20 0V60H-40z" fill="#3B82F6"/></g><path d="M7 4h26l-3 40a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z" fill="none" stroke="#e6edf9" stroke-width="2.6" stroke-linejoin="round"/></svg><b>Gratuito</b>, com contribuição <b>voluntária</b>.</div>
+    <div class="lpAv" role="note"><i aria-hidden="true">i</i><div>O Rodaliq não se conecta a nenhuma plataforma. Os números que você vê são calculados só com o que você lança.</div></div>
+    <button type="button" class="lpCta lpEsp" id="lpCta1">Crie sua conta</button>
+    <div class="lpJa">Já tem conta? <button type="button" class="lpEnt" id="lpEnt1">Entrar</button></div>
+  </div></div>
+  <main>
+  <div class="lpIn lpSec"><h2>Para quem é</h2>
+    <div class="lpCard"><h3><span class="lpIc" aria-hidden="true">1</span>Motorista de aplicativo</h3><div class="lpS">Uber, 99, inDrive e outros apps de transporte.</div><div class="lpT">Lance as corridas que você fez, registre abastecimentos e custos e veja o resultado do mês e o ritmo da sua meta.</div><div class="lpEx"><div class="lpE">Exemplo com valores lançados por você</div><div class="lpR"><span>Ganho</span><span>R$ 4.800</span></div><div class="lpR"><span>Custos</span><span>R$ 1.900</span></div><div class="lpR lpF"><span>Resultado</span><span>R$ 2.900</span></div></div></div>
+    <div class="lpCard"><h3><span class="lpIc" aria-hidden="true">2</span>Entregador</h3><div class="lpS">iFood, 99Food, Keeta, Rappi e outros. De moto, carro ou bicicleta.</div><div class="lpT">Lance as entregas que você fez e os custos do dia a dia, como manutenção, bag, celular e plano de dados.</div><div class="lpEx"><div class="lpE">Exemplo com valores lançados por você</div><div class="lpR"><span>Entregas</span><span>R$ 1.250</span></div><div class="lpR"><span>Custos</span><span>R$ 310</span></div><div class="lpR lpF"><span>Resultado</span><span>R$ 940</span></div></div></div>
+    <div class="lpCard"><h3><span class="lpIc" aria-hidden="true">3</span>Uso pessoal e família</h3><div class="lpS">Trabalho, escola, passeios e viagens.</div><div class="lpT">Descubra quanto o seu veículo custa por mês, por dia e por km, informe os trajetos da rotina só com os quilômetros de ida e volta, sem endereços, simule viagens e receba lembretes.</div><div class="lpEx"><div class="lpE">Exemplo com valores lançados por você</div><div class="lpR"><span>Custo do veículo</span><span>R$ 1.600</span></div><div class="lpR"><span>Por dia</span><span>R$ 53</span></div><div class="lpR"><span>Por km</span><span>R$ 1,20</span></div></div></div>
+    <div class="lpNt">Valores ilustrativos, só para mostrar as telas. Você pode marcar mais de um uso. Os nomes das plataformas são marcas dos respectivos donos, sem vínculo com o Rodaliq.</div>
+  </div>
+  <div class="lpIn lpSec"><h2>Como começar</h2>
+    <div class="lpSt"><b aria-hidden="true">1</b><span id="lpP1">Crie a conta e confirme o e-mail.</span></div>
+    <div class="lpSt"><b aria-hidden="true">2</b><span>Marque como você usa o veículo.</span></div>
+    <div class="lpSt"><b aria-hidden="true">3</b><span>Siga o passo a passo e faça o primeiro lançamento.</span></div>
+  </div>
+  <div class="lpFim"><div class="lpIn">
+    <div class="lpQ">Pronto para começar?</div>
+    <p>O Rodaliq é gratuito. Se quiser, você pode ajudar a mantê-lo com uma contribuição <b>voluntária</b>, no valor que achar justo.</p>
+    <button type="button" class="lpCta lpEsp" id="lpCta2">Crie sua conta</button>
+    <div class="lpJa">Já tem conta? <button type="button" class="lpEnt" id="lpEnt2">Entrar</button></div>
+  </div></div>
+  </main>
+  <footer class="lpIn lpRod">O Rodaliq não se conecta a nenhuma plataforma.<br><button type="button" class="lpLk" onclick="verTermos('termos')">Termos de uso</button> · <button type="button" class="lpLk" onclick="verTermos('priv')">Política de privacidade</button><br>© 2026 Rodaliq™ · <a class="lpLk" href="mailto:contato@rodaliq.com.br">contato@rodaliq.com.br</a></footer>
+</div>
 
 <!-- ============ LOGIN ============ -->
 <div id="login" class="ver">
@@ -771,7 +855,7 @@ const natalOn=()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America
 const GORRO='<g transform="rotate(-16 36 10)"><path d="M6 12 C8 -10 26 -26 52 -24 C66 -23 74 -14 72 -4 C64 -10 56 -4 52 12 Z" fill="#d62828" stroke="#7a1010" stroke-width="2" stroke-linejoin="round"/><rect x="0" y="8" width="62" height="17" rx="8.5" fill="#fff" stroke="#c9d3e6" stroke-width="2"/><circle cx="72" cy="-4" r="9" fill="#fff" stroke="#c9d3e6" stroke-width="2"/></g>';
 function logoSVG(sz,gorro){const g=gorro&&natalOn();return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" aria-hidden="true"${g?' style="overflow:visible"':''}><rect width="100" height="100" rx="24" fill="#1f6feb"/><path d="M22 66 A28 28 0 0 1 78 66" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M50 66 L67 45" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="66" r="7.5" fill="#f59e0b"/><path d="M22 82 H78" stroke="#bfd4ff" stroke-width="4" stroke-dasharray="9 7" stroke-linecap="round"/>${g?GORRO:''}</svg>`}
 function emblemaSVG(w){return `<svg width="${w}" height="${Math.round(w*1.15)}" viewBox="0 0 200 230" role="img" aria-label="Emblema Rodaliq"><path d="M100 6 L186 34 V112 C186 168 148 204 100 224 C52 204 14 168 14 112 V34 Z" fill="#14213d"/><path d="M100 18 L174 42 V112 C174 160 142 192 100 210 C58 192 26 160 26 112 V42 Z" fill="none" stroke="#1f6feb" stroke-width="4"/><g transform="translate(50 34)"><path d="M22 66 A28 28 0 0 1 78 66" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M50 66 L67 45" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="66" r="7.5" fill="#f59e0b"/><path d="M22 82 H78" stroke="#bfd4ff" stroke-width="4" stroke-dasharray="9 7" stroke-linecap="round"/></g><text x="100" y="148" text-anchor="middle" font-family="Space Grotesk, Inter, sans-serif" font-weight="700" font-size="30" letter-spacing="2" fill="#fff">RODALIQ</text><rect x="72" y="162" width="56" height="6" rx="3" fill="#f59e0b"/><text x="100" y="186" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="8" letter-spacing="0.6" fill="#bfd4ff">GESTÃO DO MOTORISTA</text></svg>`}
-$('#logoL').innerHTML=logoSVG(40,1);$('#seloLogin').innerHTML=emblemaSVG(64);$('#logoH').innerHTML=logoSVG(34,1);{const f=$('#festas');if(f&&natalOn())f.classList.remove('hidden')}
+$('#logoL').innerHTML=logoSVG(40,1);{const e=$('#lpLogo');if(e)e.innerHTML=logoSVG(38,1)}$('#seloLogin').innerHTML=emblemaSVG(64);$('#logoH').innerHTML=logoSVG(34,1);{const f=$('#festas');if(f&&natalOn())f.classList.remove('hidden')}
 
 
 /* proteção leve (seleção e cópia continuam livres) */
@@ -8399,8 +8483,29 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
   $('#cadReenv').addEventListener('click',async()=>{const b=$('#cadReenv'),m=$('#cadDoneM');cdInicia(true); // botão azul + texto + contagem: mostra que o pedido foi feito (não depende só da cor)
     try{await tsfPost({acao:'reenviar',email:envEm});m.textContent='Se este e-mail estiver aguardando confirmação, enviamos um novo link. Podemos reenviar até 3 vezes por hora.'}catch(err){m.textContent=erroTxt(err);cdPara();b.disabled=false;b.classList.remove('sec');b.textContent='Reenviar o e-mail'}});
 })();
+/* V159: landing page. Aparece só para quem ainda não entrou, no mesmo endereço. Não aparece: com o link #convite, em links de confirmação/recuperação de senha e no app instalado (PWA). */
+(function(){
+  const L=document.getElementById('landing');if(!L)return;
+  const ABAS=['painel','corridas','carona','custos','multas','impostos','relatorios','rodacalc','reservas'];
+  const instalado=()=>{try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true}catch(e){return false}};
+  const pula=()=>{const h=(location.hash||'').replace(/^#/,''),s=location.search||'';
+    if(h&&!ABAS.includes(h))return true;                       // #convite, #access_token (confirmação), #error…
+    if(/(^|[?&])(code|token|token_hash|type|error)=/.test(s))return true;
+    if(typeof REC_LINK!=='undefined'&&REC_LINK)return true;
+    return instalado()};
+  let aberta=false;
+  const sai=acao=>{document.body.classList.remove('lpOn');L.classList.add('hidden');window.scrollTo(0,0);
+    try{if(acao==='cad')$('#cadOpen').click();else if(acao==='inv')$('#invOpen').click()}catch(e){}};
+  const pinta=on=>{[$('#lpCta1'),$('#lpCta2')].forEach(b=>{if(!b)return;b.textContent=on?'Crie sua conta':'Peça um convite';b.dataset.acao=on?'cad':'inv';b.classList.remove('lpEsp')});
+    const p=$('#lpP1');if(p)p.textContent=on?'Crie a conta e confirme o e-mail.':'Peça um convite e aguarde a liberação.'}; // Automático e Simulação: criar conta · Manual, teto do dia batido ou interruptor geral desligado: pedir convite
+  const estado=async()=>{try{await Promise.race([cadEstado(),new Promise(r=>setTimeout(r,4000))])}catch(e){}return CAD_MODO!=='manual'&&!CAD_CHEIO};
+  ['#lpCta1','#lpCta2'].forEach(s=>{const b=$(s);if(b)b.addEventListener('click',()=>sai(b.dataset.acao||'inv'))});
+  ['#lpEnt1','#lpEnt2'].forEach(s=>{const b=$(s);if(b)b.addEventListener('click',()=>sai(null))});
+  window.lpMostra=async()=>{if(aberta||LOGADO||pula())return;aberta=true;L.classList.remove('hidden');document.body.classList.add('lpOn');L.scrollTop=0;
+    const on=await estado();if(!LOGADO)pinta(on)};
+})();
 const verFim=()=>{try{$('#login').classList.remove('ver')}catch(e){}};setTimeout(verFim,10000);
-iniciar=(f=>function(){return f().finally(()=>{if(!LOGADO){verFim();
+iniciar=(f=>function(){return f().finally(()=>{if(!LOGADO){verFim();try{window.lpMostra&&window.lpMostra()}catch(e){}
   // V146: o link rodaliq.com.br/#convite (bio do Instagram, QR) abre direto o formulário "Peça um convite" para quem ainda não entrou
   if(/^#convite$/i.test(location.hash)){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}(async()=>{try{await cadEstado();(CAD_MODO!=='manual'&&!CAD_CHEIO?$('#cadOpen'):$('#invOpen')).click()}catch(e){}})()}}})})(iniciar);
 iniciar();
