@@ -1356,11 +1356,13 @@ function tsfPrepara(){
   const box=document.createElement('div');box.id='tsfBox';box.style.cssText='position:fixed;bottom:14px;right:14px;z-index:9999';document.body.appendChild(box);TSF.box=box;
   const dado=(t,e)=>{TSF.tok=t||null;TSF.err=!!e;TSF.at=Date.now()};
   try{TSF.id=window.turnstile.render(box,{sitekey:TSF_KEY,appearance:'interaction-only','before-interactive-callback':()=>tsfDica(true),callback:t=>{dado(t,false);tsfOk()},'error-callback':()=>{dado(null,true);tsfDica(false);return true},'expired-callback':()=>{dado(null,false);tsfDica(false)},'timeout-callback':()=>{dado(null,false);tsfDica(false)}})}catch(e){TSF.id=null;TSF.err=true}}
+function tsfRenova(){try{tsfLimpa()}catch(e){}TSF.err=false;TSF.at=0;tsfPrepara()} // V158: caixa parada ou vencida (aba aberta há muito tempo): descarta e cria outra
 function tsfToken(){return new Promise(res=>{
-  tsfPrepara();const t0=Date.now();let tentou=false;
+  tsfPrepara();const t0=Date.now();let tentou=false,ren=0;
   const espera=()=>{
     if(TSF.tok&&Date.now()-TSF.at<240000){const t=TSF.tok;TSF.tok=null;return res(t)}
     if(TSF.err&&!tentou&&TSF.id!==null){tentou=true;TSF.err=false;try{window.turnstile.reset(TSF.id)}catch(e){}}
+    {const dt=Date.now()-t0;if(!TSF.vis&&((ren===0&&dt>5000)||(ren===1&&dt>16000))){ren++;tsfRenova()}}
     if(Date.now()-t0>35000){tsfDica(false);return res(null)}
     if(!tentou&&Date.now()-t0>12000&&!document.querySelector('.tsfDica'))tsfDica(true);
     setTimeout(espera,200)};
@@ -1390,7 +1392,7 @@ $('#fLogin').onsubmit=async e=>{
   const {data,error}=await DB.auth.signInWithPassword({email:u,password:p,options:{captchaToken:tk}});
   $('#lBtn').disabled=false;
   if(error&&/not confirmed|email_not_confirmed/i.test((error.message||'')+' '+(error.code||''))){if(A)A.cancela();cadNaoConfirmado(u);return}
-  if(error){if(A)A.cancela();$('#lErr').textContent=/invalid/i.test(error.message)?'E-mail ou senha inválidos.':(/captcha/i.test(error.message)?'A verificação de segurança não concluiu neste aparelho. Recarregue a página, aguarde uns segundos e tente de novo; se persistir, tente por outra rede ou navegador.':'Não foi possível entrar ('+error.message+').');return}
+  if(error){if(A)A.cancela();$('#lErr').textContent=/invalid/i.test(error.message)?'E-mail ou senha inválidos.':(/captcha/i.test(error.message)?'A verificação de segurança não concluiu. O e-mail e a senha continuam na tela: aguarde uns segundos e toque em Entrar de novo. Se persistir, recarregue a página ou tente por outra rede ou navegador.':'Não foi possível entrar ('+error.message+').');return}
   if(A)A.ok();
   UID=data.user.id;LOGADO=data.user.email;CAD=data.user.created_at?new Date(data.user.created_at).toISOString():null;$('#lPass').value='';$('#lErr').textContent='';entrar('Entrada');
 };
@@ -3842,7 +3844,7 @@ function formPedirSenha(){
       else{const l=(await DB.collection('senhas').get()).docs.map(d=>d.data());const ab=l.find(x=>x.email===em&&(x.status==='novo'||Date.now()-new Date(x.criado_em).getTime()<36e5));
         if(!ab)await DB.doc('senhas/s'+Date.now().toString(36)).set({email:em,user_id:null,status:'novo',criado_em:new Date().toISOString()})}
       q('#psOk').textContent=MSG_SENHA;q('#psOk').classList.remove('hidden');q('#psS').classList.add('hidden');q('#psV').textContent='Voltar ao login';q('#psMail').disabled=true}
-    catch(e){q('#psS').disabled=false;q('#psS').textContent='Pedir nova senha';q('#psErr').textContent=e&&e.captcha?'A verificação de segurança não concluiu neste aparelho. Recarregue a página e tente de novo.':'Não foi possível enviar agora. Tente de novo em instantes.'}}}
+    catch(e){q('#psS').disabled=false;q('#psS').textContent='Pedir nova senha';q('#psErr').textContent=e&&e.captcha?'A verificação de segurança não concluiu. O que você preencheu continua na tela: aguarde uns segundos e toque em Pedir nova senha de novo. Se persistir, recarregue a página.':'Não foi possível enviar agora. Tente de novo em instantes.'}}}
 // ao entrar com senha provisória: precisa criar a própria senha
 async function precisoTrocarSenha(){if(!invProd())return false;if(REC_LINK)return true;try{const {data,error}=await DB.rpc('rodaliq_preciso_trocar_senha');return !error&&data===true}catch(e){return false}}
 function marcaSenhaTrocada(){if(invProd()&&DB&&typeof DB.rpc==='function')try{Promise.resolve(DB.rpc('rodaliq_senha_trocada')).catch(()=>{})}catch(e){}}
@@ -6825,7 +6827,7 @@ form.querySelectorAll('input[name=invEar]').forEach(x=>x.addEventListener('chang
     try{const r=await invSubmit(rec);
       if(r.dup)info(DUP[r.dup]||DUP.again,true);
       else{try{localStorage.setItem('rodaliq_inv_last',String(Date.now()))}catch(x){}funilPedido('enviou');if(r.via==='teto')funilPedido('enviouteto');else if(r.via==='captcha')funilPedido('enviocaptcha');acTm=null;form.reset();$('#invUf').textContent='';$('#invFields').classList.add('hidden');$('#invDone').classList.remove('hidden')}
-    }catch(ex){info(ex&&ex.captcha?'A verificação de segurança não concluiu neste aparelho. Recarregue a página e tente de novo.':'Não foi possível enviar agora. Tente de novo em instantes.')}
+    }catch(ex){info(ex&&ex.captcha?'A verificação de segurança não concluiu. O que você preencheu continua na tela: aguarde uns segundos e toque em Enviar pedido de novo. Se persistir, recarregue a página.':'Não foi possível enviar agora. Tente de novo em instantes.')}
     acRef();btn.textContent='Enviar pedido';
   });
 })();
@@ -8330,7 +8332,7 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
     funilPedido(via==='teto'?'viateto':'viacaptcha');vista(false);try{$('#invOpen').click()}catch(x){}};
   $('#cadAlt').addEventListener('click',()=>paraConvite($('#cadEmail').value.trim().toLowerCase(),'captcha','Não conseguimos concluir a verificação de segurança do cadastro. Faça seu pedido de convite e responderemos em breve.'));
   const erroTxt=e=>{const m=String((e&&e.message)||'');
-    if(e&&e.captcha)return 'A verificação de segurança não concluiu neste aparelho. Recarregue a página, aguarde uns segundos e tente de novo.';
+    if(e&&e.captcha)return 'A verificação de segurança não concluiu. O que você preencheu continua na tela: aguarde uns segundos e toque em Criar conta de novo. Se persistir, recarregue a página.';
     if(m==='fechado')return 'O cadastro está fechado no momento. Volte ao login e peça um convite.';
     if(m==='teto')return 'Hoje atingimos o limite de novos cadastros. Tente de novo amanhã.';
     if(m==='senha')return 'A senha precisa ter de 8 a 72 caracteres.';
