@@ -6971,7 +6971,8 @@ function termosAplica(raw,F,ext){
   return {map:mapa,html:s.replace(/<p data-k="[\w]+">/g,'<p>').replace(/<b>§(\.\d+)?\./g,(m,sub)=>{if(!sub){n++;ult=n;return '<b>'+n+'.'}return '<b>'+ult+sub+'.'}).replace(/\{\{(T:)?(\w+)\}\}/g,(m,t,k)=>String((t?(ext||{}):mapa)[k]||''))}}
 // V159: o que mudou desde o último aceite da pessoa, só o que ela enxerga (itens com ⟦cad:…⟧ só aparecem quando o cadastro está ligado)
 function termosMudou(a){
-  try{if(!a||!a.versao)return '';const F=termosFlags();
+  try{if(!a||!a.versao)return '';const F=Object.assign({},termosFlags(),{cad:false}); // quem já tem conta não passa pelo cadastro: itens do cadastro ficam fora
+          
     let i=TERMOS_HIST.findIndex(x=>x.cod===a.versao);if(i<0)i=1; // versão aceita fora da lista: mostra só a atual
     const L=[];TERMOS_HIST.slice(0,i).forEach(h=>(h.mudou||[]).forEach(m=>{const t=termosAplica(m,F,{}).html.trim();if(t)L.push(t)}));
     const cab='<div class="ivWarn" role="note" style="margin:8px 0;font-size:13px;line-height:1.45">';
@@ -7025,6 +7026,13 @@ function checarTermos(){return Promise.resolve(AJU_CARGA).catch(()=>{}).then(()=
 function checarTermos0(){return new Promise(res=>{
   const a=cfg().aceite;
   if(a&&a.versao===TERMOS_V){const F=termosFlags(),nv=TERMOS_SECOES.filter(s=>F[s.tag]&&!(a.tags||[]).includes(s.tag));if(nv.length&&AJU_OK)termosAvisoAtualizado(false,nv);return res(true)}
+  if(a&&a.versao){ // quem já aceitou uma versão antes: só recebe o aviso do que mudou, sem novo aceite
+    const o=document.createElement('div');o.className='ov';o.id='termosDlg';o.style.zIndex='75';
+    o.innerHTML=`<div class="modal" style="max-width:460px"><h2>📄 Atualizamos os Termos e a Política</h2>${termosMudou(a)}<div class="mfoot"><button class="btn sec" id="tvL">Ler os textos completos</button><button class="btn" id="tvO">Entendi</button></div></div>`;
+    document.body.appendChild(o);o.__fechar=()=>{};
+    o.querySelector('#tvL').onclick=()=>verTermos('termos');
+    o.querySelector('#tvO').onclick=()=>{cfg().aceite=Object.assign({},a,{versaoAnterior:a.versao,versao:TERMOS_V,tags:termosTagsVistas(),cienteEm:new Date().toISOString()});salvar('tb_config');audit('Termos atualizados','Configurações','📄 Ciente da atualização · de '+termosRot(a.versao)+' para '+termosRot(TERMOS_V));o.remove();res(true)};
+    return}
   const ov=document.createElement('div');ov.className='ov';ov.id='termosDlg';ov.style.zIndex='75';let at='termos';
   const draw=()=>{const ok=ov.querySelector('#tmOk')?.checked,TX=termosTextos();ov.innerHTML=`<div class="modal termos"><h2>Antes de continuar</h2>
     <p class="small muted">${a?'Os Termos de uso e a Política de privacidade foram atualizados.':'Para usar o Rodaliq, leia e aceite os Termos de uso e a Política de privacidade.'}</p>
