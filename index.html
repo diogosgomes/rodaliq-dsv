@@ -8317,7 +8317,15 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
   er.appendChild(t);er.appendChild(b)}
 (function(){
   const form=$('#cadForm'),open=$('#cadOpen');if(!form||!open)return;
-  let tm=null,envEm='',cdTm=null; // tm: null = não decidiu · 'ok' = de acordo · 'no' = não concordou
+  let tm=null,envEm='',cdInt=null,cdFim=0;
+  // V158 (correção): o reenvio só vale 60 s depois do envio anterior (regra do servidor); o botão mostra a contagem em texto, e fica azul depois de pedir o reenvio
+  const cdPara=()=>{clearInterval(cdInt);cdInt=null};
+  const cdInicia=pedido=>{const b=$('#cadReenv');if(!b)return;cdPara();cdFim=Date.now()+60000;
+    const pinta=()=>{const s=Math.ceil((cdFim-Date.now())/1000);
+      if($('#cadDone').classList.contains('hidden')){cdPara();return}
+      if(s>0){b.disabled=true;b.classList.toggle('sec',!pedido);b.textContent=pedido?'✔ Reenvio pedido · de novo em '+s+' s':'Reenviar o e-mail em '+s+' s'}
+      else{cdPara();b.disabled=false;b.classList.add('sec');b.textContent='Reenviar o e-mail'}};
+    pinta();cdInt=setInterval(pinta,500)}; // tm: null = não decidiu · 'ok' = de acordo · 'no' = não concordou
   const msg=(t,neutro,sel)=>{const m=$('#cadMsg');m.className=neutro?'ivInfo':'err';m.textContent=t;if(sel){const el=form.querySelector(sel);if(el){const bx=el.closest('.field')||el;try{bx.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}try{el.focus({preventScroll:true})}catch(e){}bx.classList.add('invFalta');setTimeout(()=>bx.classList.remove('invFalta'),2600)}}};
   const tmRef=()=>{const st=$('#cadTmSt');st.className='small '+(tm==='ok'?'':'muted');st.style.color=tm==='ok'?'#166534':(tm==='no'?'#b91c1c':'');
     st.textContent=tm==='ok'?'✔ De acordo. Você já pode criar a conta.':(tm==='no'?'Você não concordou, então a conta não pode ser criada. Se mudar de ideia, toque em “Ler e dar o aceite”.':'Leia e dê o seu “De acordo” para criar a conta.');$('#cadTmBtn').textContent=tm?'Ler de novo':'Ler e dar o aceite'};
@@ -8361,7 +8369,7 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
     if(m==='whatsapp_uso')return 'Não foi possível usar este WhatsApp. Confira o número ou use outro.';
     return 'Não foi possível criar a conta agora. Tente de novo em instantes.'};
   const feito=(em,sim)=>{envEm=em;$('#cadDoneEm').textContent=em;$('#cadFields').classList.add('hidden');$('#cadDone').classList.remove('hidden');
-    $('#cadDoneM').textContent=sim?'Modo de teste (Simulação): nenhuma conta foi criada nem e-mail enviado.':'';$('#cadReenv').classList.toggle('hidden',!!sim)};
+    $('#cadDoneM').textContent=sim?'Modo de teste (Simulação): nenhuma conta foi criada nem e-mail enviado.':'';$('#cadReenv').classList.toggle('hidden',!!sim);if(!sim)cdInicia(false)};
   form.addEventListener('submit',async e=>{e.preventDefault();
     const nome=$('#cadNome').value.trim().replace(/\s+/g,' '),em=$('#cadEmail').value.trim().toLowerCase(),pw=$('#cadPass').value;
     if(!/^\p{L}[\p{L}'’. -]{2,79}$/u.test(nome)||nome.split(' ').length<2||nome.split(' ')[0].length<2)return msg('Informe nome e sobrenome.',0,'#cadNome');
@@ -8383,9 +8391,8 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
       if(err&&err.message==='teto'){CAD_CHEIO=true;paraConvite(em,'teto','Hoje o cadastro imediato não está disponível. Faça seu pedido de convite e responderemos em breve.')}
       else{msg(erroTxt(err));if(err&&err.captcha){CAD_FALHAS++;if(CAD_FALHAS>=2)$('#cadAlt').classList.remove('hidden')}}}
     $('#cadBtn').disabled=false});
-  $('#cadReenv').addEventListener('click',async()=>{const b=$('#cadReenv'),m=$('#cadDoneM');b.disabled=true;
-    try{await tsfPost({acao:'reenviar',email:envEm});m.textContent='Se este e-mail estiver aguardando confirmação, enviamos um novo link.'}catch(err){m.textContent=erroTxt(err)}
-    clearTimeout(cdTm);cdTm=setTimeout(()=>{b.disabled=false},60000)});
+  $('#cadReenv').addEventListener('click',async()=>{const b=$('#cadReenv'),m=$('#cadDoneM');cdInicia(true); // botão azul + texto + contagem: mostra que o pedido foi feito (não depende só da cor)
+    try{await tsfPost({acao:'reenviar',email:envEm});m.textContent='Se este e-mail estiver aguardando confirmação, enviamos um novo link. Podemos reenviar até 3 vezes por hora.'}catch(err){m.textContent=erroTxt(err);cdPara();b.disabled=false;b.classList.add('sec');b.textContent='Reenviar o e-mail'}});
 })();
 const verFim=()=>{try{$('#login').classList.remove('ver')}catch(e){}};setTimeout(verFim,10000);
 iniciar=(f=>function(){return f().finally(()=>{if(!LOGADO){verFim();
