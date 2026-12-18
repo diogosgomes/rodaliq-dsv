@@ -660,7 +660,6 @@ body:has(#dsvFaixa) #landing{top:16px}
     <div class="brand" style="justify-content:space-between">
       <div class="brand"><span id="logoL"></span><div><div class="t1 wm">roda<b>l<span class="idot">ı</span>q</b></div><div class="t2">Gestão para quem “roda”.</div></div></div>
     </div>
-    <button type="button" id="lpVolta" class="hidden" style="background:none;border:0;color:var(--blue,#2563eb);font:inherit;font-size:13px;padding:0;margin:0 0 8px;cursor:pointer;text-decoration:underline">← Voltar à página inicial</button>
     <div id="festas" class="festas hidden">Boas festas!</div>
     <div id="lVer" class="small muted" role="status">Verificando seu acesso…</div>
     
@@ -675,6 +674,7 @@ body:has(#dsvFaixa) #landing{top:16px}
     <div class="invLink"><button type="button" class="lnk" id="senOpen">Esqueci minha senha</button></div>
     <div class="invLink"><button type="button" class="lnk" id="invOpen">Quer usar o app? Peça um convite</button></div>
     <div class="invLink hidden" id="cadLink"><button type="button" class="lnk" id="cadOpen">Quer usar o app? Crie sua conta</button></div>
+    <div class="invLink hidden" id="lpVoltaBox" style="margin-top:14px"><button type="button" class="lnk" id="lpVolta" style="font-weight:700">← Voltar à página inicial</button></div>
     <div class="invLink hidden" id="parcLinkW"><button type="button" class="lnk" id="parcOpen">Tem empresa ou serviço para motoristas? Quero ser parceiro</button></div>
     <form id="invForm" class="hidden" autocomplete="off" novalidate>
       <div id="invFields">
@@ -8544,7 +8544,7 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
     return instalado()};
   let aberta=false;
   const sai=acao=>{try{funilPedido(acao==='cad'?'lpcriar':acao==='inv'?'lpconvite':'lpentrar')}catch(e){}
-    window.LP_VINDO=true;try{const v=$('#lpVolta');if(v)v.classList.remove('hidden')}catch(e){}
+    window.LP_VINDO=true;try{const v=$('#lpVoltaBox');if(v)v.classList.remove('hidden')}catch(e){}
     document.body.classList.remove('lpOn');L.classList.add('hidden');window.scrollTo(0,0);
     try{if(acao==='cad')$('#cadOpen').click();else if(acao==='inv')$('#invOpen').click()}catch(e){}};
   const pinta=on=>{[$('#lpCta1'),$('#lpCta2')].forEach(b=>{if(!b)return;b.textContent=on?'Crie sua conta':'Peça um convite';b.dataset.acao=on?'cad':'inv';b.classList.remove('lpEsp')});
@@ -8556,7 +8556,7 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
     const on=await estado();
     if(LOGADO||!CAD_LAND){document.body.classList.remove('lpOn');return}   // chave desligada, função antiga ou falha na leitura: vai direto ao login
     L.classList.remove('hidden');L.scrollTop=0;pinta(on);try{funilPedido('lpviu')}catch(e){}};
-  const vv=$('#lpVolta');if(vv)vv.addEventListener('click',()=>{vv.classList.add('hidden');try{const o=$('#invCanc');if(o&&o.offsetParent)o.click()}catch(e){}
+  const vv=$('#lpVolta');if(vv)vv.addEventListener('click',()=>{try{$('#lpVoltaBox').classList.add('hidden')}catch(e){}try{const o=$('#invCanc');if(o&&o.offsetParent)o.click()}catch(e){}
     document.body.classList.add('lpOn');L.classList.remove('hidden');L.scrollTop=0;window.scrollTo(0,0)});
 })();
 const verFim=()=>{try{$('#login').classList.remove('ver')}catch(e){}};setTimeout(verFim,10000);
