@@ -8323,8 +8323,8 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
   const cdInicia=pedido=>{const b=$('#cadReenv');if(!b)return;cdPara();cdFim=Date.now()+60000;
     const pinta=()=>{const s=Math.ceil((cdFim-Date.now())/1000);
       if($('#cadDone').classList.contains('hidden')){cdPara();return}
-      if(s>0){b.disabled=true;b.classList.toggle('sec',!pedido);b.textContent=pedido?'✔ Reenvio pedido · de novo em '+s+' s':'Reenviar o e-mail em '+s+' s'}
-      else{cdPara();b.disabled=false;b.classList.add('sec');b.textContent='Reenviar o e-mail'}};
+      if(s>0){b.disabled=true;b.classList.add('sec');b.textContent=pedido?'✔ Reenvio pedido · de novo em '+s+' s':'Reenviar o e-mail em '+s+' s'}
+      else{cdPara();b.disabled=false;b.classList.remove('sec');b.textContent='Reenviar o e-mail'}}; // azul = pode tocar · branco = aguardando
     pinta();cdInt=setInterval(pinta,500)}; // tm: null = não decidiu · 'ok' = de acordo · 'no' = não concordou
   const msg=(t,neutro,sel)=>{const m=$('#cadMsg');m.className=neutro?'ivInfo':'err';m.textContent=t;if(sel){const el=form.querySelector(sel);if(el){const bx=el.closest('.field')||el;try{bx.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}try{el.focus({preventScroll:true})}catch(e){}bx.classList.add('invFalta');setTimeout(()=>bx.classList.remove('invFalta'),2600)}}};
   const tmRef=()=>{const st=$('#cadTmSt');st.className='small '+(tm==='ok'?'':'muted');st.style.color=tm==='ok'?'#166534':(tm==='no'?'#b91c1c':'');
@@ -8392,7 +8392,7 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
       else{msg(erroTxt(err));if(err&&err.captcha){CAD_FALHAS++;if(CAD_FALHAS>=2)$('#cadAlt').classList.remove('hidden')}}}
     $('#cadBtn').disabled=false});
   $('#cadReenv').addEventListener('click',async()=>{const b=$('#cadReenv'),m=$('#cadDoneM');cdInicia(true); // botão azul + texto + contagem: mostra que o pedido foi feito (não depende só da cor)
-    try{await tsfPost({acao:'reenviar',email:envEm});m.textContent='Se este e-mail estiver aguardando confirmação, enviamos um novo link. Podemos reenviar até 3 vezes por hora.'}catch(err){m.textContent=erroTxt(err);cdPara();b.disabled=false;b.classList.add('sec');b.textContent='Reenviar o e-mail'}});
+    try{await tsfPost({acao:'reenviar',email:envEm});m.textContent='Se este e-mail estiver aguardando confirmação, enviamos um novo link. Podemos reenviar até 3 vezes por hora.'}catch(err){m.textContent=erroTxt(err);cdPara();b.disabled=false;b.classList.remove('sec');b.textContent='Reenviar o e-mail'}});
 })();
 const verFim=()=>{try{$('#login').classList.remove('ver')}catch(e){}};setTimeout(verFim,10000);
 iniciar=(f=>function(){return f().finally(()=>{if(!LOGADO){verFim();
