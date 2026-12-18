@@ -660,6 +660,7 @@ body:has(#dsvFaixa) #landing{top:16px}
     <div class="brand" style="justify-content:space-between">
       <div class="brand"><span id="logoL"></span><div><div class="t1 wm">roda<b>l<span class="idot">ı</span>q</b></div><div class="t2">Gestão para quem “roda”.</div></div></div>
     </div>
+    <button type="button" id="lpVolta" class="hidden" style="background:none;border:0;color:var(--blue,#2563eb);font:inherit;font-size:13px;padding:0;margin:0 0 8px;cursor:pointer;text-decoration:underline">← Voltar à página inicial</button>
     <div id="festas" class="festas hidden">Boas festas!</div>
     <div id="lVer" class="small muted" role="status">Verificando seu acesso…</div>
     
@@ -6275,6 +6276,13 @@ function indFuncRows(A){ // V130: uma linha por funcionalidade, com o nível e a
     const rk=IND_REC_DE[x.k],nv=rk?((AJU.rec&&AJU.rec[rk])||AJU_PADRAO.rec[rk]||'todos'):'todos',au=A.aud(nv),pop=au.u.concat(au.a),M=pop.length,so=IND_SEM_SALVAR.indexOf(x.k)>=0;
     const ab=pop.filter(p=>p.n('abriu:'+x.k)>0||p.n('salvou:'+x.k)>0).length,sv=pop.filter(p=>p.n('salvou:'+x.k)>0).length,pa=M?Math.round(ab/M*100):0,ps=M?Math.round(sv/M*100):0,pt=so?pa:ps;
     return `<div style="display:grid;grid-template-columns:minmax(130px,280px) 1fr minmax(120px,170px);gap:10px;align-items:center;margin:10px 0;font-size:13px"><div><b>${esc(x.nome)}</b> <span style="display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:8px;background:var(--line,#e5e9f2);color:var(--ink,#374151)">${esc(REC_NIVEIS[nv]||nv)}</span></div><div title="${ab} abriram${so?'':', '+sv+' salvaram'} de ${M}" style="position:relative;height:14px;background:var(--line,#e5e7eb);border-radius:7px;overflow:hidden"><div style="position:absolute;left:0;top:0;height:14px;width:${pa}%;background:#9ca3af"></div>${so?'':`<div style="position:absolute;left:0;top:0;height:14px;width:${ps}%;background:#16a34a"></div>`}</div><div style="text-align:right;line-height:1.35">${ab} abriram${so?'':' · '+sv+' salvaram'}<br><span class="muted">de ${M} que enxerga${M===1?'':'m'} · ${pt}%</span></div></div>`}).join('')}
+function indLandingRows(F){ // V159: página inicial (landing), contagem anônima pelo mesmo mecanismo do funil
+  const g=k=>+F[k]||0,v=g('lpviu');if(!v)return '<div class="small muted">Ainda sem registros nos últimos 30 dias.</div>';
+  const L=[['lpviu','Viram a página inicial','#9ca3af'],['lpcriar','Tocaram em “Crie sua conta”','#2563eb'],['lpconvite','Tocaram em “Peça um convite”','#2563eb'],['lpentrar','Tocaram em “Entrar”','#16a34a']];
+  const base=Math.max(1,...L.map(x=>g(x[0])));
+  const lin=L.map(([k,t,c])=>{const n=g(k),p=Math.round(n/v*100);return `<div style="display:grid;grid-template-columns:minmax(120px,210px) 1fr auto;gap:8px;align-items:center;margin:6px 0;font-size:13px"><div>${t}</div><div style="background:var(--line,#e5e7eb);border-radius:6px;height:14px;overflow:hidden"><div style="width:${Math.round(n/base*100)}%;height:100%;background:${c}"></div></div><div style="text-align:right;white-space:nowrap"><b>${n}</b> <span class="muted">${k==='lpviu'?'· base':'· '+p+'%'}</span></div></div>`}).join('');
+  const ag=g('lpcriar')+g('lpconvite')+g('lpentrar');
+  return lin+`<div class="small" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line,#e5e7eb)"><b>Tocaram em algum botão: ${Math.round(ag/v*100)}%</b> <span class="muted">(${ag} de ${v} que viram a página)</span></div>`}
 function indFunilRows(F){ // V130: funil anônimo do pedido de convite
   const g=k=>+F[k]||0,ab=g('abriu');if(!ab&&!g('enviou'))return '<div class="small muted">Ainda sem registros nos últimos 30 dias.</div>';
   const L=[['abriu','Abriram o pedido','#9ca3af'],['leu','Abriram os Termos para ler','#9ca3af'],['deacordo','Deram “De acordo”','#16a34a'],['naoconcordo','Tocaram “Não concordo”','#dc2626'],['cancelou','Cancelaram o pedido','#f59e0b'],['enviou','Enviaram o pedido','#2563eb']];
@@ -6310,6 +6318,7 @@ async function indicRender(box,aba,recarrega){
         ['Inativos há 30+ dias',fm(nl('inativos')),'sem usar o app · ver lista'],['Ativação',fm(nl('ativacao')),'novos sem o 1º registro · ver lista']])+vazio
       +card('Uso das funcionalidades · últimos 30 dias',`Quantas contas ativas abriram a tela e quantas salvaram registro. A base de cada linha é <b>quem enxerga a funcionalidade</b> no nível atual (inclui contas de admin), e não toda a base ativa. O nível aparece ao lado do nome. Cada pessoa conta uma vez por tela por dia, sem horário e sem conteúdo.`,
         `<div class="small" style="margin:4px 0 8px"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#9ca3af;vertical-align:-2px;margin-right:4px"></span>Abriram a tela &nbsp;&nbsp;<span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#16a34a;vertical-align:-2px;margin-right:4px"></span>Salvaram registro (parte de quem abriu)</div>`+indFuncRows(A))
+      +card('Página inicial (landing) · últimos 30 dias','Contagem anônima, pelo mesmo mecanismo do funil abaixo: não guarda nome, e-mail, WhatsApp nem IP. Um evento de cada tipo por navegador por dia, então quem volta no dia seguinte conta de novo. Quem toca em mais de um botão entra em mais de uma linha. Serve para acompanhar proporções e tendência.',indLandingRows(A.funil))
       +card('Funil do pedido de convite · últimos 30 dias','Contagem anônima de quem passou pelo formulário de pedido: não guarda nome, e-mail, WhatsApp nem IP. Um evento de cada tipo por navegador por dia (celular, tablet, computador e cada navegador contam separados), então quem volta no dia seguinte conta de novo. Serve para acompanhar proporções e tendência, não como contagem exata de pessoas. Quem toca “Não concordo” e depois “De acordo” entra nas duas linhas.',indFunilRows(A.funil))
       +card('Pedidos de exclusão e motivos','Por mês e acumulado. O motivo é o que a pessoa escolhe ao pedir a exclusão da conta. Quem desistiu do pedido ou voltou a usar a conta não entra na contagem.',`<table style="width:100%;border-collapse:collapse;font-size:13px"><tr class="muted"><th style="text-align:left;padding:4px 0">Motivo</th>${A.meses.map(m=>`<th style="text-align:right">${MESES[+m.slice(5,7)-1].slice(0,3)}</th>`).join('')}<th style="text-align:right">Acumulado</th></tr>${motT.map(l=>`<tr style="border-top:1px solid var(--line)"><td style="padding:5px 0">${esc(l)}</td>${A.meses.map(m=>`<td style="text-align:right">${cel(l,m)}</td>`).join('')}<td style="text-align:right"><b>${cel(l)}</b></td></tr>`).join('')}<tr style="border-top:1px solid var(--line)"><td style="padding:5px 0"><b>Total</b></td>${A.meses.map(m=>`<td style="text-align:right"><b>${A.ex.filter(e=>String(e.criado||'').slice(0,7)===m).length}</b></td>`).join('')}<td style="text-align:right"><b>${exAc}</b></td></tr></table><div class="small" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line,#e5e7eb)"><b>Pedidos recebidos: ${A.exTodos.length}</b> · ${(()=>{const c=k=>A.exTodos.filter(e=>e.status===k).length;return 'aguardando '+c('novo')+' · desativados '+c('desativado')+' · excluídos '+c('excluido')+' · <b>desistiram '+c('desistiu')+'</b>'+(A.exTodos.length?' ('+Math.round(c('desistiu')/A.exTodos.length*100)+'%)':'')})()} <span class="muted">· só os três primeiros contam como exclusão</span></div>`)
       +card('Conversão do convite · mês','Do pedido ao cadastro efetivado, no mês corrente.',bar(A.convMes.length,A.convMes.length,'Pedidos recebidos','#2563eb')+bar(A.convMes.filter(c=>['convidado','avisado'].indexOf(c.status)>=0).length,A.convMes.length,'Convidados','#2563eb')+bar(A.convMes.filter(c=>A.mails.has(c.email)).length,A.convMes.length,'Cadastraram (efetivados)','#16a34a')+'<div class="small muted" style="margin-top:6px">Os % são sobre os pedidos recebidos no mês.</div>')
@@ -8534,7 +8543,9 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
     if(typeof REC_LINK!=='undefined'&&REC_LINK)return true;
     return instalado()};
   let aberta=false;
-  const sai=acao=>{document.body.classList.remove('lpOn');L.classList.add('hidden');window.scrollTo(0,0);
+  const sai=acao=>{try{funilPedido(acao==='cad'?'lpcriar':acao==='inv'?'lpconvite':'lpentrar')}catch(e){}
+    window.LP_VINDO=true;try{const v=$('#lpVolta');if(v)v.classList.remove('hidden')}catch(e){}
+    document.body.classList.remove('lpOn');L.classList.add('hidden');window.scrollTo(0,0);
     try{if(acao==='cad')$('#cadOpen').click();else if(acao==='inv')$('#invOpen').click()}catch(e){}};
   const pinta=on=>{[$('#lpCta1'),$('#lpCta2')].forEach(b=>{if(!b)return;b.textContent=on?'Crie sua conta':'Peça um convite';b.dataset.acao=on?'cad':'inv';b.classList.remove('lpEsp')});
     const p=$('#lpP1');if(p)p.textContent=on?'Crie a conta e confirme o e-mail.':'Peça um convite e aguarde a liberação.'}; // Automático e Simulação: criar conta · Manual, teto do dia batido ou interruptor geral desligado: pedir convite
@@ -8544,7 +8555,9 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
   window.lpMostra=async()=>{if(aberta||LOGADO||pula())return;aberta=true;document.body.classList.add('lpOn'); // esconde o login enquanto lê a chave
     const on=await estado();
     if(LOGADO||!CAD_LAND){document.body.classList.remove('lpOn');return}   // chave desligada, função antiga ou falha na leitura: vai direto ao login
-    L.classList.remove('hidden');L.scrollTop=0;pinta(on)};
+    L.classList.remove('hidden');L.scrollTop=0;pinta(on);try{funilPedido('lpviu')}catch(e){}};
+  const vv=$('#lpVolta');if(vv)vv.addEventListener('click',()=>{vv.classList.add('hidden');try{const o=$('#invCanc');if(o&&o.offsetParent)o.click()}catch(e){}
+    document.body.classList.add('lpOn');L.classList.remove('hidden');L.scrollTop=0;window.scrollTo(0,0)});
 })();
 const verFim=()=>{try{$('#login').classList.remove('ver')}catch(e){}};setTimeout(verFim,10000);
 iniciar=(f=>function(){return f().finally(()=>{if(!LOGADO){verFim();try{window.lpMostra&&window.lpMostra()}catch(e){}
