@@ -559,7 +559,8 @@ body.lpOn #login{display:none!important}
 body:has(#dsvFaixa) #landing{top:16px}
 #landing main{max-width:none;margin:0;padding:0}
 #landing footer.lpRod{padding-top:16px;padding-bottom:28px}
-#landing .lpIc{width:24px;height:24px;border-radius:7px;background:#1f6feb;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;flex:none}
+
+#landing .lpIc{width:32px;height:32px;border-radius:9px;background:var(--blueSoft);display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1;flex:none}
 #landing .lpS{font-size:12.5px;color:var(--muted);margin-bottom:8px}
 #landing .lpT{font-size:14px;line-height:1.6;color:var(--ink)}
 #landing .lpEx{background:var(--bg);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:13.5px}
@@ -578,6 +579,36 @@ body:has(#dsvFaixa) #landing{top:16px}
 #landing .lpRod{padding-top:16px;padding-bottom:28px;text-align:center;font-size:12.5px;color:var(--muted);line-height:1.8}
 #landing .lpLk{background:none;border:0;color:var(--muted);font-size:12.5px;text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:4px 2px}
 #landing a.lpLk{display:inline}
+@media (min-width:900px){
+#landing .lpIn{max-width:1080px;padding-left:32px;padding-right:32px}
+#landing .lpHero .lpIn{padding-top:22px;padding-bottom:64px}
+#landing .lpBrand{margin-bottom:64px}
+#landing .lpBrand .t1{font-size:28px}
+#landing .lpSl{font-size:13px}
+#landing h1,#landing .lpLead,#landing .lpGr,#landing .lpAv,#landing .lpCta,#landing .lpJa{max-width:760px;margin-left:auto;margin-right:auto}
+#landing h1{font-size:44px;line-height:1.15;margin-bottom:18px}
+#landing .lpLead{font-size:19px;margin-bottom:18px}
+#landing .lpGr{font-size:16px;margin-bottom:16px}
+#landing .lpAv{font-size:13px;justify-content:center;text-align:center;margin-bottom:22px}
+#landing .lpCta{max-width:380px;font-size:17px;padding:15px 12px}
+#landing .lpJa{font-size:14px}
+#landing .lpSec{padding-top:48px;padding-bottom:14px}
+#landing .lpSec h2{font-size:26px;margin-bottom:22px}
+#landing .lpCards,#landing .lpSteps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+#landing .lpCard{margin-bottom:0;padding:20px;display:flex;flex-direction:column}
+#landing .lpCard .lpT{margin-bottom:12px}
+#landing .lpCard .lpEx{margin-top:auto}
+#landing .lpCard h3{font-size:18px}
+#landing .lpT{font-size:14.5px}
+#landing .lpNt{font-size:13px;margin-top:20px}
+#landing .lpSt{margin-bottom:0;font-size:15px}
+#landing .lpFim{margin-top:40px}
+#landing .lpFim .lpIn{max-width:760px;padding-top:44px;padding-bottom:48px}
+#landing .lpFim .lpQ{font-size:28px;margin-bottom:12px}
+#landing .lpFim p{font-size:16px;margin-bottom:20px}
+#landing .lpFim .lpCta{margin-left:auto;margin-right:auto}
+#landing .lpRod{padding-top:24px;padding-bottom:36px}
+}
 </style>
 </head>
 <body>
@@ -596,15 +627,15 @@ body:has(#dsvFaixa) #landing{top:16px}
   </div></div>
   <main>
   <div class="lpIn lpSec"><h2>Para quem é</h2>
-    <div class="lpCard"><h3><span class="lpIc" aria-hidden="true">1</span>Motorista de aplicativo</h3><div class="lpS">Uber, 99, inDrive e outros apps de transporte.</div><div class="lpT">Lance as corridas que você fez, registre abastecimentos e custos e veja o resultado do mês e o ritmo da sua meta.</div><div class="lpEx"><div class="lpE">Exemplo com valores lançados por você</div><div class="lpR"><span>Ganho</span><span>R$ 4.800</span></div><div class="lpR"><span>Custos</span><span>R$ 1.900</span></div><div class="lpR lpF"><span>Resultado</span><span>R$ 2.900</span></div></div></div>
-    <div class="lpCard"><h3><span class="lpIc" aria-hidden="true">2</span>Entregador</h3><div class="lpS">iFood, 99Food, Keeta, Rappi e outros. De moto, carro ou bicicleta.</div><div class="lpT">Lance as entregas que você fez e os custos do dia a dia, como manutenção, bag, celular e plano de dados.</div><div class="lpEx"><div class="lpE">Exemplo com valores lançados por você</div><div class="lpR"><span>Entregas</span><span>R$ 1.250</span></div><div class="lpR"><span>Custos</span><span>R$ 310</span></div><div class="lpR lpF"><span>Resultado</span><span>R$ 940</span></div></div></div>
-    <div class="lpCard"><h3><span class="lpIc" aria-hidden="true">3</span>Uso pessoal e família</h3><div class="lpS">Trabalho, escola, passeios e viagens.</div><div class="lpT">Descubra quanto o seu veículo custa por mês, por dia e por km, informe os trajetos da rotina só com os quilômetros de ida e volta, sem endereços, simule viagens e receba lembretes.</div><div class="lpEx"><div class="lpE">Exemplo com valores lançados por você</div><div class="lpR"><span>Custo do veículo</span><span>R$ 1.600</span></div><div class="lpR"><span>Por dia</span><span>R$ 53</span></div><div class="lpR"><span>Por km</span><span>R$ 1,20</span></div></div></div>
-    <div class="lpNt">Valores ilustrativos, só para mostrar as telas. Você pode marcar mais de um uso. Os nomes das plataformas são marcas dos respectivos donos, sem vínculo com o Rodaliq.</div>
+    <div class="lpCards"><div class="lpCard"><h3><span class="lpIc" aria-hidden="true">🚕</span>Motorista de aplicativo</h3><div class="lpS">Uber, 99, inDrive e outros apps de transporte.</div><div class="lpT">Lance as corridas que você fez, registre abastecimentos e custos e veja o resultado do mês e o ritmo da sua meta.</div><div class="lpEx"><div class="lpE">Exemplo com valores lançados por você</div><div class="lpR"><span>Ganho</span><span>R$ 4.800</span></div><div class="lpR"><span>Custos</span><span>R$ 1.900</span></div><div class="lpR lpF"><span>Resultado</span><span>R$ 2.900</span></div></div></div>
+    <div class="lpCard"><h3><span class="lpIc" aria-hidden="true">🛵</span>Entregador</h3><div class="lpS">iFood, 99Food, Keeta, Rappi e outros. De moto, carro ou bicicleta.</div><div class="lpT">Lance as entregas que você fez e os custos do dia a dia, como manutenção, bag, celular e plano de dados.</div><div class="lpEx"><div class="lpE">Exemplo com valores lançados por você</div><div class="lpR"><span>Entregas</span><span>R$ 1.250</span></div><div class="lpR"><span>Custos</span><span>R$ 310</span></div><div class="lpR lpF"><span>Resultado</span><span>R$ 940</span></div></div></div>
+    <div class="lpCard"><h3><span class="lpIc" aria-hidden="true">🚗</span>Uso pessoal e família</h3><div class="lpS">Trabalho, escola, passeios e viagens.</div><div class="lpT">Descubra quanto o seu veículo custa por mês, por dia e por km, informe os trajetos da rotina só com os quilômetros de ida e volta, sem endereços, simule viagens e receba lembretes.</div><div class="lpEx"><div class="lpE">Exemplo com valores lançados por você</div><div class="lpR"><span>Custo do veículo</span><span>R$ 1.600</span></div><div class="lpR"><span>Por dia</span><span>R$ 53</span></div><div class="lpR"><span>Por km</span><span>R$ 1,20</span></div></div></div>
+    </div><div class="lpNt">Valores ilustrativos, só para mostrar as telas. Você pode marcar mais de um uso. Os nomes das plataformas são marcas dos respectivos donos, sem vínculo com o Rodaliq.</div>
   </div>
   <div class="lpIn lpSec"><h2>Como começar</h2>
-    <div class="lpSt"><b aria-hidden="true">1</b><span id="lpP1">Crie a conta e confirme o e-mail.</span></div>
+    <div class="lpSteps"><div class="lpSt"><b aria-hidden="true">1</b><span id="lpP1">Crie a conta e confirme o e-mail.</span></div>
     <div class="lpSt"><b aria-hidden="true">2</b><span>Marque como você usa o veículo.</span></div>
-    <div class="lpSt"><b aria-hidden="true">3</b><span>Siga o passo a passo e faça o primeiro lançamento.</span></div>
+    <div class="lpSt"><b aria-hidden="true">3</b><span>Siga o passo a passo e faça o primeiro lançamento.</span></div></div>
   </div>
   <div class="lpFim"><div class="lpIn">
     <div class="lpQ">Pronto para começar?</div>
