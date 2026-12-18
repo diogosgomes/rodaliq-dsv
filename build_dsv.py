@@ -134,7 +134,7 @@ def main():
         prod_email = m_[0]
 
     # 3) identificação visual e noindex
-    h = troca(h, "<title>Rodaliq</title>", "<title>Rodaliq DSV</title>", 1, "título")
+    h = troca(h, "<title>Rodaliq – Gestão para quem “roda”</title>", "<title>Rodaliq DSV – Gestão para quem “roda”</title>", 1, "título")
     h = troca(h, '<meta name="theme-color" content="#14213D">',
               '<meta name="theme-color" content="#14213D">\n<meta name="robots" content="noindex,nofollow">', 1, "noindex")
     h = troca(h, '<meta name="apple-mobile-web-app-title" content="Rodaliq">',
