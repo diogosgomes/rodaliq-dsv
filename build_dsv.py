@@ -145,7 +145,7 @@ def main():
              '<style>header,.admStick{top:16px!important}</style>')  # cabeçalhos fixos do app ficam logo abaixo da faixa
     h = troca(h, "<body>", "<body>\n" + faixa, 1, "faixa DSV")
     # 3b) imagem de prévia do link (og:image / twitter:image) aponta para o DSV, para dar para testar a prévia antes de ir à produção
-    h = troca(h, "https://rodaliq.com.br/icons/og-rodaliq.jpg", f"https://{DSV_DOMINIO}/icons/og-rodaliq.jpg", 2, "imagem de prévia do link")
+    h = troca(h, "https://rodaliq.com.br/icons/og-rodaliq-2.jpg", f"https://{DSV_DOMINIO}/icons/og-rodaliq-2.jpg", 2, "imagem de prévia do link")
 
     # saída
     if os.path.exists(out):
