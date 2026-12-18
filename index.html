@@ -732,7 +732,7 @@ body:has(#admPage) .fab,body:has(#ajuPage) .fab{z-index:61}body:has(#admPage) .f
 
 <script>
 "use strict";
-const VERSAO='V158';
+const VERSAO='V159';
 /* ---------- utilidades ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -5753,7 +5753,7 @@ function funcRender(box){
 // Cada mudança nos Termos/Política (novo TERMOS_V) ganha uma linha aqui, na mesma implantação. Só entra o que está documentado no código publicado.
 const TERMOS_HIST=[
  {cod:'T9-2026-12-16',data:'2026-12-16',tags:['Termos de uso','Privacidade'],resumo:'Cadastro por e-mail e senha, sem convite, com confirmação do e-mail. Os Termos e a Política mostram o texto do cadastro quando a tela de entrada oferece “Crie sua conta” e o texto do pedido de convite quando oferece “Peça um convite”.',
-  mudou:['Termos: “Quem pode usar” ganha o texto do cadastro (conta ativada só após confirmar o e-mail, contas não confirmadas em 7 dias são apagadas).','Política: “Dados tratados” e “Bases legais” ganham o texto do cadastro (nome e sobrenome, e-mail, WhatsApp, data de nascimento e senha; apagados se o e-mail não for confirmado em 7 dias).'],
+  mudou:['Política, “Meu perfil”: a categoria da CNH e se ela tem EAR (ou que você não possui CNH) deixam de ser opcionais e passam a fazer parte do perfil completo, pedido no primeiro acesso.','⟦cad:Termos, “Quem pode usar”: ganha o texto do cadastro (conta ativada só após confirmar o e-mail; contas não confirmadas em 7 dias são apagadas).⟧','⟦cad:Política, “Dados tratados” e “Bases legais”: ganham o texto do cadastro (nome e sobrenome, e-mail, WhatsApp, data de nascimento e senha; apagados se o e-mail não for confirmado em 7 dias).⟧'],
   aviso:'Novo aceite obrigatório para quem já tinha aceitado uma versão anterior.',veio:'V158'},
  {cod:'T8-2026-12-06',data:'2026-12-06',tags:['Termos de uso','Privacidade'],resumo:'Texto montado por recurso: cada pessoa lê só o que o seu nível enxerga. Responsável identificado, finalidade de cada dado, bases legais e direitos.',
   mudou:['Os textos passam a ser montados por pessoa, a partir das funcionalidades que ela enxerga; o “De acordo” guarda a versão e as tags que a pessoa viu. Quando um recurso abre para quem já aceitou, chega um aviso apontando a seção nova.','Termos: item 1 identifica o responsável (pessoa física) e cita só o que a pessoa enxerga; “Onde o Rodaliq se aplica” em redação neutra; Contribuição voluntária com o copo no topo da tela e o lembrete no sino; “Encerramento do aplicativo” sem devolução de contribuições; item de Mudanças com aviso do que mudou.','Política: cada dado com a sua finalidade; bases legais com o artigo e o inciso da LGPD; fornecedores (Supabase, Cloudflare e serviço de e-mail) e transferência internacional; direitos do art. 18 com portabilidade e revogação pelo pedido de exclusão; Minha CNH sem a data da 1ª habilitação; sem GitHub Pages.','Seções por recurso (Foto, Agenda, Despesas programadas, Viagens e caronas, Canal de recados, Impostos, Parceiros e Avisos no aparelho): só aparecem para quem enxerga o recurso.'],
@@ -6969,6 +6969,14 @@ function termosAplica(raw,F,ext){
   s.replace(/(<p data-k="(\w+)">)?<b>§(\.\d+)?\./g,(m,pk,k,sub)=>{if(!sub){n++;if(k)mapa[k]=n;ult=n}else if(k)mapa[k]=ult+sub;return m});
   n=0;ult=0;
   return {map:mapa,html:s.replace(/<p data-k="[\w]+">/g,'<p>').replace(/<b>§(\.\d+)?\./g,(m,sub)=>{if(!sub){n++;ult=n;return '<b>'+n+'.'}return '<b>'+ult+sub+'.'}).replace(/\{\{(T:)?(\w+)\}\}/g,(m,t,k)=>String((t?(ext||{}):mapa)[k]||''))}}
+// V159: o que mudou desde o último aceite da pessoa, só o que ela enxerga (itens com ⟦cad:…⟧ só aparecem quando o cadastro está ligado)
+function termosMudou(a){
+  try{if(!a||!a.versao)return '';const F=termosFlags();
+    let i=TERMOS_HIST.findIndex(x=>x.cod===a.versao);if(i<0)i=1; // versão aceita fora da lista: mostra só a atual
+    const L=[];TERMOS_HIST.slice(0,i).forEach(h=>(h.mudou||[]).forEach(m=>{const t=termosAplica(m,F,{}).html.trim();if(t)L.push(t)}));
+    const cab='<div class="ivWarn" role="note" style="margin:8px 0;font-size:13px;line-height:1.45">';
+    if(!L.length)return cab+'<b>ℹ O que mudou desde o seu aceite</b><div style="margin-top:4px">Esta atualização não muda nada do que você usa no app. O texto completo está logo abaixo, nas abas, para quem quiser reler.</div></div>';
+    return cab+'<b>ℹ O que mudou desde o seu aceite</b><ul style="margin:6px 0 0 18px;padding:0">'+L.map(x=>'<li>'+x+'</li>').join('')+'</ul><div style="margin-top:6px">O texto completo está logo abaixo, nas abas, para quem quiser reler.</div></div>'}catch(e){return ''}}
 function termosTextos(F){F=F||termosFlags();const t=termosAplica(TXT_TERMOS_RAW(),F);const p=termosAplica(TXT_PRIV_RAW(),F,t.map);
   return {termos:t.html,priv:p.html}}
 
@@ -7020,6 +7028,7 @@ function checarTermos0(){return new Promise(res=>{
   const ov=document.createElement('div');ov.className='ov';ov.id='termosDlg';ov.style.zIndex='75';let at='termos';
   const draw=()=>{const ok=ov.querySelector('#tmOk')?.checked,TX=termosTextos();ov.innerHTML=`<div class="modal termos"><h2>Antes de continuar</h2>
     <p class="small muted">${a?'Os Termos de uso e a Política de privacidade foram atualizados.':'Para usar o Rodaliq, leia e aceite os Termos de uso e a Política de privacidade.'}</p>
+    ${termosMudou(a)}
     <div class="chips" style="margin:8px 0"><button class="chip${at==='termos'?' on':''}" data-ta="termos">Termos de uso</button><button class="chip${at==='priv'?' on':''}" data-ta="priv">Privacidade</button></div>
     <div class="termosTxt">${at==='termos'?TX.termos:TX.priv}</div>
     <label class="ivCheck"><input type="checkbox" id="tmOk"${ok?' checked':''}><span>Li e aceito os <b>Termos de uso</b> e a <b>Política de privacidade</b> do Rodaliq.</span></label>
