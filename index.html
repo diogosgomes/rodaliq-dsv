@@ -555,6 +555,7 @@ body:has(#admPage) .fab,body:has(#ajuPage) .fab{z-index:61}body:has(#admPage) .f
     <div class="invLink hidden" id="parcLinkW"><button type="button" class="lnk" id="parcOpen">Tem empresa ou serviço para motoristas? Quero ser parceiro</button></div>
     <form id="invForm" class="hidden" autocomplete="off" novalidate>
       <div id="invFields">
+        <div class="ivWarn hidden" id="invTopo" role="status" style="margin:0 0 12px;font-size:14px;font-weight:600"></div>
         <div class="ivWarn" role="note">🔞 <b>Somente para maiores de 18 anos.</b> Os dados de crianças e adolescentes têm regras próprias na LGPD (Lei nº 13.709/2018, art. 14). Por isso, este app não aceita pedidos de menores de 18 anos.</div>
         <div class="field"><label for="invName">Nome e sobrenome</label><input class="inp" type="text" id="invName" maxlength="80" autocomplete="name" placeholder="Ex.: Maria Souza"></div>
         <div class="field"><label for="invEmail">E-mail</label><input class="inp" type="email" id="invEmail" maxlength="120" autocomplete="email" autocapitalize="none"></div>
@@ -830,6 +831,7 @@ function semVeiculo(){if(VEICS().length)return false;
   const ov=document.createElement('div');ov.className='ov';ov.innerHTML=`<div class="modal" style="max-width:420px"><h2>🚗 Cadastre seu veículo primeiro</h2><p class="small">Os lançamentos são separados por veículo (ganhos, custos, manutenção${semMultasV()?'':' e multas'}). Cadastre o seu para continuar.</p><div class="mfoot"><button class="btn sec" id="svN">Agora não</button><button class="btn" id="svS">＋ Cadastrar veículo</button></div></div>`;
   document.body.appendChild(ov);ov.querySelector('#svN').onclick=()=>ov.remove();ov.querySelector('#svS').onclick=()=>{ov.remove();formVeic()};return true}
 const S={tb_corridas:[],tb_repasses:[],tb_carona:[],tb_custos:[],tb_multas:[],tb_carne:{},tb_config:JSON.parse(JSON.stringify(CFG_PADRAO))};
+let INV_PRE=null; // dados do cadastro levados ao pedido de convite (só em memória; a senha nunca vai)
 let INV_VIA=null; // origem do pedido de convite vindo do cadastro: {via:'captcha'|'teto',email}
 let DB=null,UID=null,DL=null,AUTH=null,LOGADO=null,PERFIL_MOT=null,PF_SIM=null,PF_CARGA=null; // V122: PERFIL_MOT = perfil de motorista desta conta (ou null)
 const UI={tab:'painel',mes:mesAtual(),veic:'Todos',sub:{corridas:'diario',custos:'Todos'},open:{},ano:new Date().getFullYear()};
@@ -6728,7 +6730,7 @@ function funilPedido(ev){try{if(!invProd()||!DB)return;const d=new Date(),dia=d.
   const isMinor=b=>{const lim=new Date();lim.setFullYear(lim.getFullYear()-18);return /^\d{4}-\d{2}-\d{2}$/.test(b)&&b>ymd(lim)};
   const checkMinor=()=>{const m=isMinor($('#invBirth').value);if(m)msg.textContent='';return m};
   const view=(on,doGesto)=>{form.classList.toggle('hidden',!on);if(on&&!NAV_ON&&!invGuarda){try{history.pushState({rq:'inv'},'');invGuarda=true}catch(e){}}if(!on&&invGuarda&&!doGesto){invGuarda=false;navIgnora=true;try{history.back()}catch(e){navIgnora=false}}if(!on&&doGesto)invGuarda=false;lf.classList.toggle('hidden',on);link.parentElement.classList.toggle('hidden',on);if(so0)so0.parentElement.classList.toggle('hidden',on);
-    info('');if(!on){form.reset();$('#invUf').textContent='';try{acTm=null;acRef()}catch(e){}}
+    info('');{const tp=$('#invTopo');if(tp){tp.classList.add('hidden');tp.textContent=''}}if(!on){form.reset();$('#invUf').textContent='';try{acTm=null;acPre=false;acRef()}catch(e){}}
     if(on){$('#invDone').classList.add('hidden');$('#invFields').classList.remove('hidden');checkMinor();setTimeout(()=>$('#invName').focus(),50)}};
   form.__fechar=g=>view(false,g);form.__sujo=()=>acTm==='ok'||['#invName','#invEmail','#invEmail2','#invBirth','#invDdd','#invPhone','#invDdi','#invPhoneI','#invHow'].some(k=>$(k).value.trim()!=='')||$('#invOk').checked||!!form.querySelector('#invUso input:checked')||!!form.querySelector('input[name=invEar]:checked')||!!form.querySelector('#invVeic input:checked');
   $('#invBirth').max=ymd(new Date());
@@ -6759,16 +6761,28 @@ form.querySelectorAll('input[name=invEar]').forEach(x=>x.addEventListener('chang
   $('#invPhone').addEventListener('input',()=>{const i=$('#invPhone');const d=invDigits(i.value).slice(0,9);i.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d});
   ['input','change'].forEach(ev=>$('#invBirth').addEventListener(ev,checkMinor));
   // V130: o aceite dos Termos é dado aqui, no pedido (De acordo / Não concordo); “Enviar pedido” só habilita com o De acordo
+  let acPre=false; // true = o De acordo veio do cadastro
   let acTm=null; // null = ainda não decidiu · 'ok' = de acordo · 'no' = não concordou
   const acRef=()=>{const bt=$('#invBtn');bt.disabled=false;$('#invCancW').classList.toggle('hidden',acTm!=='no');
     const st=$('#invTmSt');st.className='small '+(acTm==='ok'?'':'muted');st.style.color=acTm==='ok'?'#166534':(acTm==='no'?'#b91c1c':'');
-    st.textContent=acTm==='ok'?'✔ De acordo. Você já pode enviar o pedido.':(acTm==='no'?'Você não concordou, então o pedido não pode seguir. Se mudar de ideia, toque em “Ler e dar o aceite”.':'Leia e dê o seu “De acordo” para poder enviar o pedido.');
+    st.textContent=acTm==='ok'?(acPre?'✔ De acordo (dado no cadastro). Você já pode enviar o pedido.':'✔ De acordo. Você já pode enviar o pedido.'):(acTm==='no'?'Você não concordou, então o pedido não pode seguir. Se mudar de ideia, toque em “Ler e dar o aceite”.':'Leia e dê o seu “De acordo” para poder enviar o pedido.');
     $('#invTmBtn').textContent=acTm?'Ler de novo':'Ler e dar o aceite'};
-  const acAbre=()=>{funilPedido('leu');verTermos('termos',{onDe:()=>{acTm='ok';funilPedido('deacordo');acRef()},onNao:()=>{acTm='no';funilPedido('naoconcordo');acRef();termosRecusa(()=>{})}})};
+  const acAbre=()=>{funilPedido('leu');verTermos('termos',{onDe:()=>{acPre=false;acTm='ok';funilPedido('deacordo');acRef()},onNao:()=>{acPre=false;acTm='no';funilPedido('naoconcordo');acRef();termosRecusa(()=>{})}})};
   $('#invTmBtn').addEventListener('click',acAbre);
   $('#invCanc').addEventListener('click',()=>{funilPedido('cancelou');acTm=null;view(false)});
   const view0=view;
-  link.addEventListener('click',()=>{view(true);acTm=null;acRef();funilPedido('abriu')});
+  const aplicaPre=()=>{const p=INV_PRE;if(!p)return;INV_PRE=null;try{
+    const set=(k,v)=>{if(v!=null&&v!=='')$(k).value=v};
+    set('#invName',p.nome);set('#invEmail',p.email);set('#invEmail2',p.email);set('#invBirth',p.birth);
+    if(p.pais&&[...$('#invPais').options].some(o=>o.value===p.pais))$('#invPais').value=p.pais;
+    paisSync();set('#invDdd',p.ddd);set('#invPhone',p.tel);set('#invDdi',p.ddi);set('#invPhoneI',p.telI);
+    $('#invDdd').dispatchEvent(new Event('input'));$('#invPhone').dispatchEvent(new Event('input'));
+    if(p.ok)$('#invOk').checked=true;
+    if(p.tm){acPre=true;acTm='ok';acRef()}
+    checkMinor();
+    const t=$('#invTopo');if(t&&p.frase){t.textContent='ℹ '+p.frase;t.classList.remove('hidden')}
+    setTimeout(()=>{try{$('#invHow').focus({preventScroll:true})}catch(e){}},80)}catch(e){}};
+  link.addEventListener('click',()=>{view(true);acTm=null;acPre=false;acRef();funilPedido('abriu');aplicaPre()});
   $('#invClose').addEventListener('click',async()=>{if(form.__sujo()&&!await confirma('Você começou a preencher o pedido. Se voltar agora, <b>o que você digitou será perdido</b>.','Voltar e perder',{titulo:'Voltar para o login?',voltar:'Continuar preenchendo',perigo:1}))return;view(false)});
   $('#invDoneBack').addEventListener('click',()=>view(false));
   const DUP={email:'Já recebemos um pedido com este e-mail. Em breve entraremos em contato pelo e-mail ou WhatsApp informado.',whatsapp:'Já recebemos um pedido com este WhatsApp. Em breve entraremos em contato.',again:'Seu pedido já foi enviado. Em breve entraremos em contato pelo e-mail ou WhatsApp informado.'};
@@ -8307,8 +8321,9 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
   $('#cadTmBtn').addEventListener('click',()=>verTermos('termos',{onDe:()=>{tm='ok';tmRef()},onNao:()=>{tm='no';tmRef();termosRecusa(()=>{})}}));
   // pedido de convite aberto a partir do cadastro: guarda o motivo (verificação falhou ou limite do dia) e o e-mail digitado, para marcar o pedido no painel do admin
   let CAD_FALHAS=0;
-  const paraConvite=(em,via,frase)=>{const e0=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em||'')?em:'';INV_VIA={via,email:e0};vista(false);try{$('#invOpen').click()}catch(x){}
-    setTimeout(()=>{try{if(e0){$('#invEmail').value=e0;$('#invEmail2').value=e0}const m=$('#invMsg');m.className='ivInfo';m.textContent=frase}catch(x){}},120)};
+  const paraConvite=(em,via,frase)=>{const e0=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em||'')?em:'';INV_VIA={via,email:e0};
+    INV_PRE={nome:$('#cadNome').value.trim().replace(/\s+/g,' '),email:e0,birth:$('#cadBirth').value,pais:$('#cadPais').value,ddd:$('#cadDdd').value,tel:$('#cadPhone').value,ddi:$('#cadDdi').value,telI:$('#cadPhoneI').value,ok:$('#cadOk').checked,tm:tm==='ok',frase:frase+' Já trouxemos o que você preencheu; falta só responder o restante.'};
+    vista(false);try{$('#invOpen').click()}catch(x){}};
   $('#cadAlt').addEventListener('click',()=>paraConvite($('#cadEmail').value.trim().toLowerCase(),'captcha','Não conseguimos concluir a verificação de segurança do cadastro. Faça seu pedido de convite e responderemos em breve.'));
   const erroTxt=e=>{const m=String((e&&e.message)||'');
     if(e&&e.captcha)return 'A verificação de segurança não concluiu neste aparelho. Recarregue a página, aguarde uns segundos e tente de novo.';
