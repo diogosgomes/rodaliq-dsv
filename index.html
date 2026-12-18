@@ -8368,7 +8368,12 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
     if(m==='whatsapp')return 'Informe um número de WhatsApp válido, com DDD.';
     if(m==='whatsapp_uso')return 'Não foi possível usar este WhatsApp. Confira o número ou use outro.';
     return 'Não foi possível criar a conta agora. Tente de novo em instantes.'};
-  const feito=(em,sim)=>{envEm=em;$('#cadDoneEm').textContent=em;$('#cadFields').classList.add('hidden');$('#cadDone').classList.remove('hidden');
+  const DONE_P0=$('#cadDoneP').innerHTML,DONE_T0=$('#cadDoneT').textContent;
+  const feito=(em,sim,falhou)=>{envEm=em;$('#cadFields').classList.add('hidden');$('#cadDone').classList.remove('hidden');
+    // e-mail que não saiu: avisa com honestidade (o servidor informa envio:false); quando saiu, a tela é a de sempre
+    $('#cadDoneT').textContent=falhou?'Conta criada, mas o e-mail não saiu':DONE_T0;
+    $('#cadDoneP').innerHTML=falhou?'Criamos sua conta, mas não conseguimos enviar o e-mail para <b id="cadDoneEm"></b> agora. Toque em “Reenviar o e-mail” daqui a alguns minutos.':DONE_P0;
+    $('#cadDoneEm').textContent=em;
     $('#cadDoneM').textContent=sim?'Modo de teste (Simulação): nenhuma conta foi criada nem e-mail enviado.':'';$('#cadReenv').classList.toggle('hidden',!!sim);if(!sim)cdInicia(false)};
   form.addEventListener('submit',async e=>{e.preventDefault();
     const nome=$('#cadNome').value.trim().replace(/\s+/g,' '),em=$('#cadEmail').value.trim().toLowerCase(),pw=$('#cadPass').value;
@@ -8386,7 +8391,7 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
     if(tm!=='ok')return msg('Leia os Termos de uso e a Política de privacidade e dê o “De acordo” para criar a conta.');
     if(!DB)return msg('Não foi possível enviar agora. Tente de novo em instantes.');
     $('#cadBtn').disabled=true;msg('Criando sua conta…',true);
-    try{const j=await tsfPost({acao:'cadastro',nome,email:em,senha:pw,nasc:birth,whatsapp:wa,consent:true,consent_v:TERMOS_V,consent_tags:PED_TAGS});$('#cadPass').value='';msg('');CAD_FALHAS=0;$('#cadAlt').classList.add('hidden');feito(em,!!(j&&j.simulado))}
+    try{const j=await tsfPost({acao:'cadastro',nome,email:em,senha:pw,nasc:birth,whatsapp:wa,consent:true,consent_v:TERMOS_V,consent_tags:PED_TAGS});$('#cadPass').value='';msg('');CAD_FALHAS=0;$('#cadAlt').classList.add('hidden');feito(em,!!(j&&j.simulado),!!(j&&j.envio===false))}
     catch(err){
       if(err&&err.message==='teto'){CAD_CHEIO=true;paraConvite(em,'teto','Hoje o cadastro imediato não está disponível. Faça seu pedido de convite e responderemos em breve.')}
       else{msg(erroTxt(err));if(err&&err.captcha){CAD_FALHAS++;if(CAD_FALHAS>=2)$('#cadAlt').classList.remove('hidden')}}}
