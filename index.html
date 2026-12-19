@@ -8342,10 +8342,10 @@ function mvLembreteLinha(l){
   return `<div class="row"${l.id?` style="cursor:pointer" data-mv="ed-lembrete:${esc(l.id)}"`:''}><div class="main"><span aria-hidden="true">${l.ic}</span> <b>${esc(l.nome)}</b><br><span class="small muted">${esc(l.det||'')}${l.data?(l.det?' · ':'')+fmtBR(l.data):''}</span></div><div style="text-align:right"><span class="tag ${venc?'r':urg?'a':'g'}">${venc?'⚠ ':''}${quando}</span></div></div>`+(l.id?mvAcoes('lembrete',l.id,l.nome):'')}
 function mvLembretesHtml(max){
   const L=mvLembretes(),M=max?L.slice(0,max):L;
-  let h=`<div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h2 style="margin:0">Lembretes</h2><span style="flex:1"></span>${max?'':'<button class="btn sm" data-mv="novo-lembrete">＋ Lembrete</button>'}</div>`;
+  let h=`<div class="card"${max?'':' id="mvLemb" style="scroll-margin-top:72px"'}><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h2 style="margin:0">Lembretes</h2><span style="flex:1"></span>${max?'':'<button class="btn sm" data-mv="novo-lembrete">＋ Lembrete</button>'}</div>`;
   if(!M.length)return h+`<div class="small muted">Nada vencendo por agora. Crie lembretes de IPVA, seguro, revisão ou o que quiser. ${recVe('reservas')?'As despesas programadas, a CNH':'A CNH'} e a troca de óleo e revisão por km aparecem aqui sozinhas.</div></div>`;
   h+=M.map(mvLembreteLinha).join('');
-  return h+(max&&L.length>max?`<div class="small muted" style="margin-top:6px">Mais ${L.length-max} em <button class="lnk" data-mv="ir-mv">${esc(mvNome())}</button>.</div>`:'')+'</div>'}
+  return h+(max&&L.length>max?`<div class="small muted" style="margin-top:6px">Mais ${L.length-max} em <button class="lnk" data-mv="ir-lemb">${esc(mvNome())}</button>.</div>`:'')+'</div>'}
 function formLembrete(r){
   r=r||{nome:'',data:'',veiculo:'',anual:false};
   openForm({titulo:r.id?'Editar lembrete':'Novo lembrete',sub:'O Rodaliq avisa quando o prazo chegar.',
@@ -8404,6 +8404,7 @@ $('#view').addEventListener('click',e=>{
   if(a==='ajuste')return formMvAjuste();
   if(a==='veicform')return formVeic();
   if(a==='ir-mv'){UI.tab='meuveiculo';render();window.scrollTo(0,0)}
+  if(a==='ir-lemb'){UI.tab='meuveiculo';render();const el=document.getElementById('mvLemb');if(el)el.scrollIntoView({block:'start'});else window.scrollTo(0,0)}
   if(a==='ir-inicio'){UI.mes=mvInicio();render()}
   if(a==='ir-ini'){UI.mes=mesIni();render()}
   if(a==='ir-carona'){UI.tab='carona';render();window.scrollTo(0,0)}
