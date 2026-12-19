@@ -1105,6 +1105,10 @@ async function salvar(tb){
     writing[tb]=null;setSync('Sincronizado ✓');svOk(tb)})();
   return writing[tb];
 }
+// Correção direta (V138): svOk/svFalhou eram chamadas por salvar() mas nunca foram definidas; todo salvar terminava em ReferenceError e a importação de backup parava na 1ª tabela.
+// svOk: o salvamento deu certo (nada mais a fazer). svFalhou: o aviso já foi dado (toast); repassa o erro para quem aguarda o salvar (ex.: a importação) não seguir como se tivesse salvo.
+function svOk(tb){}
+function svFalhou(tb,e){throw e}
 async function carregar(){
   setSync('Carregando…');
   const t=setTimeout(()=>setSync('⚠ banco lento: dados podem estar desatualizados'),10000);
