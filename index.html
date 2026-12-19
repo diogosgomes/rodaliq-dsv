@@ -467,6 +467,15 @@ body.sheetAb .menu.bell{visibility:visible}
 .fgrid.fg2{grid-template-columns:1fr 1fr}.fgrid .secT{margin:12px 0 4px;padding-top:10px;border-top:1px solid var(--line);font-weight:700;font-size:13px;color:var(--ink)}.fgrid .secT:first-child{margin-top:4px;border-top:0;padding-top:0}
 @media(max-width:520px){.fgrid{grid-template-columns:1fr}}
 .mfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+/* Termos e Política (leitura e aceite): janela larga e alta, letra maior, abas no topo e botões sempre à vista; no celular ocupa quase a tela toda */
+.modal.termos{max-width:860px;min-height:340px;height:calc(100vh - 60px);height:calc(100dvh - 60px);display:flex;flex-direction:column;overflow-y:auto}
+.modal.termos .chips{flex:0 0 auto}
+.modal.termos .termosTxt{flex:1 1 auto;min-height:160px;max-height:none;padding:14px 18px;font-size:15px;line-height:1.6}
+.modal.termos .termosTxt h3{font-size:18px}.modal.termos .termosTxt p{margin:0 0 10px}
+.modal.termos .mfoot{flex:0 0 auto;margin-top:12px}
+@media(max-width:640px){.ov.ovTermos{padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+  .modal.termos{max-width:none;height:calc(100vh - 16px - env(safe-area-inset-bottom));height:calc(100dvh - 16px - env(safe-area-inset-bottom));padding:12px;border-radius:14px}
+  .modal.termos .termosTxt{padding:12px 14px}}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;z-index:80;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 .fabMenu{position:fixed;right:18px;bottom:76px;z-index:31;max-height:calc(100vh - 16px);overflow-y:auto;width:270px;max-width:calc(100vw - 16px);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(20,33,61,.2);padding:6px;min-width:240px}
 .fabMenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:9px;cursor:pointer;font-weight:600}
@@ -7251,7 +7260,7 @@ const termosRot=v=>{const m=/(\d{4})-(\d\d)-(\d\d)$/.exec(String(v||''));return 
 function verTermos(aba,op){
   if(!LOGADO&&!TERMOS_PUB){invNivelPub().then(n=>{TERMOS_PUB=n}).catch(()=>{TERMOS_PUB={}}).then(()=>verTermos(aba,op));return}
   const TX=termosTextos();
-  const ov=document.createElement('div');ov.className='ov';ov.style.zIndex='80';let at=aba||'termos';
+  const ov=document.createElement('div');ov.className='ov ovTermos';ov.style.zIndex='80';let at=aba||'termos';
   const draw=()=>{ov.innerHTML=`<div class="modal termos"><div class="chips" style="margin-bottom:10px"><button class="chip${at==='termos'?' on':''}" data-ta="termos">Termos de uso</button><button class="chip${at==='priv'?' on':''}" data-ta="priv">Privacidade</button></div>
     <div class="termosTxt">${at==='termos'?TX.termos:TX.priv}</div><div class="mfoot">${op?'<button class="btn sec" id="tmNo">Não concordo</button><button class="btn" id="tmDe">De acordo</button>':'<button class="btn" id="tmF">Fechar</button>'}</div></div>`};
   draw();document.body.appendChild(ov);ov.__fechar=()=>ov.remove();
@@ -7288,7 +7297,7 @@ function checarTermos0(){return new Promise(res=>{
     o.querySelector('#tvL').onclick=()=>verTermos('termos');
     o.querySelector('#tvO').onclick=()=>{cfg().aceite=Object.assign({},a,{versaoAnterior:a.versao,versao:TERMOS_V,tags:termosTagsVistas(),cienteEm:new Date().toISOString()});salvar('tb_config');audit('Termos atualizados','Configurações','📄 Ciente da atualização · de '+termosRot(a.versao)+' para '+termosRot(TERMOS_V));o.remove();res(true)};
     return}
-  const ov=document.createElement('div');ov.className='ov';ov.id='termosDlg';ov.style.zIndex='75';let at='termos';
+  const ov=document.createElement('div');ov.className='ov ovTermos';ov.id='termosDlg';ov.style.zIndex='75';let at='termos';
   const draw=()=>{const ok=ov.querySelector('#tmOk')?.checked,TX=termosTextos();ov.innerHTML=`<div class="modal termos"><h2>Antes de continuar</h2>
     <p class="small muted">${a?'Os Termos de uso e a Política de privacidade foram atualizados.':'Para usar o Rodaliq, leia e aceite os Termos de uso e a Política de privacidade.'}</p>
     ${termosMudou(a)}
