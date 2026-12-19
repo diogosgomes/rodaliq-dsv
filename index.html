@@ -8641,7 +8641,10 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
   ['input','change'].forEach(ev=>$('#cadBirth').addEventListener(ev,()=>{if(isMinor($('#cadBirth').value))msg('Menores de 18 anos não podem criar conta.');else if($('#cadMsg').textContent.startsWith('Menores'))msg('')}));
   open.addEventListener('click',()=>vista(true));
   $('#cadOk').addEventListener('change',()=>{if($('#cadOk').checked)funilPedido('cdaceite')}); // funil anônimo do cadastro (só contagem)
-  $('#cadClose').addEventListener('click',()=>vista(false));$('#cadDoneBack').addEventListener('click',()=>vista(false));
+  // V158 (correção): mesmo padrão do pedido de convite: se já digitou, marcou o aceite ou deu o “De acordo”, o Voltar pergunta antes de descartar
+  const cadSujo=()=>tm==='ok'||['#cadNome','#cadEmail','#cadEmail2','#cadPass','#cadBirth','#cadDdd','#cadPhone','#cadPhoneI'].some(k=>$(k).value.trim()!=='')||$('#cadOk').checked;
+  $('#cadClose').addEventListener('click',async()=>{if(cadSujo()&&!await confirma('Você começou a preencher o cadastro. Se voltar agora, <b>o que você digitou será perdido</b>.','Voltar e perder',{titulo:'Voltar para o login?',voltar:'Continuar preenchendo',perigo:1}))return;vista(false)});
+  $('#cadDoneBack').addEventListener('click',()=>vista(false));
   $('#cadTmBtn').addEventListener('click',()=>verTermos('termos',{onDe:()=>{tm='ok';tmRef()},onNao:()=>{tm='no';tmRef();termosRecusa(()=>{})}}));
   // pedido de convite aberto a partir do cadastro: guarda o motivo (verificação falhou ou limite do dia) e o e-mail digitado, para marcar o pedido no painel do admin
   let CAD_FALHAS=0;
