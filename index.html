@@ -7143,7 +7143,10 @@ window.addEventListener('popstate',async()=>{
   // tela de login: só o formulário de pedido de convite é tratado
   if(!NAV_ON){const f=$('#invForm');if(f&&!f.classList.contains('hidden')){invGuarda=false;
       if(f.__sujo&&f.__sujo()){try{history.pushState({rq:'inv'},'');invGuarda=true}catch(e){}if(await pedePerda()){f.__fechar(false)}}
-      else f.__fechar(true)}return}
+      else f.__fechar(true)}
+    const c=$('#cadForm');if(c&&!c.classList.contains('hidden')){invGuarda=false;
+      if(c.__sujo&&c.__sujo()){try{history.pushState({rq:'inv'},'');invGuarda=true}catch(e){}if(await pedePerda()){c.__fechar(false)}}
+      else c.__fechar(true)}return}
   const perda=$('#perdaDlg');if(perda){navArma();perda.__resolve(false);return}
   const sd=$('#sairDlg');if(sd){sd.remove();navArma();return}
   const ovs=[...document.querySelectorAll('.ov')];
@@ -8621,9 +8624,10 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
   const msg=(t,neutro,sel)=>{const m=$('#cadMsg');m.className=neutro?'ivInfo':'err';m.textContent=t;if(sel){const el=form.querySelector(sel);if(el){const bx=el.closest('.field')||el;try{bx.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}try{el.focus({preventScroll:true})}catch(e){}bx.classList.add('invFalta');setTimeout(()=>bx.classList.remove('invFalta'),2600)}}};
   const tmRef=()=>{const st=$('#cadTmSt');st.className='small '+(tm==='ok'?'':'muted');st.style.color=tm==='ok'?'#166534':(tm==='no'?'#b91c1c':'');
     st.textContent=tm==='ok'?'✔ De acordo. Você já pode criar a conta.':(tm==='no'?'Você não concordou, então a conta não pode ser criada. Se mudar de ideia, toque em “Ler e dar o aceite”.':'Leia e dê o seu “De acordo” para criar a conta.');$('#cadTmBtn').textContent=tm?'Ler de novo':'Ler e dar o aceite'};
-  const vista=on=>{const lf=$('#fLogin');
-    if(on){document.querySelectorAll('#login .invLink').forEach(x=>{x.dataset.h0=x.classList.contains('hidden')?'1':'0';x.classList.add('hidden')});lf.classList.add('hidden');form.classList.remove('hidden');$('#cadFields').classList.remove('hidden');$('#cadDone').classList.add('hidden');$('#lErr').textContent='';tm=null;tmRef();msg('');funilPedido('cdabriu');setTimeout(()=>$('#cadNome').focus(),50)}
-    else{form.classList.add('hidden');lf.classList.remove('hidden');document.querySelectorAll('#login .invLink').forEach(x=>{if(x.dataset.h0==='0')x.classList.remove('hidden')});form.reset();$('#cadPass').value='';$('#cadPass').type='password';$('#cadUf').textContent='';tm=null;CAD_FALHAS=0;$('#cadAlt').classList.add('hidden');cadAplicaLink()}};
+  const vista=(on,doGesto)=>{const lf=$('#fLogin'); // doGesto: true = veio do gesto de voltar · 'keep' = segue para o pedido de convite e mantém a mesma entrada do histórico
+    if(on){document.querySelectorAll('#login .invLink').forEach(x=>{x.dataset.h0=x.classList.contains('hidden')?'1':'0';x.classList.add('hidden')});lf.classList.add('hidden');form.classList.remove('hidden');$('#cadFields').classList.remove('hidden');$('#cadDone').classList.add('hidden');$('#lErr').textContent='';tm=null;tmRef();msg('');funilPedido('cdabriu');if(!NAV_ON&&!invGuarda){try{history.pushState({rq:'inv'},'');invGuarda=true}catch(e){}}setTimeout(()=>$('#cadNome').focus(),50)}
+    else{if(invGuarda&&!doGesto){invGuarda=false;navIgnora=true;try{history.back()}catch(e){navIgnora=false}}else if(doGesto===true)invGuarda=false;
+      form.classList.add('hidden');lf.classList.remove('hidden');document.querySelectorAll('#login .invLink').forEach(x=>{if(x.dataset.h0==='0')x.classList.remove('hidden')});form.reset();$('#cadPass').value='';$('#cadPass').type='password';$('#cadUf').textContent='';tm=null;CAD_FALHAS=0;$('#cadAlt').classList.add('hidden');cadAplicaLink()}};
   // V158: data de nascimento (prova de maioridade e aviso de aniversário) e WhatsApp, iguais aos do pedido de convite
   const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const isMinor=b=>{const lim=new Date();lim.setFullYear(lim.getFullYear()-18);return /^\d{4}-\d{2}-\d{2}$/.test(b)&&b>ymd(lim)};
@@ -8642,7 +8646,7 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
   open.addEventListener('click',()=>vista(true));
   $('#cadOk').addEventListener('change',()=>{if($('#cadOk').checked)funilPedido('cdaceite')}); // funil anônimo do cadastro (só contagem)
   // V158 (correção): mesmo padrão do pedido de convite: se já digitou, marcou o aceite ou deu o “De acordo”, o Voltar pergunta antes de descartar
-  const cadSujo=()=>tm==='ok'||['#cadNome','#cadEmail','#cadEmail2','#cadPass','#cadBirth','#cadDdd','#cadPhone','#cadPhoneI'].some(k=>$(k).value.trim()!=='')||$('#cadOk').checked;
+  const cadSujo=()=>$('#cadDone').classList.contains('hidden')&&(tm==='ok'||['#cadNome','#cadEmail','#cadEmail2','#cadPass','#cadBirth','#cadDdd','#cadPhone','#cadPhoneI'].some(k=>$(k).value.trim()!=='')||$('#cadOk').checked);form.__fechar=g=>vista(false,g);form.__sujo=cadSujo; // o gesto de voltar do celular usa os dois (igual ao pedido de convite)
   $('#cadClose').addEventListener('click',async()=>{if(cadSujo()&&!await confirma('Você começou a preencher o cadastro. Se voltar agora, <b>o que você digitou será perdido</b>.','Voltar e perder',{titulo:'Voltar para o login?',voltar:'Continuar preenchendo',perigo:1}))return;vista(false)});
   $('#cadDoneBack').addEventListener('click',()=>vista(false));
   $('#cadTmBtn').addEventListener('click',()=>verTermos('termos',{onDe:()=>{tm='ok';tmRef()},onNao:()=>{tm='no';tmRef();termosRecusa(()=>{})}}));
@@ -8650,7 +8654,7 @@ function cadNaoConfirmado(email){const er=$('#lErr');er.innerHTML='';const t=doc
   let CAD_FALHAS=0;
   const paraConvite=(em,via,frase)=>{const e0=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em||'')?em:'';INV_VIA={via,email:e0};
     INV_PRE={nome:$('#cadNome').value.trim().replace(/\s+/g,' '),email:e0,birth:$('#cadBirth').value,pais:$('#cadPais').value,ddd:$('#cadDdd').value,tel:$('#cadPhone').value,ddi:$('#cadDdi').value,telI:$('#cadPhoneI').value,ok:$('#cadOk').checked,tm:tm==='ok',frase:frase+' Já trouxemos o que você preencheu; falta só responder o restante.'};
-    funilPedido(via==='teto'?'viateto':'viacaptcha');vista(false);try{$('#invOpen').click()}catch(x){}};
+    funilPedido(via==='teto'?'viateto':'viacaptcha');vista(false,'keep');try{$('#invOpen').click()}catch(x){}};
   $('#cadAlt').addEventListener('click',()=>paraConvite($('#cadEmail').value.trim().toLowerCase(),'captcha','Não conseguimos concluir a verificação de segurança do cadastro. Faça seu pedido de convite e responderemos em breve.'));
   const erroTxt=e=>{const m=String((e&&e.message)||'');
     if(e&&e.captcha)return 'A verificação de segurança não concluiu. O que você preencheu continua na tela: aguarde uns segundos e toque em Criar conta de novo. Se persistir, recarregue a página.';
