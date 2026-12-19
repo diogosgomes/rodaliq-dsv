@@ -8385,8 +8385,7 @@ function vPainelPessoal(){ // Painel de quem usa o veículo só no dia a dia: cu
   const ym=UI.mes;
   return `${cardPassos()}${mvDesde()}<div class="toolbar">${monthPicker(mvInicio())}</div>${mvChips()}${mesNota(mvVeics())}
     ${(()=>{if(!caronaOn())return '';const c=caronaMes(ym);return c.length?`<div class="note small" style="margin-bottom:10px">🚗 Você lançou <b>${c.length}</b> ${c.length===1?'viagem ou carona':'viagens e caronas'} neste mês (<b>${brl(sum(c,r=>r.valor))}</b>). Esse valor não entra em meta nem é tratado como ganho. <button class="lnk" data-mv="ir-carona">Abrir Viagens e caronas</button></div>`:''})()}
-    ${mvTopo(ym,1)}<div style="height:12px"></div>${mvLembretesHtml(4)}
-    <div class="small muted" style="margin:10px 0"><button class="lnk" data-mv="ir-mv">Ver ${esc(mvNome())} completo</button></div>`}
+    ${mvTopo(ym,1)}<div style="height:12px"></div>${mvLembretesHtml(4)}`}
 $('#view').addEventListener('click',e=>{
   const b=e.target.closest('[data-mv]');if(!b)return;const [a,x]=b.dataset.mv.split(/:(.*)/s);
   if(a==='veic'){UI.mv=x;render();return}
