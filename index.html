@@ -8390,7 +8390,7 @@ function printTemDados(){
   if(UI.tab==='painel')return true;
   if(UI.tab==='meuveiculo')return doMes(todasDespesas(),UI.mes).some(r=>mvVeics().includes(r.veiculo));
   const v=document.getElementById('view');if(!v)return false;
-  return UI.tab==='multas'?!!v.querySelector('table.tbl td'):!!v.querySelector('.row')}
+  return UI.tab==='multas'?!!v.querySelector('table.tbl td'):!!v.querySelector('.row,.mhead')} // .mhead: mês recolhido (as linhas só existem no mês aberto)
 function printBotao(){
   if(!printOk()||!printTemDados())return;const tb=document.querySelector('#view .toolbar');if(!tb)return;const pri=UI.tab==='painel';
   tb.insertAdjacentHTML('beforeend',`<button type="button" class="btn sm prtBtn${pri?' prtD':''}" data-print="1">🖨 Imprimir / salvar em PDF</button>`);
