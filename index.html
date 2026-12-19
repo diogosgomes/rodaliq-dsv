@@ -974,7 +974,7 @@ body.prtOn #printHead .phS{font-size:11px}
 
 <script>
 "use strict";
-const VERSAO='V163';
+const VERSAO='V164';
 /* ---------- utilidades ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -8116,8 +8116,8 @@ function mvKmEntre(veic,ini,fim){ // km rodados entre duas datas, pelas leituras
   const base=antes.length?antes[antes.length-1].km:dentro[0].km;
   return Math.max(0,dentro[dentro.length-1].km-base)}
 const mvLimite12=()=>{const d=new Date();d.setFullYear(d.getFullYear()-1);return isoOf(d)};
-function mvCustoKm(veics,fim){ // custo total por km nos 12 meses que terminam em "fim" (padrão: hoje); só conta leituras até "fim"
-  fim=fim||hoje();const d=new Date(fim+'T12:00:00');d.setFullYear(d.getFullYear()-1);const lim=isoOf(d);let c=0,k=0;
+function mvCustoKm(veics,fim,todo){ // custo total por km nos 12 meses que terminam em "fim" (padrão: hoje); só conta leituras até "fim"
+  fim=fim||hoje();const d=new Date(fim+'T12:00:00');d.setFullYear(d.getFullYear()-1);const lim=todo?'0000-00-00':isoOf(d);let c=0,k=0;
   veics.forEach(v=>{const L=mvLeituras(v).filter(x=>x.d<=fim);if(L.length<2)return;const ini=L[0].d>lim?L[0].d:lim,km=mvKmEntre(v,ini,fim);if(km<=0)return;
     k+=km;c+=sum(todasDespesas().filter(r=>r.veiculo===v&&r.data>ini&&r.data<=fim),r=>r.valor)});
   return k>0?{v:c/k,km:k}:null}
@@ -8133,13 +8133,41 @@ function mvMes(ym){
 const mvBar=(p)=>`<div style="height:8px;background:var(--line);border-radius:4px;margin:3px 0 6px"><div style="width:${Math.max(0,Math.min(100,p))}%;height:8px;background:var(--ink);border-radius:4px"></div></div>`;
 function mvChips(){const vs=VEICS();if(vs.length<2)return '';
   return `<div class="subtabs">${['Todos',...vs].map(v=>`<button class="chip${(UI.mv&&vs.includes(UI.mv)?UI.mv:'Todos')===v?' on':''}" data-mv="veic:${esc(v)}">${v==='Todos'?'Todos os veículos':esc(v)}</button>`).join('')}</div>`}
-function mvKpis(ym){
+// V164: cartão do combustível do mês (Painel do uso pessoal), igual ao dos outros perfis
+function mvCardComb(M){const en=escopoEn(),ab=M.L.filter(r=>r.cat==='Combustível'),cb=r2(sum(ab,r=>r.valor));
+  return kpi((en.r&&!en.c?'⚡ ':'⛽ ')+nomeEn(1),brl(cb),detEn(ab)||(en.r&&!en.c?'Nenhuma recarga lançada no mês':en.r?'Nenhum abastecimento ou recarga lançado no mês':'Nenhum abastecimento lançado no mês'))}
+// V164: despesas programadas no Painel do uso pessoal (só aparece para quem tem a funcionalidade)
+function mvDpCard(ym){
+  if(!recVe('reservas'))return '';
+  const dica='<div class="dica">💡 Para não gastar sem querer, deixe esse valor numa conta separada da do dia a dia até a data de pagamento.</div>',
+    ab=reservas().filter(r=>!rvQuitada(r)&&(!r.veiculo||mvFv({veiculo:r.veiculo})));
+  if(!ab.length)return kpi('📅 Despesas programadas','—','IPVA, seguro e revisão chegam de uma vez. Programe a despesa e o app mostra quanto separar por mês.'+dica+'<button class="lnk" data-acao="reservas">＋ Programar despesa</button>','wide pdw');
+  const rv=reservasDoMes(ym).filter(x=>ab.some(a=>a.id===x.id)),vr=sum(rv,r=>r.parcela),hj=hoje(),
+    lin=ab.map(r=>({r,p:rvProx(r),dm:rv.find(x=>x.id===r.id)})).filter(o=>o.p).sort((x,y)=>x.p.venc.localeCompare(y.p.venc));
+  const row=o=>{const d=diasEntre(hj,o.p.venc),np=rvParc(o.r),k=np.indexOf(o.p),nm=esc(o.r.nome)+(np.length>1?` ${k+1}/${np.length}`:'');
+    const tg=d<0?'<span class="pdTg a">Atrasada</span>':d===0?'<span class="pdTg h">Hoje</span>':d<=7?`<span class="pdTg h">em ${d} ${d===1?'dia':'dias'}</span>`:'';
+    const rt=d<=7?`${brl(o.p.valor)} · ${fmtBR(o.p.venc).slice(0,5)}`:o.dm?`${brl(o.dm.parcela)}/mês · até ${fmtBR(o.p.venc).slice(0,5)}`:`${brl(o.p.valor)} · ${fmtBR(o.p.venc).slice(0,5)}`;
+    return `<div class="pdRw"><span>${tg}${nm}</span><span>${rt}</span></div>`};
+  return kpi('📅 Despesas programadas',brl(vr),`<span class="small muted">separar este mês · ${lin.length} em aberto</span><div class="pdSc">${lin.map(row).join('')}</div>`+dica+'<button class="lnk" data-acao="reservas">Ver despesas programadas</button>','wide pdw')}
+// V164: bloco "Desde o início" do Painel do uso pessoal (tudo o que já foi lançado; não muda com o mês nem com o veículo)
+function mvDesde(){
+  const todos=todasDespesas(),datas=todos.map(r=>r.data).filter(Boolean).sort(),prim=datas[0]||'',tot=r2(sum(todos,r=>r.valor)),
+    nm=new Set(datas.map(d=>d.slice(0,7))).size,en=escopoEn(),cb=r2(sum(todos.filter(r=>r.cat==='Combustível'),r=>r.valor)),ck=mvCustoKm(VEICS(),hoje(),1);
+  return `<div class="card" style="margin-bottom:14px;background:linear-gradient(180deg,#f3f7ff,#fff);border:1px solid #cfe0ff">
+    <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">Desde o início</h2><span class="small muted">tudo o que já foi lançado${prim?' desde '+fmtBR(prim):''} · não muda com o mês nem com o filtro de veículo</span></div>
+    <div class="grid cards">
+      ${kpi('🧾 Total gasto com o veículo',tot?brl(tot):'—',!tot?'Nenhum custo lançado':'do 1º lançamento ('+fmtBR(prim).slice(3)+') até hoje'+(cb?'<br>'+(en.r&&!en.c?'⚡ ':'⛽ ')+nomeEn(1)+' '+brl(cb)+' ('+Math.round(cb/tot*100)+'%)':''),'hl')}
+      ${kpi('📅 Custo médio por mês',tot?brl(tot/nm):'—',!tot?'Nenhum custo lançado':'em '+nm+(nm===1?' mês':' meses')+' com lançamentos','hl')}
+      ${kpi('📍 Custo por km',ck?brl(ck.v):'—',ck?'todo o período':'Precisa de 2 leituras de km nos custos','hl')}
+    </div></div>`}
+function mvKpis(ym,painel){
   const M=mvMes(ym),dias=ym===mesAtual()?+hoje().slice(8,10):diasNoMes(ym),ck=mvCustoKm(mvVeics(),ym===mesAtual()?hoje():ym+'-'+String(diasNoMes(ym)).padStart(2,'0')),todos=todasDespesas().filter(mvFv),prim=todos.map(r=>r.data).sort()[0];
   return `<div class="grid cards" style="margin-bottom:12px">
     ${kpi('Custo do mês',brl(M.total),M.L.length+(M.L.length===1?' lançamento':' lançamentos'),'hl')}
     ${kpi('Custo por dia',M.total?brl(M.total/dias):'—',ym===mesAtual()?'até hoje':'no mês')}
     ${kpi('Custo por km',ck?brl(ck.v):'—',ck?(ym===mesAtual()?'nos últimos 12 meses':'12 meses até '+mesNome(ym).slice(0,3).toLowerCase()+'/'+ym.slice(0,4)):'Sem 2 leituras de km até este mês')}
-    ${(()=>{const ate=todos.filter(r=>r.data<=ym+'-31');return kpi('Acumulado',brl(sum(ate,r=>r.valor)),!prim?'Nenhum custo lançado':ate.length?'do 1º lançamento ('+fmtBR(prim).slice(3)+') até este mês':'Nenhum lançamento até este mês')})()}
+    ${painel?mvCardComb(M):(()=>{const ate=todos.filter(r=>r.data<=ym+'-31');return kpi('Acumulado',brl(sum(ate,r=>r.valor)),!prim?'Nenhum custo lançado':ate.length?'do 1º lançamento ('+fmtBR(prim).slice(3)+') até este mês':'Nenhum lançamento até este mês')})()}
+    ${painel?mvDpCard(ym):''}
   </div>`}
 function mvDistribuicao(ym){
   const M=mvMes(ym);if(!M.total)return `<div class="card"><h2>Para onde vai o dinheiro</h2><div class="empty">Nenhum custo neste mês. Lance combustível, parcela, seguro e outros gastos para ver a divisão.</div></div>`;
@@ -8337,20 +8365,20 @@ function mesNota(sel){sel=sel||(veicTodos(UI.veic)?VEICS():[UI.veic]);const todo
 function mesGuard(){const mn=mesIni();if(UI.mes>=mn)return '';const todos=veicTodos(UI.veic);
   return `<div class="toolbar">${monthPicker(mn)}${veicPicker()}</div>${mesNota()}<div class="card"><h2>${todos?'Seus veículos':esc(UI.veic)}</h2><div class="small muted" style="margin:6px 0 10px">${todos?'Os seus veículos têm':'Este veículo tem'} lançamentos a partir de <b>${mesNome(mn)}</b>. Antes disso não há o que mostrar.</div><button class="btn sm" data-mv="ir-ini">Ir para ${mesNome(mn)}</button></div>`}
 function mvAntes(mn){const vs=mvVeics();return `<div class="card"><h2>${vs.length===1?esc(vs[0]):'Seus veículos'}</h2><div class="small muted" style="margin:6px 0 10px">${vs.length===1?'Este veículo tem':'Os seus veículos têm'} lançamentos a partir de <b>${mesNome(mn)}</b>. Antes disso não há o que mostrar.</div><button class="btn sm" data-mv="ir-inicio">Ir para ${mesNome(mn)}</button></div>`}
-function mvTopo(ym){const mn=mvInicio();return ym<mn?mvAntes(mn):`${mvKpis(ym)}${mvDistribuicao(ym)}<div style="height:12px"></div>${mvUsoHtml(ym)}`}
+function mvTopo(ym,painel){const mn=mvInicio();return ym<mn?mvAntes(mn):painel?`${mvKpis(ym,1)}${mvDistribuicao(ym)}<div style="height:12px"></div>${mvUsoHtml(ym)}`:mvKpis(ym)}
 function vMeuVeiculo(){
   if(!VEICS().length)return `<div class="card"><h2>${esc(mvNome())}</h2><div class="small muted" style="margin:6px 0 10px">Cadastre o seu veículo para ver quanto ele custa por mês, por dia e por km.</div><button class="btn" data-mv="veicform">＋ Cadastrar veículo</button></div>`;
   const ym=UI.mes;
   return `<div class="toolbar">${monthPicker(mvInicio())}<span class="sp"></span><button class="btn sm" data-new="custo">＋ Custos<span class="kbd"> (L)</span></button></div>${mvChips()}${mesNota(mvVeics())}
-    ${mvTopo(ym)}<div style="height:12px"></div>${mvTrajetosHtml()}<div style="height:12px"></div>${mvViagensHtml()}<div style="height:12px"></div>${mvLembretesHtml()}
+    ${mvTopo(ym)}${ym<mvInicio()?'<div style="height:12px"></div>':''}${mvTrajetosHtml()}<div style="height:12px"></div>${mvViagensHtml()}<div style="height:12px"></div>${mvLembretesHtml()}
     <div class="small muted" style="margin:10px 0"><button class="lnk" data-mv="ajuste">Depreciação do veículo</button> · usada na estimativa de desgaste das viagens.</div>
     ${ASSIST_ON?'<div class="small muted" style="margin:10px 0"><button class="lnk" data-mv="passos">▶ Ver o passo a passo de configuração</button></div>':''}`}
 function vPainelPessoal(){ // Painel de quem usa o veículo só no dia a dia: custo do veículo, sem ganhos, metas nem impostos
   if(!VEICS().length)return `<div class="card"><h2>Bem-vindo ao Rodaliq</h2><div class="small muted" style="margin:6px 0 10px">Cadastre o seu veículo para ver quanto ele custa por mês, por dia e por km.</div><button class="btn" data-mv="veicform">＋ Cadastrar veículo</button></div>${cardPassos()}`;
   const ym=UI.mes;
-  return `${cardPassos()}<div class="toolbar">${monthPicker(mvInicio())}<span class="sp"></span><button class="btn sm" data-new="custo">＋ Custos<span class="kbd"> (L)</span></button></div>${mvChips()}${mesNota(mvVeics())}
+  return `${cardPassos()}${mvDesde()}<div class="toolbar">${monthPicker(mvInicio())}</div>${mvChips()}${mesNota(mvVeics())}
     ${(()=>{if(!caronaOn())return '';const c=caronaMes(ym);return c.length?`<div class="note small" style="margin-bottom:10px">🚗 Você lançou <b>${c.length}</b> ${c.length===1?'viagem ou carona':'viagens e caronas'} neste mês (<b>${brl(sum(c,r=>r.valor))}</b>). Esse valor não entra em meta nem é tratado como ganho. <button class="lnk" data-mv="ir-carona">Abrir Viagens e caronas</button></div>`:''})()}
-    ${mvTopo(ym)}<div style="height:12px"></div>${mvLembretesHtml(4)}
+    ${mvTopo(ym,1)}<div style="height:12px"></div>${mvLembretesHtml(4)}
     <div class="small muted" style="margin:10px 0"><button class="lnk" data-mv="ir-mv">Ver ${esc(mvNome())} completo</button></div>`}
 $('#view').addEventListener('click',e=>{
   const b=e.target.closest('[data-mv]');if(!b)return;const [a,x]=b.dataset.mv.split(/:(.*)/s);
