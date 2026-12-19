@@ -698,6 +698,7 @@ body.prtOn #view .kpi,body.prtOn #view .cal,body.prtOn #view svg,body.prtOn #vie
 body.prtOn #view h2{break-after:avoid}
 body.prtOn #view .bloco .kpi{border:1px solid #555!important}
 body.prtOn #view .bh{break-after:avoid}
+body.prtOn #view .mgroup.prtOutro{display:none!important}
 body.prtOn #view .row{break-inside:avoid;page-break-inside:avoid;border-bottom:1px solid #999!important}
 body.prtOn #view .tag{background:#fff!important;border:1px solid #000!important;padding:0 4px!important}
 body.prtOn #view .bar{background:#fff!important;border:1px solid #000!important}
@@ -8400,6 +8401,7 @@ function imprimirAba(){
   // listas por mês: o PDF leva só o mês escolhido no seletor, aberto; a tela volta ao que estava depois de imprimir
   const aberto={};document.querySelectorAll('#view .mhead[data-grp]').forEach(h=>{aberto[h.dataset.grp]=UI.open[h.dataset.grp]});
   const chs=Object.keys(aberto);if(chs.length){chs.forEach(k=>{UI.open[k]=UI.mes});render()}
+  document.querySelectorAll('#view .mgroup').forEach(g=>{const h=g.querySelector('.mhead');if(h&&h.dataset.m!==UI.mes)g.classList.add('prtOutro')}); // PDF sem o título dos outros meses
   const aba=PRINT_ABAS[UI.tab],sub=(UI.sub||{})[UI.tab],mp=document.querySelector('#view .mpick span'),mes=mp?mp.textContent.trim():'',
     veic=UI.veic==='Todos'?'todos os veículos':UI.veic,pl=UI.tab==='corridas'&&(META_PLAT.includes(UI.corrPlat)||UI.corrPlat===OUTROS)?UI.corrPlat:'';
   const sb=(UI.tab==='corridas'||UI.tab==='ifood')?(sub==='repasses'?'Repasses semanais':'Diário'):'';
