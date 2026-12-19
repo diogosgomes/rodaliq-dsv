@@ -682,7 +682,7 @@ html[data-tema="escuro"] #landing .lpAvL i{color:#5b9bff;border-color:#5b9bff}
 }
 
 /* V163: 🖨 Imprimir / salvar em PDF (funcionalidade "imprimir" em 🎛 Funcionalidades) */
-.prtBtn{white-space:nowrap}.prtD{margin-left:auto}
+.prtBtn{white-space:nowrap;background:#3a4256;border-color:#3a4256;color:#fff}.prtBtn:hover{background:#2b3244}.prtD{margin-left:auto}
 #printHead{display:none}
 @page{size:A4;margin:13mm 11mm 16mm;@bottom-right{content:"Página " counter(page) " de " counter(pages);font:10px Arial,sans-serif;color:#000}}
 @media print{
@@ -8383,7 +8383,7 @@ const PRINT_ABAS={painel:'Painel',corridas:'Corridas',ifood:'Entregas',meuveicul
 const printOk=()=>!!PRINT_ABAS[UI.tab]&&recVe('imprimir')&&!abaOff(UI.tab);
 function printBotao(){
   if(!printOk())return;const tb=document.querySelector('#view .toolbar');if(!tb)return;const pri=UI.tab==='painel';
-  tb.insertAdjacentHTML('beforeend',`<button type="button" class="btn ${pri?'':'sec '}sm prtBtn${pri?' prtD':''}" data-print="1">🖨 ${pri?'Imprimir o Painel / salvar em PDF':'Imprimir / salvar em PDF'}</button>`);
+  tb.insertAdjacentHTML('beforeend',`<button type="button" class="btn sm prtBtn${pri?' prtD':''}" data-print="1">🖨 Imprimir / salvar em PDF</button>`);
   tb.lastElementChild.onclick=imprimirAba}
 function imprimirAba(){
   if(!printOk())return;
