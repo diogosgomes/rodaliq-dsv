@@ -8398,7 +8398,7 @@ function imprimirAba(){
   const ft=document.createElement('style');ft.id='printFoot';ft.textContent='@page{@bottom-left{content:"'+[aba,sb,mes,filtro].filter(Boolean).join(' · ').replace(/["\\]/g,'')+'";font:10px Arial,sans-serif;color:#000}}';
   document.body.insertBefore(hd,document.body.firstChild);document.head.appendChild(ft);
   const t0=document.title,tema0=document.documentElement.getAttribute('data-tema');
-  document.title='Rodaliq - '+[aba,sb,mes||'todos os periodos',veic].filter(Boolean).join(' - ').replace(/\//g,'-');
+  document.title=pad(ag.getDate())+pad(ag.getMonth()+1)+String(ag.getFullYear()).slice(2)+'_'+pad(ag.getHours())+pad(ag.getMinutes())+'_Rodaliq_'+[aba,sb,mes||'todos os períodos',pl,veic].filter(Boolean).join(' ').replace(/[^\p{L}\p{N}]+/gu,'_').replace(/^_+|_+$/g,''); // ex.: 181226_2302_Rodaliq_Painel_Dezembro_2026_todos_os_veículos
   document.documentElement.setAttribute('data-tema','claro');document.body.classList.add('prtOn');
   let feito=false;const fim=()=>{if(feito)return;feito=true;document.body.classList.remove('prtOn');document.title=t0;if(tema0)document.documentElement.setAttribute('data-tema',tema0);hd.remove();ft.remove();window.removeEventListener('afterprint',fim)};
   window.addEventListener('afterprint',fim);setTimeout(()=>window.print(),60);setTimeout(fim,120000)}
