@@ -8390,13 +8390,16 @@ function printTemDados(){
   if(UI.tab==='painel')return true;
   if(UI.tab==='meuveiculo')return doMes(todasDespesas(),UI.mes).some(r=>mvVeics().includes(r.veiculo));
   const v=document.getElementById('view');if(!v)return false;
-  return UI.tab==='multas'?!!v.querySelector('table.tbl td'):!!v.querySelector('.row,.mhead')} // .mhead: mês recolhido (as linhas só existem no mês aberto)
+  return UI.tab==='multas'?!!v.querySelector('table.tbl td'):!!v.querySelector('.mhead[data-m="'+UI.mes+'"]')} // .mhead: o mês escolhido tem lançamentos (recolhido ou aberto; as linhas só existem no mês aberto)
 function printBotao(){
   if(!printOk()||!printTemDados())return;const tb=document.querySelector('#view .toolbar');if(!tb)return;const pri=UI.tab==='painel';
   tb.insertAdjacentHTML('beforeend',`<button type="button" class="btn sm prtBtn${pri?' prtD':''}" data-print="1">🖨 Imprimir / salvar em PDF</button>`);
   tb.lastElementChild.onclick=imprimirAba}
 function imprimirAba(){
   if(!printOk())return;
+  // listas por mês: o PDF leva só o mês escolhido no seletor, aberto; a tela volta ao que estava depois de imprimir
+  const aberto={};document.querySelectorAll('#view .mhead[data-grp]').forEach(h=>{aberto[h.dataset.grp]=UI.open[h.dataset.grp]});
+  const chs=Object.keys(aberto);if(chs.length){chs.forEach(k=>{UI.open[k]=UI.mes});render()}
   const aba=PRINT_ABAS[UI.tab],sub=(UI.sub||{})[UI.tab],mp=document.querySelector('#view .mpick span'),mes=mp?mp.textContent.trim():'',
     veic=UI.veic==='Todos'?'todos os veículos':UI.veic,pl=UI.tab==='corridas'&&(META_PLAT.includes(UI.corrPlat)||UI.corrPlat===OUTROS)?UI.corrPlat:'';
   const sb=(UI.tab==='corridas'||UI.tab==='ifood')?(sub==='repasses'?'Repasses semanais':'Diário'):'';
@@ -8410,7 +8413,7 @@ function imprimirAba(){
   const t0=document.title,tema0=document.documentElement.getAttribute('data-tema');
   document.title=pad(ag.getDate())+pad(ag.getMonth()+1)+String(ag.getFullYear()).slice(2)+'_'+pad(ag.getHours())+pad(ag.getMinutes())+'_Rodaliq_'+[aba,sb,mes||'todos os períodos',pl,veic].filter(Boolean).join(' ').replace(/[^\p{L}\p{N}]+/gu,'_').replace(/^_+|_+$/g,''); // ex.: 181226_2302_Rodaliq_Painel_Dezembro_2026_todos_os_veículos
   document.documentElement.setAttribute('data-tema','claro');document.body.classList.add('prtOn');
-  let feito=false;const fim=()=>{if(feito)return;feito=true;document.body.classList.remove('prtOn');document.title=t0;if(tema0)document.documentElement.setAttribute('data-tema',tema0);hd.remove();ft.remove();window.removeEventListener('afterprint',fim)};
+  let feito=false;const fim=()=>{if(feito)return;feito=true;if(chs.length){chs.forEach(k=>{UI.open[k]=aberto[k]});render()}document.body.classList.remove('prtOn');document.title=t0;if(tema0)document.documentElement.setAttribute('data-tema',tema0);hd.remove();ft.remove();window.removeEventListener('afterprint',fim)};
   window.addEventListener('afterprint',fim);setTimeout(()=>window.print(),60);setTimeout(fim,120000)}
 function render(){
   // V134: a faixa "Voltar aos repasses" só vale enquanto a pessoa continua no Diário a que chegou pelo aviso de repasse sem dias
