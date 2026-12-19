@@ -680,6 +680,37 @@ html[data-tema="escuro"] #landing .lpAvL i{color:#5b9bff;border-color:#5b9bff}
 #landing .lpIt b{font-size:17px}
 #landing .lpIt i{width:34px;height:34px;font-size:17px}
 }
+
+/* V163: 🖨 Imprimir / salvar em PDF (funcionalidade "imprimir" em 🎛 Funcionalidades) */
+.prtBtn{white-space:nowrap}.prtD{margin-left:auto}
+#printHead{display:none}
+@page{size:A4;margin:13mm 11mm 16mm;@bottom-right{content:"Página " counter(page) " de " counter(pages);font:10px Arial,sans-serif;color:#000}}
+@media print{
+html,body{background:#fff!important;color:#000!important;font-size:11.5px}
+body.prtOn>*:not(#app):not(#printHead){display:none!important}
+body.prtOn #app>:not(#view){display:none!important}
+body.prtOn #app{display:block!important}
+body.prtOn #view{padding:0!important;margin:0!important;max-width:none!important}body.prtOn #view svg{filter:grayscale(1)}
+body.prtOn #view .toolbar,body.prtOn #view .hojeB,body.prtOn #view .passos,body.prtOn #view .mAlerta,body.prtOn #view .note:not(.prtLeg),body.prtOn #view>.small.muted,body.prtOn #view button,body.prtOn #view select,body.prtOn #view .kbd{display:none!important}
+body.prtOn #view *{color:#000!important;box-shadow:none!important;text-shadow:none!important}
+body.prtOn #view .card,body.prtOn #view .bloco,body.prtOn #view .kpi{background:#fff!important;border:1px solid #000!important}
+body.prtOn #view .kpi,body.prtOn #view .cal,body.prtOn #view svg,body.prtOn #view .mFiltro{break-inside:avoid;page-break-inside:avoid}
+body.prtOn #view h2{break-after:avoid}
+body.prtOn #view .bloco .kpi{border:1px solid #555!important}
+body.prtOn #view .bh{break-after:avoid}
+body.prtOn #view .row{break-inside:avoid;page-break-inside:avoid;border-bottom:1px solid #999!important}
+body.prtOn #view .tag{background:#fff!important;border:1px solid #000!important;padding:0 4px!important}
+body.prtOn #view .bar{background:#fff!important;border:1px solid #000!important}
+body.prtOn #view .bar i{background:repeating-linear-gradient(45deg,#000 0 3px,#fff 3px 6px)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.prtOn #view .cal .d{border:1px solid #777!important;background:#fff!important}
+body.prtOn #view table{width:100%;border-collapse:collapse}body.prtOn #view thead{display:table-header-group}body.prtOn #view tr{break-inside:avoid}
+body.prtOn #view th,body.prtOn #view td{border-bottom:1px solid #999!important}
+body.prtOn #view .grid.cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+body.prtOn #printHead{display:block;margin:0 0 10px;padding-bottom:8px;border-bottom:2px solid #000}
+body.prtOn #printHead .phTop{display:flex;align-items:center;gap:8px;font-size:11px}
+body.prtOn #printHead h1{margin:6px 0 2px;font-size:20px;line-height:1.15}
+body.prtOn #printHead .phS{font-size:11px}
+}
 </style>
 </head>
 <body>
@@ -931,7 +962,7 @@ html[data-tema="escuro"] #landing .lpAvL i{color:#5b9bff;border-color:#5b9bff}
 
 <script>
 "use strict";
-const VERSAO='V162';
+const VERSAO='V163';
 /* ---------- utilidades ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2233,7 +2264,7 @@ function vIfood(){
     </div>`;
     h+=`<div class="note" style="margin-bottom:12px"><b>Repasses</b>: o que a plataforma (iFood, 99Food, Keeta, Rappi…) ou a sua OL depositou na conta. Não somam na meta (a meta usa o diário). Servem para conferir com o diário${recVe('impostos')&&!foraBR()?', como base do Carnê-Leão (regime de caixa) e':' e'} como ganho do mês só quando o mês não tem diário lançado.</div>`;
     h+=`<div class="note" style="margin-bottom:12px">A conciliação compara o repasse com a soma dos dias lançados no período (mesma plataforma). Diferença costuma vir de ajustes, promoções ou dias não lançados.</div>`;
-    h+=`<div class="note small" style="margin-bottom:12px"><b>Legenda</b><br><span class="tag b">✓ confere</span> o repasse é igual à soma dos dias lançados no período.<br><span class="tag a">⚠ dif. R$ X</span> diferença = repasse − soma do diário. <b>Negativo</b>: depositou menos do que você lançou (dia lançado a mais, valor errado ou desconto). <b>Positivo</b>: depositou mais (dia sem lançamento ou ajuste). O botão abaixo do aviso leva ao Diário nessas datas.<br><span class="tag a">⚠ sem dias lançados no período</span> não dá para conferir: não há lançamentos na aba Diário nessas datas. Lance os dias do período para comparar.</div>`;
+    h+=`<div class="note small prtLeg" style="margin-bottom:12px"><b>Legenda</b><br><span class="tag b">✓ confere</span> o repasse é igual à soma dos dias lançados no período.<br><span class="tag a">⚠ dif. R$ X</span> diferença = repasse − soma do diário. <b>Negativo</b>: depositou menos do que você lançou (dia lançado a mais, valor errado ou desconto). <b>Positivo</b>: depositou mais (dia sem lançamento ou ajuste). O botão abaixo do aviso leva ao Diário nessas datas.<br><span class="tag a">⚠ sem dias lançados no período</span> não dá para conferir: não há lançamentos na aba Diário nessas datas. Lance os dias do período para comparar.</div>`;
     h+=groups(L,{key:'data',chave:'ifr',vazio:'Nenhum repasse lançado.',
       cab:rows=>`<span class="small muted">${rows.length} repasses</span><b class="num">${brl(sum(rows,r=>r.valor))}</b>`,
       linha:r=>{const dias=diasDe(r),sd=sum(dias,x=>x.valor),dif=r2(r.valor-sd);
@@ -2737,7 +2768,7 @@ function vCorridas(){
       ${kpiComb('Corridas × '+nomeEn(),'as corridas (Uber, 99, inDrive e outras)',sum(mAll,r=>r.valor),combMes(ym),porPlat(mAll,META_PLAT).filter(([,v],i)=>i<2||v),'',ym)}
     </div>`;
     h+=`<div class="note" style="margin-bottom:12px"><b>Diário</b>: o ganho de cada dia em Uber, 99, inDrive e outras plataformas. É ele que conta na meta${caronaOn()?' (junto com as Viagens e caronas)':''}, no calendário, no gráfico e nos cards de R$/hora e R$/viagem. Os <b>repasses semanais</b> não somam na meta, para não contar o mesmo dinheiro duas vezes: servem para conferir com o diário${recVe('impostos')&&!foraBR()?' e para o Carnê-Leão':''}.</div>`;
-    h+=`<div class="note small" style="margin-bottom:12px"><b>Legenda</b><br><span class="tag b">✓ meta</span> o dia bateu a meta diária (Corridas${caronaOn()?' + viagens e caronas':''}).<br><span class="tag a">△ R$ X p/ meta</span> quanto faltou, em reais, para o dia chegar na meta.</div>`;
+    h+=`<div class="note small prtLeg" style="margin-bottom:12px"><b>Legenda</b><br><span class="tag b">✓ meta</span> o dia bateu a meta diária (Corridas${caronaOn()?' + viagens e caronas':''}).<br><span class="tag a">△ R$ X p/ meta</span> quanto faltou, em reais, para o dia chegar na meta.</div>`;
     h+=groups(L,{key:'data',chave:'cor',vazio:'Nenhum dia lançado ainda. Use “＋ Corridas” ao fim de cada dia rodado para acompanhar a meta de '+brl(meta)+'.',
       cab:(rows,m)=>{const v=sum(rows,r=>r.valor),bat=Object.values(porDia(m)).filter(x=>x>=meta).length;return `<span class="small muted">${new Set(rows.map(r=>r.data)).size} dias · ✓ ${bat}</span><b class="num">${brl(v)}</b>`},
       linha:r=>{const ym=r.data.slice(0,7),tot=(porDia(ym)[r.data]||0),car=(porDiaCar(ym)[r.data]||0);return `<div class="row"><div class="dt">${fmtD(r.data)}<small>${wdOf(r.data)}</small></div><div class="main">${tot>=meta?'<span class="tag b">✓ meta</span>':'<span class="tag a">△ '+brl(meta-tot)+' p/ meta</span>'}<span class="tag g">${esc(platRot(r))}</span><span class="tag g">${esc(r.veiculo)}</span><div class="small muted">${r.viagens||0} viagens · ${minToHM(r.min)}${r.min?' · '+brl(r.valor/(r.min/60))+'/h':''}${r.km?' · '+r.km+' km':''}</div>${r.obs?`<div class="obs">${esc(r.obs)}</div>`:''}</div><div class="val num">${brl(r.valor)}</div><div class="act"><button class="ib" data-ed="tb_corridas:${r.id}" aria-label="Editar">✎</button><button class="ib" data-del="tb_corridas:${r.id}" aria-label="Excluir" title="Excluir">🗑</button></div>${textoDia(r.data)}</div>`}});
@@ -2752,7 +2783,7 @@ function vCorridas(){
     </div>`;
     h+=`<div class="note" style="margin-bottom:12px"><b>Repasses</b>: o que a plataforma (Uber, 99, inDrive…) depositou na conta. Não somam na meta (a meta usa o diário). Servem para conferir com o diário${recVe('impostos')&&!foraBR()?', como base do Carnê-Leão quando não há extrato (regime de caixa) e':' e'} como ganho do mês só quando o mês não tem diário lançado.</div>`;
     h+=`<div class="note" style="margin-bottom:12px">A conciliação compara o repasse com a soma dos dias lançados no período (mesma plataforma). Diferença costuma vir de ajustes, promoções ou dias não lançados.</div>`;
-    h+=`<div class="note small" style="margin-bottom:12px"><b>Legenda</b><br><span class="tag b">✓ confere</span> o repasse é igual à soma dos dias lançados no período.<br><span class="tag a">⚠ dif. R$ X</span> diferença = repasse − soma do diário. <b>Negativo</b>: a plataforma depositou menos do que você lançou (dia lançado a mais, valor digitado errado ou desconto/taxa). <b>Positivo</b>: depositou mais (dia sem lançamento, promoção ou ajuste). Confira os dias do período e corrija o que estiver errado: o botão abaixo do aviso leva ao Diário nessas datas.<br><span class="tag a">⚠ sem dias lançados no período</span> não dá para conferir: não há lançamentos na aba Diário nessas datas. Lance os dias do período para comparar.</div>`;
+    h+=`<div class="note small prtLeg" style="margin-bottom:12px"><b>Legenda</b><br><span class="tag b">✓ confere</span> o repasse é igual à soma dos dias lançados no período.<br><span class="tag a">⚠ dif. R$ X</span> diferença = repasse − soma do diário. <b>Negativo</b>: a plataforma depositou menos do que você lançou (dia lançado a mais, valor digitado errado ou desconto/taxa). <b>Positivo</b>: depositou mais (dia sem lançamento, promoção ou ajuste). Confira os dias do período e corrija o que estiver errado: o botão abaixo do aviso leva ao Diário nessas datas.<br><span class="tag a">⚠ sem dias lançados no período</span> não dá para conferir: não há lançamentos na aba Diário nessas datas. Lance os dias do período para comparar.</div>`;
     h+=groups(L,{key:'data',chave:'rep',vazio:'Nenhum repasse lançado.',
       cab:rows=>`<span class="small muted">${rows.length} repasses</span><b class="num">${brl(sum(rows,r=>r.valor))}</b>`,
       linha:r=>{const dias=r.ini&&r.fim?S.tb_corridas.filter(x=>fPlat(x)&&platKey(x)===platKey(r)&&x.data>=r.ini&&x.data<=r.fim):[];const sd=sum(dias,x=>x.valor),dif=r2(r.valor-sd);
@@ -4109,9 +4140,9 @@ async function senAdminRender(box){
     UI.senF='atendido';await excAdminCache(true);atualizaSino();senAdminRender(box);admContagens()})}
 /* ---------- V55: 🤝 Apoiadores — contribuição voluntária. Não trava nada e não existe cobrança ---------- */
 // V56: ajustes guardados no banco (tb_ajustes), para mudar sem subir versão nova
-const AJU_PADRAO={ativo:true,nivel:'todos',pix:'contato@rodaliq.com.br',valores:[10,25,50],sugerido:25,aviso:true,dias:30,apDias:30,rec:{agenda:'supremo',ifood:'todos',carona:'supremo',pessoal:'todos',impostos:'supremo',parceiros:'supremo',relatorios:'supremo',reservas:'supremo',rodacalc:'supremo',agimp:'supremo',foto:'supremo'},msg60:null,auto:{geral:'on',correcao:'manual'}};
+const AJU_PADRAO={ativo:true,nivel:'todos',pix:'contato@rodaliq.com.br',valores:[10,25,50],sugerido:25,aviso:true,dias:30,apDias:30,rec:{agenda:'supremo',ifood:'todos',carona:'supremo',pessoal:'todos',impostos:'supremo',parceiros:'supremo',relatorios:'supremo',reservas:'supremo',rodacalc:'supremo',agimp:'supremo',foto:'supremo',imprimir:'supremo'},msg60:null,auto:{geral:'on',correcao:'manual'}};
 const MSG_APOIO='O Rodaliq é gratuito e vai continuar sendo. Se ele te ajuda, você pode contribuir com o que achar justo: a ajuda contribui para amenizar alguns custos como domínio, servidores e as melhorias. Seu acesso ao Rodaliq não está condicionado a sua colaboração!';
-const REC_NOMES={agenda:'🗓 Agenda do Motorista',ifood:'🛵 Entregas (iFood, 99Food, Keeta, Rappi…)',carona:'🧑‍🤝‍🧑 Viagens e caronas',pessoal:'🚗 Uso pessoal e família (Meu veículo)',reservas:'📅 Despesas programadas',impostos:'🧾 Impostos (Carnê-Leão)',parceiros:'🤝 Parceiros do Rodaliq',relatorios:'📑 Relatórios',rodacalc:'🧮 RodaCalc por KM',agimp:'🗑 Remover importação da agenda',foto:'📷 Foto de perfil'};
+const REC_NOMES={agenda:'🗓 Agenda do Motorista',ifood:'🛵 Entregas (iFood, 99Food, Keeta, Rappi…)',carona:'🧑‍🤝‍🧑 Viagens e caronas',pessoal:'🚗 Uso pessoal e família (Meu veículo)',reservas:'📅 Despesas programadas',impostos:'🧾 Impostos (Carnê-Leão)',parceiros:'🤝 Parceiros do Rodaliq',relatorios:'📑 Relatórios',rodacalc:'🧮 RodaCalc por KM',agimp:'🗑 Remover importação da agenda',foto:'📷 Foto de perfil',imprimir:'🖨 Imprimir / salvar em PDF'};
 // V96: cada recurso tem 4 níveis, cada um incluindo os de cima — master, equipe (admins e colaboradores), apoiadores ou todos
 const REC_NIVEIS={supremo:'Só admin supremo',master:'Admin supremo e admin master',equipe:'Admins e colaboradores',apoiadores:'Apoiadores',todos:'Todos os usuários'};
 function recNorm(r){r=r||{};const o={};Object.keys(AJU_PADRAO.rec).forEach(k=>{const v=r[k];o[k]=v===true?'todos':v===false?'equipe':REC_NIVEIS[v]?v:AJU_PADRAO.rec[k]});return o}
@@ -5839,7 +5870,7 @@ async function verListar(){
   if(!invProd())return HIST_SEED.slice();
   const {data,error}=await DB.from('tb_versoes').select('*').order('n',{ascending:false});if(error)throw error;return data||[]}
 // V97: Gestão Admin › Versões em PROD (só master). 5 linhas visíveis, o resto rola; toque abre o detalhe.
-const REC_DESC={agenda:'Compromissos, aniversários e lembretes',ifood:'Ganhos, repasses e metas de quem faz entregas (iFood, 99Food, Keeta, Rappi…)',carona:'Carona solidária, BlaBlaCar e outras viagens',pessoal:'Aba Meu veículo, trajetos, viagens pessoais, lembretes, uso do gasto e a opção "Uso pessoal e família" no perfil',reservas:'IPVA, seguro, revisão e parcelas',impostos:'DARF, vencimento e estimativa do Carnê-Leão',parceiros:'Lista de parceiros e ofertas',relatorios:'PDF, Word, Excel e CSV',rodacalc:'Calculadora de corrida por km',agimp:'Exclui os eventos de um arquivo .ics importado',foto:'Foto no círculo de perfil: escolher, enquadrar e remover'};
+const REC_DESC={agenda:'Compromissos, aniversários e lembretes',ifood:'Ganhos, repasses e metas de quem faz entregas (iFood, 99Food, Keeta, Rappi…)',carona:'Carona solidária, BlaBlaCar e outras viagens',pessoal:'Aba Meu veículo, trajetos, viagens pessoais, lembretes, uso do gasto e a opção "Uso pessoal e família" no perfil',reservas:'IPVA, seguro, revisão e parcelas',impostos:'DARF, vencimento e estimativa do Carnê-Leão',parceiros:'Lista de parceiros e ofertas',relatorios:'PDF, Word, Excel e CSV',rodacalc:'Calculadora de corrida por km',agimp:'Exclui os eventos de um arquivo .ics importado',foto:'Foto no círculo de perfil: escolher, enquadrar e remover',imprimir:'Botão nas abas Painel, Corridas, Entregas, Meu veículo, Viagens e caronas, Custos e Multas para imprimir ou salvar em PDF o que a aba mostra'};
 const REC_ETAPA={supremo:'Em teste: só você',master:'Em teste: admin master',equipe:'Em teste: equipe',apoiadores:'Em teste: apoiadores',todos:'Liberada para todos'};
 // V112: ⚙ Automações (Gestão Admin, só master). Cada automação: Manual (como antes) · Simulação (só registra) · Automático. Estado em AJU.auto
 const AUTO_DEF=[{k:'cadastro',nome:'Cadastro público por e-mail e senha',desc:'Qualquer pessoa cria a conta com e-mail e senha e precisa confirmar o e-mail para entrar. No login, o link “Peça um convite” dá lugar a “Crie sua conta”. Contas que não confirmam em 7 dias são apagadas.',nota:{manual:'Manual: só entra quem recebe convite (o link “Peça um convite” aparece no login).',sim:'Simulação: o formulário aparece, mas nenhuma conta é criada; o registro anota cada tentativa.',auto:'Automático: a conta é criada na hora, bloqueada até a pessoa confirmar o e-mail, respeitando o teto diário abaixo.'}},{k:'convite',nome:'Convite com 1 clique',desc:'Ao criar a conta do convite, o app envia o e-mail “Criar minha senha” (link válido por 24 h). Sem senha provisória para copiar e avisar.',nota:{manual:'Manual: você cria a conta, copia a senha provisória e avisa a pessoa, como antes.',sim:'Simulação: segue o caminho manual e o registro anota o que teria sido enviado.',auto:'Automático: 1 clique cria a conta e envia o e-mail para a pessoa criar a própria senha. A aprovação continua sendo sua.'}},{k:'email',nome:'Troca de e-mail por código',desc:'A pessoa pede o novo e-mail, recebe um código nele e confirma. O e-mail antigo recebe um aviso. Vale só para contas que não são admin.',nota:{manual:'Manual: o pedido chega para você, como antes.',sim:'Simulação: segue o caminho manual (o pedido chega para você).',auto:'Automático: a pessoa confirma o novo e-mail com o código e a troca vale na hora.'}},{k:'senha',nome:'Redefinição de senha por link',desc:'“Esqueci minha senha” envia um link por e-mail (válido por 24 horas). Sem senha provisória, sem passar por você.',nota:{manual:'Manual: o pedido chega para você e você envia a senha provisória, como antes.',sim:'Simulação: segue o caminho manual (o pedido chega para você).',auto:'Automático: a pessoa recebe o link por e-mail na hora e cria a própria senha.'}},{k:'correcao',nome:'Correção de nome e celular',desc:'O usuário corrige e o app aplica na hora. Você pode Desfazer.',nota:{manual:'Manual: a pessoa envia o pedido e você aplica, como antes.',sim:'Simulação: o pedido segue o caminho manual e o registro abaixo mostra o que o app teria feito.',auto:'Automático: a pessoa corrige na hora; você vê o registro e o botão Desfazer em Correções de dados.'}}];
@@ -8346,6 +8377,31 @@ function relModeloPessoal(){
 
 /* ---------- render e eventos ---------- */
 async function paisAuto(){try{if(!invProd()||!DB||typeof DB.rpc!=='function'||cfg().pais)return;const r=await DB.rpc('rodaliq_meu_whatsapp');const w=r&&r.data;if(!w)return;const n=String(w).startsWith('55')?'Brasil':paisDoDDI(w);cfg().pais=n;const m=PAIS_MOEDA(n);if(!cfg().moeda)cfg().moeda=m;salvar('tb_config');render()}catch(e){}}
+// V163: 🖨 Imprimir / salvar em PDF. O botão aparece só para quem tem a funcionalidade "imprimir" (🎛 Funcionalidades) e só nas abas abaixo;
+// cada aba imprime só o que ela mostra (o cabeçalho e o rodapé do PDF dizem aba, mês e veículo; o navegador oferece "Salvar como PDF").
+const PRINT_ABAS={painel:'Painel',corridas:'Corridas',ifood:'Entregas',meuveiculo:'Meu veículo',carona:'Viagens e caronas',custos:'Custos',multas:'Multas'};
+const printOk=()=>!!PRINT_ABAS[UI.tab]&&recVe('imprimir')&&!abaOff(UI.tab);
+function printBotao(){
+  if(!printOk())return;const tb=document.querySelector('#view .toolbar');if(!tb)return;const pri=UI.tab==='painel';
+  tb.insertAdjacentHTML('beforeend',`<button type="button" class="btn ${pri?'':'sec '}sm prtBtn${pri?' prtD':''}" data-print="1">🖨 ${pri?'Imprimir o Painel / salvar em PDF':'Imprimir / salvar em PDF'}</button>`);
+  tb.lastElementChild.onclick=imprimirAba}
+function imprimirAba(){
+  if(!printOk())return;
+  const aba=PRINT_ABAS[UI.tab],sub=(UI.sub||{})[UI.tab],mp=document.querySelector('#view .mpick span'),mes=mp?mp.textContent.trim():'',
+    veic=UI.veic==='Todos'?'todos os veículos':UI.veic,pl=UI.tab==='corridas'&&(META_PLAT.includes(UI.corrPlat)||UI.corrPlat===OUTROS)?UI.corrPlat:'';
+  const sb=(UI.tab==='corridas'||UI.tab==='ifood')?(sub==='repasses'?'Repasses semanais':'Diário'):'';
+  const tit=[aba,sb,mes||'todos os períodos'].filter(Boolean).join(' · '),filtro=[veic,pl?'plataforma '+pl:''].filter(Boolean).join(' · ');
+  const ag=new Date(),dt=ag.toLocaleDateString('pt-BR')+' às '+ag.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  ['printHead','printFoot'].forEach(i=>{const e=document.getElementById(i);if(e)e.remove()});
+  const hd=document.createElement('div');hd.id='printHead';
+  hd.innerHTML=`<div class="phTop">${document.getElementById('logoH').innerHTML}<span><b>Rodaliq</b> · Gestão para quem “roda”</span></div><h1>${esc(tit)}</h1><div class="phS">${esc(filtro)} · gerado em ${dt}</div>`;
+  const ft=document.createElement('style');ft.id='printFoot';ft.textContent='@page{@bottom-left{content:"'+[aba,sb,mes,filtro].filter(Boolean).join(' · ').replace(/["\\]/g,'')+'";font:10px Arial,sans-serif;color:#000}}';
+  document.body.insertBefore(hd,document.body.firstChild);document.head.appendChild(ft);
+  const t0=document.title,tema0=document.documentElement.getAttribute('data-tema');
+  document.title='Rodaliq - '+[aba,sb,mes||'todos os periodos',veic].filter(Boolean).join(' - ').replace(/\//g,'-');
+  document.documentElement.setAttribute('data-tema','claro');document.body.classList.add('prtOn');
+  let feito=false;const fim=()=>{if(feito)return;feito=true;document.body.classList.remove('prtOn');document.title=t0;if(tema0)document.documentElement.setAttribute('data-tema',tema0);hd.remove();ft.remove();window.removeEventListener('afterprint',fim)};
+  window.addEventListener('afterprint',fim);setTimeout(()=>window.print(),60);setTimeout(fim,120000)}
 function render(){
   // V134: a faixa "Voltar aos repasses" só vale enquanto a pessoa continua no Diário a que chegou pelo aviso de repasse sem dias
   if(UI.voltaRep&&(UI.tab!==UI.voltaRep.sec||UI.sub[UI.voltaRep.sec]!=='diario'))UI.voltaRep=null;
@@ -8362,6 +8418,7 @@ function render(){
   if(abaOff(UI.tab))v=()=>'<div class="note am" style="margin-top:12px">🔧 <b>Esta funcionalidade está temporariamente indisponível.</b> Estamos ajustando e ele volta em breve. Seus dados continuam guardados e nada foi apagado.</div>';
   navRegistraAba();
   $('#view').innerHTML=v();try{if(moedaCod()!=='BRL'&&UI.tab!=='impostos')document.querySelectorAll('#view .note,#view .note *,#view label,#view .tag').forEach(e=>{e.childNodes.forEach(n=>{if(n.nodeType===3&&n.nodeValue.indexOf('R$')>=0)n.nodeValue=moRot(n.nodeValue)})})}catch(e){}try{hojeBloco()}catch(e){}hdateAtu();if(UI.tab==='ifood')ifoodWire();if(UI.tab==='carona')caronaWire();if(UI.tab==='impostos')impWire();if(UI.tab==='custos')cusWire();
+  try{printBotao()}catch(e){}
   if(window.__tabScroll!==UI.tab){window.__tabScroll=UI.tab;window.scrollTo(0,0)} // V102: tela que reabre começa no topo
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===UI.tab));
   const vp=$('#vPick');if(vp)vp.onchange=()=>{UI.veic=vp.value.startsWith('Todos')?'Todos':vp.value;render()};
