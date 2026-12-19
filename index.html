@@ -473,6 +473,7 @@ body.sheetAb .menu.bell{visibility:visible}
 .modal.termos .termosTxt{flex:1 1 auto;min-height:160px;max-height:none;padding:14px 18px;font-size:15px;line-height:1.6}
 .modal.termos .termosTxt h3{font-size:18px}.modal.termos .termosTxt p{margin:0 0 10px}
 .modal.termos .mfoot{flex:0 0 auto;margin-top:12px}
+@media(min-width:641px){.modal.termos .termosTxt{text-align:justify;hyphens:auto;-webkit-hyphens:auto}} /* justificado só no computador (no celular a coluna é estreita demais) */
 @media(max-width:640px){.ov.ovTermos{padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
   .modal.termos{max-width:none;height:calc(100vh - 16px - env(safe-area-inset-bottom));height:calc(100dvh - 16px - env(safe-area-inset-bottom));padding:12px;border-radius:14px}
   .modal.termos .termosTxt{padding:12px 14px}}
