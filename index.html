@@ -8385,8 +8385,14 @@ async function paisAuto(){try{if(!invProd()||!DB||typeof DB.rpc!=='function'||cf
 // cada aba imprime só o que ela mostra (o cabeçalho e o rodapé do PDF dizem aba, mês e veículo; o navegador oferece "Salvar como PDF").
 const PRINT_ABAS={painel:'Painel',corridas:'Corridas',ifood:'Entregas',meuveiculo:'Meu veículo',carona:'Viagens e caronas',custos:'Custos',multas:'Multas'};
 const printOk=()=>!!PRINT_ABAS[UI.tab]&&recVe('imprimir')&&!abaOff(UI.tab);
+// o botão só aparece quando a tela tem o que imprimir (lista com lançamentos); o Painel sempre imprime, por causa do "Desde o início"
+function printTemDados(){
+  if(UI.tab==='painel')return true;
+  if(UI.tab==='meuveiculo')return doMes(todasDespesas(),UI.mes).some(r=>mvVeics().includes(r.veiculo));
+  const v=document.getElementById('view');if(!v)return false;
+  return UI.tab==='multas'?!!v.querySelector('table.tbl td'):!!v.querySelector('.row')}
 function printBotao(){
-  if(!printOk())return;const tb=document.querySelector('#view .toolbar');if(!tb)return;const pri=UI.tab==='painel';
+  if(!printOk()||!printTemDados())return;const tb=document.querySelector('#view .toolbar');if(!tb)return;const pri=UI.tab==='painel';
   tb.insertAdjacentHTML('beforeend',`<button type="button" class="btn sm prtBtn${pri?' prtD':''}" data-print="1">🖨 Imprimir / salvar em PDF</button>`);
   tb.lastElementChild.onclick=imprimirAba}
 function imprimirAba(){
