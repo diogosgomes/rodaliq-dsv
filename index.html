@@ -8201,7 +8201,7 @@ function formTrajeto(r){
   const NOMES=['Casa ↔ Trabalho','Casa ↔ Escola','Academia','Mercado','Esporte'],DIAS=[['1×',4],['2×',9],['3×',13],['4×',17],['5×',22],['6×',26],['Todo dia',30]];
   const temIda=r.ida!=null,ida0=temIda?r.ida:r.km,volta0=temIda?!!r.volta:false;
   let nomeSel=r.nome?(NOMES.includes(r.nome)?r.nome:'Outro'):'',diasOutro=!!r.id&&!DIAS.some(d=>d[1]===+r.dias),volta=r.id?volta0:true;
-  const f=openForm({titulo:r.id?'Editar trajeto':'Novo trajeto',sub:'Um percurso que você faz sempre, como levar os filhos à escola ou ir ao trabalho. O Rodaliq calcula quanto ele custa por mês.',
+  const f=openForm({titulo:r.id?'Editar trajeto':'Novo trajeto',sub:'Um percurso que você faz sempre, como levar os filhos à escola ou ir ao trabalho. O Rodaliq calcula quanto ele custa por mês. Cadastre uma vez: vale todo mês, sem lançar de novo.',
     campos:[{k:'nome',l:'Nome do trajeto',t:'text',req:1,full:1,ph:'Ex.: Casa → escola → casa'},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()},
       {k:'ida',l:'Km de ida',t:'num',req:1,calc:1,help:'Digite só a ida. Se tiver paradas, toque em 🧮 para somar os trechos.'},{k:'dias',l:'Dias por mês',t:'int',req:1,help:'Quantos dias no mês você faz esse trajeto.'}],
     val:Object.assign({},r,{ida:ida0}),onSave:o=>{const nome=String(o.nome||'').trim();if(!nome)return 'Escolha o trajeto ou dê um nome a ele.';if(!o.veiculo)return 'Cadastre o veículo para salvar o trajeto.';if(!(o.ida>0))return 'Informe os km de ida.';if(!(o.dias>0))return 'Informe quantos dias por mês.';
@@ -8228,7 +8228,7 @@ function formTrajeto(r){
     fg.addEventListener('input',calc);fg.addEventListener('change',calc);draw()}catch(e){console.error(e)}}
 function mvTrajetosHtml(){
   const L=mvTrajetos().filter(t=>mvFv(t)),ck=v=>{const c=mvCustoKm([v]);return c?c.v:null};
-  let h=`<div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h2 style="margin:0">Trajetos da rotina</h2><span style="flex:1"></span><button class="btn sm" data-mv="novo-trajeto">＋ Trajeto</button></div>`;
+  let h=`<div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h2 style="margin:0">Trajetos da rotina</h2><span style="flex:1"></span><button class="btn sm" data-mv="novo-trajeto">＋ Trajeto</button></div><div class="small muted" style="margin-bottom:8px">Cadastre uma vez: o trajeto vale para todos os meses, sem lançar de novo. Edite só se a rotina mudar.</div>`;
   if(!L.length)return h+`<div class="small muted">Cadastre os trajetos que você repete (escola, trabalho) para ver quanto cada um custa por mês.</div></div>`;
   L.forEach(t=>{const c=ck(t.veiculo),mes=c?c*t.km*t.dias:null;
     h+=`<div class="row" style="cursor:pointer" data-mv="ed-trajeto:${esc(t.id)}"><div class="main"><b>${esc(t.nome)}</b><br><span class="small muted">${fmtNum(t.km)} km por dia · ${t.dias} dias por mês · ${esc(t.veiculo)}</span></div><div class="num" style="text-align:right"><b>${mes!=null?brl(mes)+'/mês':'—'}</b>${c?`<br><span class="small muted">${brl(c)} por km</span>`:`<br><span class="small muted">precisa do km do veículo</span>`}</div></div>`+mvAcoes('trajeto',t.id,t.nome)});
