@@ -1267,6 +1267,9 @@ function alertas(){
     else if(v===hj)out.push({n:'r',t:`Multa vence hoje: ${val}${mDesc(r)} (${r.veiculo}).`,tab:'multas',multa:r.id});
     else if(v&&v<=lim){const du=diasUteis(hj,v);out.push({n:'a',t:`Multa vence em ${du} ${du===1?'dia útil':'dias úteis'} (${fmtBR(v)}): ${val}${mDesc(r)} (${r.veiculo}).`,tab:'multas',multa:r.id})}
     else if(!v)out.push({n:'a',t:`Multa a pagar sem vencimento informado${r.motivo?': '+r.motivo:''} (${r.veiculo}).`,tab:'multas',multa:r.id})});
+  // V165: lembretes cadastrados em Meu veículo avisam também no sino (vermelho em 15 dias ou menos, amarelo em 30)
+  if(recVe('pessoal'))(cfg().lembretes||[]).forEach(l=>{const d=mvProximaData(l),dias=mvDiasAte(d),nm='“'+l.nome+'”'+(l.veiculo?' ('+l.veiculo+')':'');if(dias>30)return;
+    out.push({n:dias<=15?'r':'a',lemb:l.id,tab:'meuveiculo',t:dias<0?`Lembrete ${nm} venceu em ${fmtBR(d)}.`:dias===0?`Lembrete ${nm} vence hoje.`:`Lembrete ${nm} vence em ${dias} ${dias===1?'dia':'dias'} (${fmtBR(d)}).`,nota:'Toque para abrir os lembretes. Quando pagar, use o botão Lançar no lembrete.'})});
   const p=pontosCnh();if(p.pts>=Math.ceil(p.lim*.75))out.push({n:p.pts>=p.lim?'r':'a',t:`Pontos na CNH: ${p.pts} de ${p.lim} nos últimos 12 meses${p.pts>=p.lim?' (limite atingido)':''}.${p.ear?' Limite de 40 por ter EAR.':''}`,tab:'multas'});
   const c=cnhInfo();if(c&&!c.fora){
     if(c.vencida){const dv=-c.d,lim=isoOf(new Date(new Date(cfg().cnh.validade+'T12:00:00').getTime()+30*864e5));out.unshift(dv<=30?{n:'r',crit:1,t:`CNH vencida há ${dv} ${dv===1?'dia':'dias'}: você tem até ${fmtBR(lim)} para renovar sem multa.`,nota:'Depois de atualizar a validade em ⚙ Opções > Meu perfil, o alerta some.',tab:'cnh'}:{n:'r',crit:1,t:'CNH vencida há mais de 30 dias: dirigir agora é infração gravíssima.',nota:`Venceu em ${fmtBR(cfg().cnh.validade)}. Renove e atualize a validade em ⚙ Opções > Meu perfil.`,tab:'cnh'})}
@@ -1502,6 +1505,7 @@ $('#bellMenu').addEventListener('click',e=>{e.stopPropagation();const t=e.target
       if(a.tab==='rec'&&a.recA){UI.recF='pend';REC_ABERTA=a.recC?{user_id:a.recC}:null;ADM_FOCO=null;abrirAdmin('recados');return}
       if(a.tab==='veic'){formVeic();return}
       if(a.tab==='supa'||a.tab==='bk')return;
+      if(a.lemb){mvBlocoSet('lembretes',1);UI.tab='meuveiculo';render();const el=document.getElementById('mvLemb');if(el)el.scrollIntoView({block:'start'});else window.scrollTo(0,0);return}
       UI.tab=a.tab;render();window.scrollTo(0,0);
       if(a.carne){formCarne(a.carne);return}
       if(a.rvp){const [id,k]=a.rvp.split('|'),x=reservas().find(y=>y.id===id);if(x)formPagaReserva(JSON.parse(JSON.stringify(x)),+k);return}
@@ -7607,6 +7611,9 @@ function agEventos(a,b){const out=[];
 function agAuto(a,b){const out=[],hj=hoje();
   const c=cfg().cnh;if(c&&c.validade&&c.validade>=a&&c.validade<=b)out.push({dia:c.validade,t:'🪪 CNH vence',tab:'cnh'});
   try{const ano=+mesAtual().slice(0,4);if(!recOff('impostos'))[ano-1,ano,ano+1].forEach(an=>linhasAno(an).forEach(l=>{if(l.darf>0&&!l.reg.pago&&l.venc>=a&&l.venc<=b)out.push({dia:l.venc,t:'🧾 DARF de '+mesNome(l.ym)+' · '+brl(l.darf),tab:'impostos'})}))}catch(e){}
+  if(recVe('pessoal'))(cfg().lembretes||[]).forEach(l=>{if(!l.data)return;const nm='🔔 '+l.nome+(l.veiculo?' · '+l.veiculo:'');
+    if(l.anual){for(let y=+a.slice(0,4);y<=+b.slice(0,4);y++){const d=y+l.data.slice(4);if(d>=l.data&&d>=a&&d<=b)out.push({dia:d,t:nm,tab:'meuveiculo'})}}
+    else if(l.data>=a&&l.data<=b)out.push({dia:l.data,t:nm,tab:'meuveiculo'})}); // V165: lembretes cadastrados em Meu veículo
   S.tb_multas.filter(r=>!r.pagto&&dataIso(r.venc)&&r.venc>=a&&r.venc<=b).forEach(r=>out.push({dia:r.venc,t:'🚨 Multa vence · '+brl(r.vDesc??r.vOrig)+' · '+r.motivo,tab:'multas'}));
   if(!recOff('reservas'))reservas().forEach(r=>rvParc(r).forEach((p,k,A)=>{if(!p.pago&&p.venc>=a&&p.venc<=b)out.push({dia:p.venc,t:'📅 '+r.nome+(A.length>1?' ('+(k+1)+'/'+A.length+')':'')+' · '+brl(p.valor),tab:'reservas'})}));
   return out}
