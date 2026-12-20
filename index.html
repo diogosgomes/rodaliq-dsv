@@ -4149,6 +4149,37 @@ async function senListar(){
 const senPend=x=>x.status==='novo'||(x.status==='atendido'&&!avisou(x.id)&&recente30(x.atendido_em||x.criado_em));
 function senAlerts(){if(!invIsAdmin)return [];return SEN_CACHE.filter(senPend).map(x=>{const c=invCache.find(v=>String(v.email||'').toLowerCase()===String(x.email||'').toLowerCase());return {n:'r',inv:1,tab:'sen',fid:x.id,t:`${c?c.name:x.email} pediu nova senha`,nota:x.status!=='novo'?`${x.email} · senha gerada, falta enviar: abra o cartão e use “✉ Enviar senha por e-mail” ou “💬 Enviar senha pelo WhatsApp”.`:`${x.email} · pedido há ${excDiasDesde(x.criado_em)} ${excDiasDesde(x.criado_em)===1?'dia':'dias'}. Toque para abrir o cartão.`}})}
 function senTexto(x,senha,nome){return `Olá${nome?', '+nome:''}! Recebemos seu pedido de nova senha no Rodaliq.\n\nLogin: ${x.email}\nSenha temporária: ${senha}\n\nAcesse https://rodaliq.com.br e entre com esses dados. Ao entrar, o app vai pedir para você criar a sua própria senha.\n\nSe você não fez este pedido, responda esta mensagem.${assina()}`}
+/* V166: 📧 Contas criadas — quem criou conta em "Crie sua conta" (só admin supremo). Aguardando e-mail = ainda não confirmou (a conta é apagada em 7 dias); E-mails confirmados = já confirmou. */
+let CAD_L=null;
+const CAD_DIAS=7;
+async function cadListar(){const {data,error}=await DB.rpc('rodaliq_cadastros_admin');if(error)throw error;return data||[]}
+const cadFalta=x=>Math.max(0,Math.ceil((new Date(x.criado_em).getTime()+CAD_DIAS*864e5-Date.now())/864e5));
+async function cadReenvia(email){
+  const {data}=await DB.auth.getSession(),tk=data&&data.session&&data.session.access_token;if(!tk)return 'sessao';
+  let r,j={};try{r=await fetch(TSF_URL,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+tk},body:JSON.stringify({acao:'reenviar_admin',email})});try{j=await r.json()}catch(x){}}catch(e){return 'rede'}
+  if(r.ok&&j&&j.ok)return j.estado||'ok';return 'falha'}
+async function cadRender(box){
+  if(!invProd()){box.innerHTML='<div class="empty">Esta aba só funciona com o banco real.</div>';return}
+  let L;try{L=await cadListar();CAD_L=L}catch(e){box.innerHTML='<div class="empty">Não consegui carregar as contas criadas. Tente de novo em instantes.</div>';return}
+  const f=UI.cadF||'aguardando',aguard=L.filter(x=>!x.confirmado_em).sort((a,b)=>new Date(a.criado_em)-new Date(b.criado_em)),conf=L.filter(x=>x.confirmado_em).sort((a,b)=>new Date(b.confirmado_em)-new Date(a.confirmado_em)),lst=f==='aguardando'?aguard:conf;
+  const card=x=>{const ag=!x.confirmado_em,d=cadFalta(x);
+    return `<div class="uCard" data-fid="${esc(x.user_id)}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div class="uMail">${esc(x.nome||x.email)}</div><span class="tag ${ag?'r':'g'}">${ag?'Aguardando e-mail':'E-mail confirmado'}</span></div>
+      <div class="uLin">${esc(x.email)}${x.whatsapp?` · 💬 ${esc(invFmtPhone(x.whatsapp))}${invUfOf(x.whatsapp)?' · '+esc(invUfOf(x.whatsapp)):''}`:''}</div>
+      <div class="uLin">Conta criada: ${admData(x.criado_em)}</div>
+      ${ag?`<div class="uLin">E-mail ainda não confirmado · ${d>0?`a conta é apagada em ${d} dia${d>1?'s':''} se não confirmar`:'a conta será apagada na próxima limpeza automática'}</div>
+      <div class="ivActs" style="margin-top:8px"><button type="button" class="btn sm" data-cr="${esc(x.email)}">✉ Reenviar e-mail de confirmação</button></div>`
+      :`<div class="uLin">E-mail confirmado: ${admData(x.confirmado_em)}</div>`}</div>`};
+  box.innerHTML=`<h3 style="margin:0">📧 Contas criadas</h3>
+    <p class="small muted" style="margin:4px 0 8px">Contas criadas por conta própria em “Crie sua conta”. Quem não confirma o e-mail em ${CAD_DIAS} dias tem a conta apagada sozinha. O reenvio vale 1 vez por minuto e 3 por hora, por conta.</p>
+    <div class="admTabs">${[['aguardando','Aguardando e-mail',aguard.length],['confirmados','E-mails confirmados',conf.length]].map(([k,t,n])=>`<button type="button" class="chip${f===k?' on':''}" data-cf="${k}">${t} (${n})</button>`).join('')}</div>
+    ${lst.length?lst.map(card).join(''):`<div class="empty" style="margin-top:8px">${f==='aguardando'?'Nenhuma conta aguardando confirmação de e-mail.':'Nenhuma conta com e-mail confirmado ainda.'}</div>`}`;
+  box.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{UI.cadF=b.dataset.cf;cadRender(box)});
+  box.querySelectorAll('[data-cr]').forEach(b=>b.onclick=async()=>{const em=b.dataset.cr;
+    if(!await confirma(`Reenviar o e-mail de confirmação para <b>${esc(em)}</b>?`,'Reenviar'))return;
+    b.disabled=true;const est=await cadReenvia(em);b.disabled=false;
+    const msg={ok:'E-mail de confirmação reenviado.',espera:'Aguarde 1 minuto para reenviar de novo.',limite:'Limite de 3 reenvios por hora atingido. Tente mais tarde.',confirmado:'Essa pessoa já confirmou o e-mail.',nao_achou:'Não achei essa conta.',falha:'Não consegui reenviar agora. Tente de novo em instantes.',sessao:'Sua sessão expirou. Entre de novo.',rede:'Sem conexão. Tente de novo.'}[est]||'Não consegui reenviar agora.';
+    if(est==='ok')audit('Reenvio de confirmação','Admin','E-mail de confirmação reenviado · '+em);
+    toast(msg);if(est==='ok'||est==='confirmado')cadRender(box)})}
 async function senAdminRender(box){
   let L;try{L=await senListar();SEN_CACHE=L}catch(e){box.innerHTML='<div class="empty">Não consegui carregar os pedidos. Tente de novo em instantes.</div>';return}
   if(!invCache.length)try{await invRefreshBadge(true)}catch(e){}
@@ -5611,7 +5642,7 @@ const ehMaster=()=>VISAO?(VISAO==='principal'||VISAO==='master'):ehMasterReal();
 const ehPrincipal=()=>VISAO?VISAO==='principal':ehPrincipalReal();
 const ehMasterId=(id,em)=>MASTER_IDS.has(id)||String(em||'').toLowerCase()===ADMIN_MASTER; // V99: pode haver mais de um master
 const semAc=t=>String(t||'').replace(/[^\p{L}\p{N} ]/gu,'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const ADM_T=[['apoios','🤝 Apoiadores'],['despesas','💰 Receitas e despesas'],['parceiros','🤝 Parceiros'],['colab','🛠 Colaboradores'],['convites','📨 Pedidos de convite'],['exclusoes','🗑 Pedidos de exclusão'],['correcoes','✏ Correções de dados'],['senhas','🔑 Pedidos de senha'],['recados','💬 Recados'],['ativos','👥 Usuários ativos'],['excluidos','🚫 Usuários excluídos'],['relatorios','📑 Relatórios'],['versoes','📜 Versões em PROD'],['outras','📱 Plataformas em Outros'],['masters','<svg width="18" height="21" class="admSh" style="vertical-align:-4px;margin-right:6px" viewBox="-6 -6 212 242" aria-hidden="true"><path d="M100 6 L186 34 V112 C186 168 148 204 100 224 C52 204 14 168 14 112 V34 Z" fill="#14213d" style="stroke:var(--ink)" stroke-width="9" stroke-linejoin="round"/><path d="M100 18 L174 42 V112 C174 160 142 192 100 210 C58 192 26 160 26 112 V42 Z" fill="none" stroke="#1f6feb" stroke-width="7"/><g transform="translate(100 112) scale(1.8) translate(-50 -60)"><path d="M22 66 A28 28 0 0 1 78 66" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M50 66 L67 45" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="66" r="7.5" fill="#f59e0b"/></g></svg>Admins master'],['funcoes','🎛 Funcionalidades'],['indicadores','📊 Indicadores'],['automacoes','⚙ Automações']]
+const ADM_T=[['apoios','🤝 Apoiadores'],['despesas','💰 Receitas e despesas'],['parceiros','🤝 Parceiros'],['colab','🛠 Colaboradores'],['convites','📨 Pedidos de convite'],['cadastros','📧 Contas criadas'],['exclusoes','🗑 Pedidos de exclusão'],['correcoes','✏ Correções de dados'],['senhas','🔑 Pedidos de senha'],['recados','💬 Recados'],['ativos','👥 Usuários ativos'],['excluidos','🚫 Usuários excluídos'],['relatorios','📑 Relatórios'],['versoes','📜 Versões em PROD'],['outras','📱 Plataformas em Outros'],['masters','<svg width="18" height="21" class="admSh" style="vertical-align:-4px;margin-right:6px" viewBox="-6 -6 212 242" aria-hidden="true"><path d="M100 6 L186 34 V112 C186 168 148 204 100 224 C52 204 14 168 14 112 V34 Z" fill="#14213d" style="stroke:var(--ink)" stroke-width="9" stroke-linejoin="round"/><path d="M100 18 L174 42 V112 C174 160 142 192 100 210 C58 192 26 160 26 112 V42 Z" fill="none" stroke="#1f6feb" stroke-width="7"/><g transform="translate(100 112) scale(1.8) translate(-50 -60)"><path d="M22 66 A28 28 0 0 1 78 66" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M50 66 L67 45" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="66" r="7.5" fill="#f59e0b"/></g></svg>Admins master'],['funcoes','🎛 Funcionalidades'],['indicadores','📊 Indicadores'],['automacoes','⚙ Automações']]
   .sort((a,b)=>a[0]==='relatorios'?1:b[0]==='relatorios'?-1:semAc(a[1]).localeCompare(semAc(b[1]),'pt-BR')); // alfabética, Relatórios por último
 // V50: Gestão Admin abre como página inteira (computador e celular)
 /* sino de notificações dentro da Gestão Admin (mesmo conteúdo e mesmas ações do sino do cabeçalho) */
@@ -5624,9 +5655,9 @@ function verSinoAdmin(){const m=$('#bellMenu'),wrap=$('#bellWrap');if(!m||!wrap|
   mo=new MutationObserver(()=>{if(m.classList.contains('hidden'))fecha()});mo.observe(m,{attributes:true,attributeFilter:['class']});
   ov.__fechar=fecha;ov.addEventListener('click',e=>e.stopPropagation());
   if(AJU.msg60&&AJU.msg60.em&&CAD)apoEstadoRefresh().then(()=>{atualizaSino();if(!m.classList.contains('hidden'))renderSino()})}
-const GRP_USU=['ativos','correcoes','convites','exclusoes','senhas','recados','excluidos'];let ADM_FOCO=null;
+const GRP_USU=['ativos','correcoes','convites','cadastros','exclusoes','senhas','recados','excluidos'];let ADM_FOCO=null;
 const admNomeAba=k=>((ADM_T.find(x=>x[0]===k)||[])[1]||k);
-const admAbaVisivel=k=>k==='masters'||k==='indicadores'||k==='despesas'||k==='funcoes'?ehPrincipal():k==='parceiros'?(ehMaster()&&recVe('parceiros')):(!['relatorios','colab','recados','despesas','versoes','automacoes','outras'].includes(k)||ehMaster());
+const admAbaVisivel=k=>k==='masters'||k==='indicadores'||k==='despesas'||k==='funcoes'||k==='cadastros'?ehPrincipal():k==='parceiros'?(ehMaster()&&recVe('parceiros')):(!['relatorios','colab','recados','despesas','versoes','automacoes','outras'].includes(k)||ehMaster());
 async function admFocaCartao(){const id=ADM_FOCO;if(!id)return;const q=String(id).replace(/["\\]/g,'');
   for(let i=0;i<40;i++){const el=document.querySelector('#admBox [data-fid="'+q+'"],#admBox .ivCard[data-id="'+q+'"]');
     if(el){ADM_FOCO=null;el.classList.add('foco');if(el.classList.contains('uCp'))usrAbre(el);setTimeout(()=>el.scrollIntoView({block:'center',behavior:'smooth'}),80);return}
@@ -5682,7 +5713,7 @@ function usrPos(bx){const sub=UI.admSub||'ativos';if(!GRP_USU.includes(sub))retu
 function abrirAdmin(sub){if(sub==='usuarios')sub=UI.usuSub||'ativos';['#bellMenu','#optMenu','#perfMenu','#fabMenu'].forEach(s=>{const m=$(s);if(m)m.classList.add('hidden')});if(!invIsAdmin)return;
   if(sub)UI.admSub=sub;let ov=$('#admPage');
   if(!ov){ov=document.createElement('div');ov.className='ov admPage';ov.id='admPage';document.body.appendChild(ov);ov.__fechar=async()=>{if(funcSujo()&&!(await pedePerda()))return;ov.remove();invRefreshBadge(false);if(typeof atualizaSino==='function')atualizaSino()}}
-  if((UI.admSub==='masters'||UI.admSub==='indicadores'||UI.admSub==='despesas')&&!ehPrincipal())UI.admSub='ativos';
+  if((UI.admSub==='masters'||UI.admSub==='indicadores'||UI.admSub==='despesas'||UI.admSub==='cadastros')&&!ehPrincipal())UI.admSub='ativos';
   const sub2=UI.admSub||'ativos';if(GRP_USU.includes(sub2))UI.usuSub=sub2;const noGrp=GRP_USU.includes(sub2);
   ov.innerHTML=`<div class="admWrap"><div class="admStick"><div class="admHd"><h2><svg width="26" height="30" class="admSh" style="vertical-align:-4px;margin-right:8px" viewBox="-6 -6 212 242" aria-hidden="true"><path d="M100 6 L186 34 V112 C186 168 148 204 100 224 C52 204 14 168 14 112 V34 Z" fill="#14213d" style="stroke:var(--ink)" stroke-width="9" stroke-linejoin="round"/><path d="M100 18 L174 42 V112 C174 160 142 192 100 210 C58 192 26 160 26 112 V42 Z" fill="none" stroke="#1f6feb" stroke-width="7"/><g transform="translate(100 112) scale(1.8) translate(-50 -60)"><path d="M22 66 A28 28 0 0 1 78 66" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M50 66 L67 45" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="66" r="7.5" fill="#f59e0b"/></g></svg>Gestão Admin</h2><div class="admHdR"><button type="button" class="btn sec sm" id="admAtu" title="Atualizar" aria-label="Atualizar">↻<span class="atuTxt"> Atualizar</span></button>${ehMaster()?`<button type="button" class="btn sec sm" id="admSino" aria-label="Notificações" title="Notificações">🔔${(($('#bellN')||{}).textContent||'').trim()?'<span class="badge">'+$('#bellN').textContent.trim()+'</span>':''}</button>`:''}<button type="button" class="btn sec sm admFch" id="admFechar">Fechar</button></div><div class="admHdB">${ehMaster()?'<button type="button" class="btn sec sm admMaster" id="admCad"><svg width="18" height="21" class="admSh" style="vertical-align:-4px;margin-right:6px" viewBox="-6 -6 212 242" aria-hidden="true"><path d="M100 6 L186 34 V112 C186 168 148 204 100 224 C52 204 14 168 14 112 V34 Z" fill="#14213d" style="stroke:var(--ink)" stroke-width="9" stroke-linejoin="round"/><path d="M100 18 L174 42 V112 C174 160 142 192 100 210 C58 192 26 160 26 112 V42 Z" fill="none" stroke="#1f6feb" stroke-width="7"/><g transform="translate(100 112) scale(1.8) translate(-50 -60)"><path d="M22 66 A28 28 0 0 1 78 66" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M50 66 L67 45" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="66" r="7.5" fill="#f59e0b"/></g></svg>Admins</button><button type="button" class="btn sec sm admMaster" id="admAju">⚙ Ajustes</button>':''}<button type="button" class="btn sec sm" id="admAniv">🎂 Aniversariantes</button>${ehMaster()?'<button type="button" class="btn sec sm admMaster" id="admExp">💾 Exportar dados do app</button>':''}<button type="button" class="btn sec sm" id="admAud">🕘 Histórico de auditoria</button></div></div>
     <input type="search" class="inp" id="admAbaQ" placeholder="🔎 Buscar aba (ex.: apoiadores)" aria-label="Buscar aba da Gestão Admin" autocomplete="off" style="margin:6px 0 10px">
@@ -5715,6 +5746,7 @@ async function admContagens(){let pend=0;const put=(k,n)=>{const e=document.quer
   try{const L=await excListar();put('exclusoes',L.filter(x=>x.status==='novo'||x.status==='desativado').length);pend+=L.filter(x=>x.status==='novo'||(x.status==='desativado'&&x.reativacao_pedida_em)).length;put('usuarios',pend||null)}catch(e){}
   try{const L=await corrListar();CORR_CACHE=L;put('correcoes',L.filter(x=>x.status==='novo').length);pend+=L.filter(corrPend).length;put('usuarios',pend||null)}catch(e){}
   try{const L=await senListar();SEN_CACHE=L;put('senhas',L.filter(x=>x.status==='novo').length);pend+=L.filter(senPend).length;put('usuarios',pend||null)}catch(e){}
+  if(ehPrincipal()&&invProd())try{CAD_L=await cadListar();put('cadastros',CAD_L.filter(x=>!x.confirmado_em).length)}catch(e){}
   try{const L=await apoListar();APO_CACHE=L;put('apoios',L.filter(x=>x.status==='informado').length)}catch(e){}
   if(ehMaster()){try{REC_TODOS=await recTodos();put('recados',recConversas().length);pend+=recConversas().filter(x=>x.pend).length;put('usuarios',pend||null)}catch(e){}
     try{COLABS=await colabListar();put('colab',COLABS.length)}catch(e){}
@@ -6548,6 +6580,7 @@ async function indicRender(box,aba,recarrega){
 
 async function montaAdmin(){const box=$('#admBox');if(!box)return;const sub=UI.admSub||'ativos';admBuscaMonta(sub);
   if(sub==='convites'){box.innerHTML='';openInvitesModal(box);return}
+  if(sub==='cadastros'){cadRender(box);return}
   if(sub==='exclusoes'){excAdminRender(box);return}
   if(sub==='correcoes'){corrAdminRender(box);return}
   if(sub==='senhas'){senAdminRender(box);return}
