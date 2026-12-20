@@ -8389,7 +8389,7 @@ function formLembrete(r){
   r=r||{nome:'',data:'',veiculo:'',anual:false};
   openForm({titulo:r.id?'Editar lembrete':'Novo lembrete',sub:'O Rodaliq avisa quando o prazo chegar.',
     campos:[{k:'nome',l:'O que lembrar?',t:'text',req:1,full:1,ph:'Ex.: IPVA, seguro, revisão dos 20 mil km'},{k:'data',l:'Data',t:'date',req:1,allowFuture:1},{k:'veiculo',l:'Veículo (opcional)',t:'select',op:['',...VEICS()]},
-      {k:'categ',l:'Categoria (opcional)',t:'select',op:['',...CATS_FORM.filter(c=>c!=='Alimentação')],help:'As mesmas categorias de Custos. Usada quando você tocar em Lançar.'},
+      {k:'categ',l:'Categoria (opcional)',t:'select',op:['',...CATS_FORM.filter(c=>c!=='Alimentação')],help:'Será a categoria do custo quando você lançar este lembrete como gasto (botão Lançar, na lista de lembretes).'},
       {k:'anual',l:'Repetir',t:'check',txt:'Repetir todo ano',full:1}],
     val:r,onSave:o=>{const nome=String(o.nome||'').trim();if(!nome)return 'Diga o que lembrar.';if(!o.data)return 'Informe a data.';
       const l=cfg().lembretes||(cfg().lembretes=[]),reg={id:r.id||uid('lb'),nome,data:o.data,veiculo:o.veiculo||'',categ:o.categ||'',anual:!!o.anual},i=l.findIndex(x=>x.id===reg.id);if(i>=0)l[i]=reg;else l.push(reg);
