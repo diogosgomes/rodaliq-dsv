@@ -2375,7 +2375,7 @@ function formCusto(r){
       upsert('tb_custos',Object.assign({id:r.id||uid('k')},o));if(r._lemb)mvLembAvanca(r._lemb)},
     onDel:r.id?()=>remover('tb_custos',r.id):null});
   if(r._lemb){const l=mvLembretesCad().find(y=>y.id===r._lemb);if(l){const fg=f.ov.querySelector('.fgrid'),b=document.createElement('div');b.className='note small';b.style.cssText='margin:8px 0';
-    b.innerHTML='🔔 Lançando o lembrete “'+esc(l.nome)+'”. '+'Ao salvar, o custo entra em <b>Custos</b> e '+(l.anual?'o lembrete passa para '+fmtBR(mvLembProx(l))+' (repete todo ano).':'o lembrete será encerrado.');fg.parentNode.insertBefore(b,fg);
+    b.innerHTML='🔔 Lançando o lembrete “'+esc(l.nome)+'”. '+'Ao salvar, o custo entra na aba <b>Custos</b> automaticamente e '+(l.anual?'o lembrete passa para '+fmtBR(mvLembProx(l))+' (repete todo ano).':'o lembrete sai da lista, pois não se repete.');fg.parentNode.insertBefore(b,fg);
     const v=f.g('valor');if(v)setTimeout(()=>{try{v.focus()}catch(e){}},50)}}
   // V111: combustível, rótulos e categorias seguem a motorização do veículo escolhido
   const rebCat=()=>{const sel=f.g('cat'),nome=f.g('veiculo').value,at=sel.value,l=catsCusto(nome,r.cat);
@@ -8421,7 +8421,7 @@ function mvLembProx(l){const d=mvProximaData(l);return (+d.slice(0,4)+1)+d.slice
 function mvLancarLembrete(id){const l=mvLembretesCad().find(y=>y.id===id);if(!l)return;
   formCusto({data:hoje(),cat:l.categ||'Outros',veiculo:l.veiculo||cfg().veiculoPadrao,desc:l.nome,_lemb:l.id})}
 function mvLembAvanca(id){const l=mvLembretesCad().find(y=>y.id===id);if(!l)return;
-  let msg;if(l.anual){l.data=mvLembProx(l);msg='Custo lançado em Custos · lembrete reagendado para '+fmtBR(l.data)}else{cfg().lembretes=mvLembretesCad().filter(y=>y.id!==id);msg='Custo lançado em Custos · lembrete encerrado'}
+  let msg;if(l.anual){l.data=mvLembProx(l);msg='Custo lançado na aba Custos · lembrete reagendado para '+fmtBR(l.data)}else{cfg().lembretes=mvLembretesCad().filter(y=>y.id!==id);msg='Custo lançado na aba Custos · lembrete retirado da lista'}
   salvar('tb_config');render();toast(msg,4500)}
 // ---- telas
 // V137+: o Meu veículo não navega para meses anteriores ao início do veículo (menor entre a data "Desde" e o primeiro custo/multa dos veículos escolhidos)
