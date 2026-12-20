@@ -8212,7 +8212,7 @@ function mvBlocoAb(id){try{const o=JSON.parse(localStorage.getItem('rq_mvb')||'{
 function mvBlocoSet(id,v){try{const o=JSON.parse(localStorage.getItem('rq_mvb')||'{}');o[id]=v?1:0;localStorage.setItem('rq_mvb',JSON.stringify(o))}catch(e){}}
 function mvColapsa(id,html,res){const ab=mvBlocoAb(id),m=html.match(/^(<div class="card"[^>]*>)(<div style="display:flex[^>]*>)([\s\S]*?)<\/div>([\s\S]*)<\/div>$/);if(!m)return html;
   const hd=m[3].replace('<span style="flex:1"></span>','').replace(/<h2 style="margin:0">([\s\S]*?)<\/h2>/,(_,t)=>`<button type="button" class="mvbT" data-mv="tg:${id}" aria-expanded="${ab}" style="background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left"><span class="mvbC" aria-hidden="true" style="color:#2f6df6;font-weight:700;width:14px">${ab?'▾':'▸'}</span><h2 style="margin:0">${t}</h2></button><span class="small muted mvbR" style="flex:1 1 120px">${res}</span>`);
-  return `${m[1]}${m[2]}${hd}</div><div class="mvbB${ab?'':' hidden'}" style="margin-top:6px">${m[4]}</div></div>`}
+  return `${m[1]}${m[2]}${hd}</div><div class="mvbB${ab?'':' hidden'}" style="margin-top:12px">${m[4]}</div></div>`}
 // ---- trajetos
 const mvTrajetos=()=>cfg().trajetos||[];
 const TJ_DIAS=[['1×',4],['2×',9],['3×',13],['4×',17],['5×',22],['6×',26],['Todo dia',30]];
@@ -8404,6 +8404,7 @@ function mvLembretesHtml0(max){
   const L=mvLembretes(),M=max?L.slice(0,max):L;
   let h=`<div class="card"${max?'':' id="mvLemb" style="scroll-margin-top:72px"'}><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h2 style="margin:0">Lembretes</h2><span style="flex:1"></span>${max?'':'<button class="btn sm" data-mv="novo-lembrete">＋ Lembrete</button>'}</div>`;
   if(!M.length)return h+`<div class="small muted">Nada vencendo por agora. Crie lembretes de IPVA, seguro, revisão ou o que quiser. ${recVe('reservas')?'As despesas programadas, a CNH':'A CNH'} e a troca de óleo e revisão por km aparecem aqui sozinhas.</div></div>`;
+  if(!max&&M.some(l=>l.id))h+=`<div class="small muted" style="margin:0 0 8px">${'<b>Lançar</b> registra o pagamento na aba Custos e reagenda o lembrete (se repete todo ano) ou o retira da lista.'}</div>`;
   h+=M.map(mvLembreteLinha).join('');
   return h+(max&&L.length>max?`<div class="small muted" style="margin-top:6px">Mais ${L.length-max} em <button class="lnk" data-mv="ir-lemb">${esc(mvNome())}</button>.</div>`:'')+'</div>'}
 function formLembrete(r){
