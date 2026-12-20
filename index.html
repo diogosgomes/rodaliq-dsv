@@ -206,6 +206,10 @@ body{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .row .main .obs{color:var(--muted);font-size:12px;margin-top:2px;word-break:break-word}
 .row .val{font-weight:700;text-align:right;white-space:nowrap}
 .row .act{display:flex;gap:4px}
+/* V165: o item e os botões dele formam um bloco só; a linha divisória vem depois dos botões */
+.row:has(+ .mvAc),.row:has(+ div + .mvAc){border-bottom:0}
+.mvAc{margin:0!important;padding:2px 14px 12px;border-bottom:1px solid var(--line)}
+.mvAc:last-child{border-bottom:0}
 .ib{border:1px solid var(--line);background:#fff;border-radius:7px;cursor:pointer;padding:4px 7px;font-size:13px}
 .ib:hover{background:var(--blueSoft)}
 .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;margin-right:4px;white-space:nowrap}
