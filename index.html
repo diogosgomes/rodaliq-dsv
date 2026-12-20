@@ -3693,7 +3693,7 @@ function olhinho(i){if(!i||i.parentElement.classList.contains('pw'))return;
 const INV_ST={novo:'Novo',convidado:'Conta criada',avisado:'Avisado',recusado:'Recusado'};
 // V81: criar a conta e avisar a pessoa são passos diferentes. Criar 120 leva segundos;
 // mandar 120 mensagens, não. O status 'convidado' passa a significar "conta criada, falta avisar".
-const INV_CRIADO=r=>r.status==='convidado';
+const INV_CRIADO=r=>r.status==='convidado'&&r.origem!=='cadastro'; // conta criada pela própria pessoa (cadastro) não tem o que avisar
 // link do WhatsApp já com a senha provisória, para o aviso sair num toque
 const invWaSenha=(r,sen)=>'https://wa.me/'+String(r.whatsapp||'').replace(/\D/g,'')+'?text='+encodeURIComponent(
   `Olá, ${invPrimeiro(r)}! Sua conta no Rodaliq está criada.\n\nEntre em https://rodaliq.com.br\nLogin: ${r.email}\nSenha provisória: ${sen}\n\nNo primeiro acesso o app pede para você criar a sua própria senha.`);
@@ -6802,6 +6802,8 @@ function invMailLink(to,assunto,corpo){
   return 'https://mail.google.com/mail/?authuser='+encodeURIComponent(MAIL_RODALIQ)+'&view=cm&fs=1&to='+encodeURIComponent(to)+'&su='+encodeURIComponent(assunto)+'&body='+encodeURIComponent(corpo)}
 const invMailConvite=r=>invMailLink(r.email,'Seu acesso ao Rodaliq',`Olá, ${invPrimeiro(r)}!\n\nSeu pedido de convite para o Rodaliq foi recebido e o acesso será liberado.\nSeu login será o e-mail ${r.email}. A senha provisória será enviada por e-mail.\n\nPara entrar, acesse https://rodaliq.com.br\n\nEquipe Rodaliq`);
 const invMailBday=x=>invMailLink(x.email,`Feliz aniversário, ${invPrimeiro(x)}!`,`Parabéns, ${invPrimeiro(x)}! Muitas felicidades neste dia.\n\nFeliz aniversário e um abraço do Rodaliq!`);
+const invMailBoasVindas=r=>invMailLink(r.email,'Bem-vindo ao Rodaliq',`Olá, ${invPrimeiro(r)}!\n\nVimos que você criou sua conta no Rodaliq. Seja bem-vindo!\n\nQualquer dúvida ou sugestão, é só responder esta mensagem.\n\nEquipe Rodaliq`);
+const invWaBoasVindas=r=>'https://wa.me/'+r.whatsapp+'?text='+encodeURIComponent(`Olá, ${invPrimeiro(r)}! Vimos que você criou sua conta no Rodaliq. Seja bem-vindo! Qualquer dúvida ou sugestão, é só responder por aqui.`);
 const invWaLink=r=>'https://wa.me/'+r.whatsapp+'?text='+encodeURIComponent(`Olá, ${invPrimeiro(r)}! Seu pedido de convite para o Rodaliq foi recebido e o acesso será liberado. Seu login será o e-mail ${r.email}. A senha provisória será enviada por aqui. Para entrar, acesse https://rodaliq.com.br`);
 // ---------- V81: criar a conta a partir do pedido de convite ----------
 // Uma senha diferente por pessoa: senha unica e mais segura do que um padrao
@@ -6944,13 +6946,13 @@ async function openInvitesModal(host){ // V48: com host, a tela é montada dentr
     }
     body.innerHTML=(busca?`<p class="small muted">Resultado da pesquisa em todos os pedidos, inclusive arquivados: ${items.length}.</p>`:'')+(items.length?items.map(r=>{const uf=invUfOf(r.whatsapp),bd=invBdayNear(r);return `<div class="ivCard" data-id="${esc(r.id)}">
       <div class="ivTop"><div style="min-width:0"><div class="ivNome">${esc(r.name)}</div><div class="small muted" style="word-break:break-all">${esc(r.email)}</div><a class="supaLnk" href="${SUPA_USERS}" target="_blank" rel="noopener">↗ Abrir Supabase (Users)</a><div class="small">💬 ${esc(invFmtPhone(r.whatsapp))}${uf?' · '+esc(uf):''}</div>${r.birth_date?`<div class="small">🎂 ${esc(invBirthBR(r.birth_date))}</div>`:''}</div>
-      <div class="ivTags"><span class="tag ${r.status==='novo'?'b':'g'}">${esc(INV_ST[r.status]||r.status)}</span>${r.via==='captcha'?'<span class="tag a">⚠ Veio do cadastro: verificação falhou</span>':r.via==='teto'?'<span class="tag a">⏳ Veio do cadastro: limite do dia</span>':''}${r.archived?'<span class="tag g">🗄 Arquivado</span>':''}</div></div>
+      <div class="ivTags"><span class="tag ${r.status==='novo'?'b':'g'}">${esc(r.origem==='cadastro'?'Conta criada':(INV_ST[r.status]||r.status))}</span>${r.via==='captcha'?'<span class="tag a">⚠ Veio do cadastro: verificação falhou</span>':r.via==='teto'?'<span class="tag a">⏳ Veio do cadastro: limite do dia</span>':''}${r.archived?'<span class="tag g">🗄 Arquivado</span>':''}</div></div>
       <div class="small muted" style="margin-top:4px">Como soube: <b style="color:var(--ink)">${esc(r.how_known)}</b> · 🚗 Motorista de app: <b style="color:var(--ink)">${r.motorista===true?'Sim':r.motorista===false?'Não':'—'}</b></div>
       ${ehPrincipal()?`<div class="small muted">🪪 Perfil: <b style="color:var(--ink)">${esc(pfResumo(pfNorm(r)))}</b>${pfAtencao(pfNorm(r)).length?` · <span class="tag a">⚠ ${esc(pfAtencao(pfNorm(r)).join('; '))}</span>`:''}</div>`:''}
       <div class="small muted">${esc(invWhen(r.created_at))}</div>
       <div class="small muted">🔒 Autorização LGPD: <b style="color:var(--ink)">${esc(invAceite(r))}</b></div>
       ${bd?`<div class="small ivBday">🎂 ${bd.when==='hoje'?'Hoje':'Amanhã'} é aniversário (faz ${bd.age} anos)</div>`:''}
-      <div class="ivActs"><a class="btn sm" href="${esc(invMailConvite(r))}" target="_blank" rel="noopener">✉ Enviar e-mail</a><a class="btn sm" href="${esc(invWaLink(r))}" target="_blank" rel="noopener">💬 WhatsApp</a>
+      <div class="ivActs"><a class="btn sm" href="${esc(r.origem==='cadastro'?invMailBoasVindas(r):invMailConvite(r))}" target="_blank" rel="noopener">✉ Enviar e-mail</a><a class="btn sm" href="${esc(r.origem==='cadastro'?invWaBoasVindas(r):invWaLink(r))}" target="_blank" rel="noopener">💬 WhatsApp</a>
         ${bd?`<a class="btn sm" href="${esc(invMailBday(r))}" target="_blank" rel="noopener">✉ Parabenizar por e-mail</a><a class="btn sm" href="${esc(invBdayLink(r))}" target="_blank" rel="noopener">💬 Parabenizar pelo WhatsApp</a>`:''}
         ${r.status==='novo'?'<button type="button" class="btn sm" data-a="criar">✓ Criar conta</button>':''}${INV_CRIADO(r)?'<button type="button" class="btn sec sm" data-a="avisado">✓ Já avisei</button>':''}${!['convidado','avisado'].includes(r.status)?'<button type="button" class="btn sec sm" data-a="convidado">Marcar convidado</button>':''}
         ${!invProd()&&ehPrincipal()?'<button type="button" class="btn sec sm" data-a="simperfil">🧪 Ver o perfil como esta pessoa</button>':''}
