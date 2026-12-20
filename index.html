@@ -1042,14 +1042,14 @@ document.addEventListener('keydown',e=>{
   if(!ovs.length)return;const o=ovs[ovs.length-1];
   const bt=o.querySelector('#cN,#aOk,#tOk,#ivClose,#vCan,#fCan,#ckF');
   if(typeof o.__fechar==='function'){e.preventDefault();o.__fechar()}else if(bt){e.preventDefault();bt.click()}});
-/* V147: no computador, a tecla L (de lançar) abre o ＋ da aba (Corridas e Repasses, Entregas, Meu veículo, Viagens e caronas, Custos, Multas, Despesas programadas e Agenda). Não age com campo em foco, janela aberta, menu de atalhos aberto ou Ctrl/Alt/Cmd/Shift */
+/* V147: no computador, a tecla L (de lançar) abre o ＋ da aba (Corridas e Repasses, Entregas, Viagens e caronas, Custos, Multas, Despesas programadas e Agenda). Não age com campo em foco, janela aberta, menu de atalhos aberto ou Ctrl/Alt/Cmd/Shift */
 document.addEventListener('keydown',e=>{
   if((e.key!=='l'&&e.key!=='L')||e.defaultPrevented||e.isComposing||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
   const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;
   if(typeof LOGADO==='undefined'||!LOGADO)return;
   if([...document.querySelectorAll('.ov')].some(o=>!o.classList.contains('hidden')&&getComputedStyle(o).display!=='none'))return;
   const fm=document.getElementById('fabMenu');if(fm&&!fm.classList.contains('hidden'))return;
-  if(!['corridas','ifood','meuveiculo','carona','custos','multas','reservas','agenda'].includes(UI.tab))return;
+  if(!['corridas','ifood','carona','custos','multas','reservas','agenda'].includes(UI.tab))return;
   const b=document.querySelector('#view [data-new="corrida"],#view [data-new="ifood"],#view [data-new="carona"],#view [data-new="custo"],#view [data-new="repasse"],#view [data-new="ifoodRep"],#view [data-new="multa"],#view [data-acao="rvnovo"],#view [data-agNovo]');
   if(!b||b.offsetParent===null)return;
   e.preventDefault();b.click()});
@@ -8376,7 +8376,7 @@ function mvTopo(ym,painel){const mn=mvInicio();return ym<mn?mvAntes(mn):painel?`
 function vMeuVeiculo(){
   if(!VEICS().length)return `<div class="card"><h2>${esc(mvNome())}</h2><div class="small muted" style="margin:6px 0 10px">Cadastre o seu veículo para ver quanto ele custa por mês, por dia e por km.</div><button class="btn" data-mv="veicform">＋ Cadastrar veículo</button></div>`;
   const ym=UI.mes;
-  return `<div class="toolbar">${monthPicker(mvInicio())}<span class="sp"></span><button class="btn sm" data-new="custo">＋ Custos<span class="kbd"> (L)</span></button></div>${mvChips()}${mesNota(mvVeics())}
+  return `<div class="toolbar">${monthPicker(mvInicio())}</div>${mvChips()}${mesNota(mvVeics())}
     ${mvTopo(ym)}${ym<mvInicio()?'<div style="height:12px"></div>':''}${mvTrajetosHtml()}<div style="height:12px"></div>${mvViagensHtml()}<div style="height:12px"></div>${mvLembretesHtml()}
     <div class="small muted" style="margin:10px 0"><button class="lnk" data-mv="ajuste">Depreciação do veículo</button> · usada na estimativa de desgaste das viagens.</div>
     ${ASSIST_ON?'<div class="small muted" style="margin:10px 0"><button class="lnk" data-mv="passos">▶ Ver o passo a passo de configuração</button></div>':''}`}
