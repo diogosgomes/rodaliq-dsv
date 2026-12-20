@@ -210,6 +210,18 @@ body{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .row:has(+ .mvAc),.row:has(+ div + .mvAc){border-bottom:0}
 .mvAc{margin:0!important;padding:2px 14px 12px;border-bottom:1px solid var(--line)}
 .mvAc:last-child{border-bottom:0}
+.mvAc{display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+.mvAc.in{margin:0!important;padding:0;border:0;flex:0 0 auto}
+.mvIc{min-width:34px;padding:6px 8px;line-height:1}
+.row:has(>.mvAc.in){padding:8px 14px;align-items:center}
+.mvbH{gap:8px}.mvbH .btn{padding:5px 11px;font-size:13px;min-height:0}
+.mvbH .mvbR{min-width:0}
+@media(max-width:640px){
+  .mvAc.in{flex:0 0 100%;justify-content:flex-end}
+  .mvLg{display:none}
+  .mvbH .mvPl{width:30px;height:30px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+  .mvbH .mvPl .mvbTx{display:none}
+}
 .ib{border:1px solid var(--line);background:#fff;border-radius:7px;cursor:pointer;padding:4px 7px;font-size:13px}
 .ib:hover{background:var(--blueSoft)}
 .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;margin-right:4px;white-space:nowrap}
@@ -8211,8 +8223,8 @@ const MVB_PAD={trajetos:0,viagens:0,lembretes:1};
 function mvBlocoAb(id){try{const o=JSON.parse(localStorage.getItem('rq_mvb')||'{}');return id in o?!!o[id]:!!MVB_PAD[id]}catch(e){return !!MVB_PAD[id]}}
 function mvBlocoSet(id,v){try{const o=JSON.parse(localStorage.getItem('rq_mvb')||'{}');o[id]=v?1:0;localStorage.setItem('rq_mvb',JSON.stringify(o))}catch(e){}}
 function mvColapsa(id,html,res){const ab=mvBlocoAb(id),m=html.match(/^(<div class="card"[^>]*>)(<div style="display:flex[^>]*>)([\s\S]*?)<\/div>([\s\S]*)<\/div>$/);if(!m)return html;
-  const hd=m[3].replace('<span style="flex:1"></span>','').replace(/<h2 style="margin:0">([\s\S]*?)<\/h2>/,(_,t)=>`<button type="button" class="mvbT" data-mv="tg:${id}" aria-expanded="${ab}" style="background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left"><span class="mvbC" aria-hidden="true" style="color:#2f6df6;font-weight:700;width:14px">${ab?'▾':'▸'}</span><h2 style="margin:0">${t}</h2></button><span class="small muted mvbR" style="flex:1 1 120px">${res}</span>`);
-  return `${m[1]}${m[2]}${hd}</div><div class="mvbB${ab?'':' hidden'}" style="margin-top:12px">${m[4]}</div></div>`}
+  const hd=m[3].replace('<span style="flex:1"></span>','').replace(/<button class="btn sm" data-mv="(novo-trajeto|novo-lembrete)">＋ (Trajeto|Lembrete)<\/button>/,(_,a,t)=>`<button type="button" class="btn sm mvPl" data-mv="${a}" aria-label="Novo ${t.toLowerCase()}"><span aria-hidden="true">＋</span><span class="mvbTx"> ${t}</span></button>`).replace(/<h2 style="margin:0">([\s\S]*?)<\/h2>/,(_,t)=>`<button type="button" class="mvbT" data-mv="tg:${id}" aria-expanded="${ab}" style="background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left"><span class="mvbC" aria-hidden="true" style="color:#2f6df6;font-weight:700;width:14px">${ab?'▾':'▸'}</span><h2 style="margin:0">${t}</h2></button><span class="small muted mvbR" style="flex:1 1 120px">${res}</span>`);
+  return `${m[1]}${m[2].replace('<div ','<div class="mvbH" ')}${hd}</div><div class="mvbB${ab?'':' hidden'}" style="margin-top:12px">${m[4]}</div></div>`}
 // ---- trajetos
 const mvTrajetos=()=>cfg().trajetos||[];
 const TJ_DIAS=[['1×',4],['2×',9],['3×',13],['4×',17],['5×',22],['6×',26],['Todo dia',30]];
@@ -8273,15 +8285,15 @@ function mvTrajetosHtml(ym){ym=ym||UI.mes;const L=mvTrajetos().filter(t=>mvFv(t)
   return mvColapsa('trajetos',mvTrajetosHtml0(ym),L.length?L.length+(tot>0?' · '+brl(tot)+'/mês':''):'nenhum ainda')}
 function mvTrajetosHtml0(ym){
   ym=ym||UI.mes;const L=mvTrajetos().filter(t=>mvFv(t));
-  let h=`<div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h2 style="margin:0">Trajetos da rotina</h2><span style="flex:1"></span><button class="btn sm" data-mv="novo-trajeto">＋ Trajeto</button></div><div class="small muted" style="margin-bottom:8px">Cadastre uma vez: o trajeto vale para todos os meses, sem lançar de novo. Se a rotina mudar, edite e escolha “A rotina mudou”: os meses anteriores continuam com a rotina antiga.</div>`;
+  let h=`<div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h2 style="margin:0">Trajetos da rotina</h2><span style="flex:1"></span><button class="btn sm" data-mv="novo-trajeto">＋ Trajeto</button></div><div class="small muted" style="margin-bottom:8px">Vale todo mês. Se a rotina mudar, edite e escolha “A rotina mudou”.</div>`;
   if(!L.length)return h+`<div class="small muted">Cadastre os trajetos que você repete (escola, trabalho) para ver quanto cada um custa por mês.</div></div>`;
   const fora=[];
   L.forEach(t=>{const m=mvTrajMes(t,ym);if(!m){fora.push(t.nome);return}
     const v=m.v,c=m.c;let faixa='';
     if(m.prev){const p=m.prev,mud=[];if(+p.dias!==+v.dias)mud.push(tjFreq(v.dias)+' (antes '+tjFreq(p.dias)+')');if(+p.km!==+v.km)mud.push(fmtNum(v.km)+' km por dia (antes '+fmtNum(p.km)+')');
       const dif=c?c*((+v.km||0)*(+v.dias||0)-(+p.km||0)*(+p.dias||0)):null;
-      if(mud.length)faixa=`<div class="small" style="margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:#e8f6ee;color:#14532d">Desde ${fmtBR(v.de)}: ${mud.join(' · ')}${dif?` · ${brl(Math.abs(dif))} ${dif<0?'a menos':'a mais'} por mês`:''}</div>`}
-    h+=`<div class="row"><div class="main"><b>${esc(t.nome)}</b><br><span class="small muted">${fmtNum(v.km)} km por dia · ${tjFreq(v.dias)} · ${esc(t.veiculo)}</span></div><div class="num" style="text-align:right"><b>${m.mes!=null?brl(m.mes)+'/mês':'—'}</b>${c?`<br><span class="small muted">${brl(c)} por km</span>`:`<br><span class="small muted">precisa do km do veículo</span>`}</div></div>`+faixa+mvAcoes('trajeto',t.id,t.nome)});
+      if(mud.length)faixa=`<div class="small" style="flex:0 0 100%;box-sizing:border-box;margin:0;padding:8px 10px;border-radius:10px;background:#e8f6ee;color:#14532d">Desde ${fmtBR(v.de)}: ${mud.join(' · ')}${dif?` · ${brl(Math.abs(dif))} ${dif<0?'a menos':'a mais'} por mês`:''}</div>`}
+    h+=`<div class="row"><div class="main"><b>${esc(t.nome)}</b><br><span class="small muted">${fmtNum(v.km)} km por dia · ${tjFreq(v.dias)} · ${esc(t.veiculo)}</span></div><div class="num" style="text-align:right"><b>${m.mes!=null?brl(m.mes)+'/mês':'—'}</b>${c?`<br><span class="small muted">${brl(c)} por km</span>`:`<br><span class="small muted">precisa do km do veículo</span>`}</div>${mvAcoes('trajeto',t.id,t.nome,1)}${faixa}</div>`});
   if(fora.length)h+=`<div class="small muted" style="margin-top:6px">Em ${mesNome(ym)} (antes do cadastro) ${fora.length===1?'o trajeto':'os trajetos'} <b>${fora.map(esc).join(', ')}</b> não ${fora.length===1?'aparece':'aparecem'}.</div>`;
   if(ym<mesAtual()&&fora.length<L.length)h+=`<div class="small muted" style="margin-top:6px">O valor em reais usa o custo por km atual e vem como estimativa.</div>`;
   return h+'</div>'}
@@ -8363,7 +8375,7 @@ function mvViagensHtml0(){
   L.slice(0,8).forEach(v=>{const T=mvViagemTotal(v),pl=v.status==='plan',lc=mvCustosLanc(v).length;
     h+=`<div class="row"><div class="main"><b>${esc(v.nome)}</b> <span class="tag ${pl?'a':'g'}">${pl?'📝 Planejada':'✔ Feita'}</span><br><span class="small muted">${fmtBR(v.data)} · ${fmtNum(v.km)} km · ${esc(v.veiculo)}${lc?' · lançada em Custos':''}</span></div><div class="num" style="text-align:right"><b>${pl?'≈ ':''}${brl(T.total)}</b><br><span class="small muted">${v.km?brl(T.total/v.km)+' por km':''}${v.pessoas>1?(v.km?' · ':'')+brl(T.total/v.pessoas)+' por pessoa':''}</span></div></div>
       <div class="small muted" style="margin:-4px 0 6px 2px">Combustível ${brl(T.comb)}${T.ce||v.combEst?' (estimado)':''} · pedágio e estacionamento ${brl(v.ped||0)} · outros ${brl(v.outros||0)} · desgaste ${T.desg?brl(T.desg)+(T.auto?' (estimado)':''):'—'}</div>
-      <div class="mvAc" style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin:2px 0 10px">${pl?`<button type="button" class="btn sm" data-mv="feita-viagem:${esc(v.id)}">✔ Marcar como feita</button>`:''}<button type="button" class="btn sec sm" data-mv="ed-viagem:${esc(v.id)}" aria-label="Editar ${esc(v.nome)}">✎ Editar</button><button type="button" class="btn sec sm" data-mv="ex-viagem:${esc(v.id)}" aria-label="Excluir ${esc(v.nome)}">🗑 Excluir</button></div>`});
+      <div class="mvAc">${pl?`<button type="button" class="btn sm" data-mv="feita-viagem:${esc(v.id)}">✔ Marcar como feita</button>`:''}<button type="button" class="btn sec sm mvIc" data-mv="ed-viagem:${esc(v.id)}" aria-label="Editar ${esc(v.nome)}" title="Editar">✎</button><button type="button" class="btn sec sm mvIc" data-mv="ex-viagem:${esc(v.id)}" aria-label="Excluir ${esc(v.nome)}" title="Excluir">🗑</button></div>`});
   return h+(L.length>8?`<div class="small muted">Mostrando as 8 mais recentes de ${L.length}.</div>`:'')+'</div>'}
 // ---- depreciação (ajuste do veículo)
 function formMvAjuste(){
@@ -8389,15 +8401,16 @@ function mvLembretes(){
       L.push({ic:cat==='Revisão'?'🔧':'🛢',nome:cat==='Revisão'?'Revisão':'Troca de óleo',det:v,km:falta,dias:null,ord:falta<=0?-1:Math.round(falta/40),auto:'km'})})});
   return L.sort((a,b)=>a.ord-b.ord)}
 // V129: botões Editar e Excluir (com confirmação) nas listas de trajetos, viagens e lembretes
-const mvAcoes=(tipo,id,nome)=>`<div class="mvAc" style="display:flex;gap:6px;justify-content:flex-end;margin:2px 0 10px">${tipo==='lembrete'?`<button type="button" class="btn sm" data-mv="lanc-lembrete:${esc(id)}" aria-label="Lançar o lembrete ${esc(nome)} como custo">Lançar</button>`:''}<button type="button" class="btn sec sm" data-mv="ed-${tipo}:${esc(id)}" aria-label="Editar ${esc(nome)}">✎ Editar</button><button type="button" class="btn sec sm" data-mv="ex-${tipo}:${esc(id)}" aria-label="Excluir ${esc(nome)}">🗑 Excluir</button></div>`;
+// V165: Lançar escrito; Editar e Excluir só com ícone (com nome ao pousar o mouse e para leitor de tela). Dentro da linha do item (classe "in") ou numa linha própria (viagens)
+const mvAcoes=(tipo,id,nome,dentro)=>`<div class="mvAc${dentro?' in':''}">${tipo==='lembrete'?`<button type="button" class="btn sm" data-mv="lanc-lembrete:${esc(id)}" aria-label="Lançar o lembrete ${esc(nome)} como custo">Lançar</button>`:''}<button type="button" class="btn sec sm mvIc" data-mv="ed-${tipo}:${esc(id)}" aria-label="Editar ${esc(nome)}" title="Editar">✎</button><button type="button" class="btn sec sm mvIc" data-mv="ex-${tipo}:${esc(id)}" aria-label="Excluir ${esc(nome)}" title="Excluir">🗑</button></div>`;
 function mvLembreteLinha(l){
   const venc=l.dias!=null?l.dias<0:l.km<=0,verm=venc||(l.dias!=null&&l.dias<=15),urg=l.dias!=null?l.dias<=30:l.km<=300; // V165: vermelho em 15 dias ou menos (ou vencido), amarelo em 30 dias ou menos
   const quando=l.km!=null?(l.km<=0?'vencido':'faltam '+fmtNum(l.km)+' km'):(l.dias<0?'venceu há '+(-l.dias)+(l.dias===-1?' dia':' dias'):l.dias===0?'hoje':l.dias===1?'amanhã':'em '+l.dias+' dias');
-  return `<div class="row"><div class="main"><span aria-hidden="true">${l.ic}</span> <b>${esc(l.nome)}</b><br><span class="small muted">${esc(l.det||'')}${l.data?(l.det?' · ':'')+fmtBR(l.data):''}</span></div><div style="text-align:right"><span class="tag ${verm?'r':urg?'a':'g'}">${verm?'⚠ ':''}${quando}</span></div></div>`+(l.id?mvAcoes('lembrete',l.id,l.nome):'')}
+  return `<div class="row"><div class="main"><span aria-hidden="true">${l.ic}</span> <b>${esc(l.nome)}</b><br><span class="small muted">${esc(l.det||'')}${l.data?(l.det?' · ':'')+fmtBR(l.data):''}</span></div><div style="text-align:right"><span class="tag ${verm?'r':urg?'a':'g'}">${verm?'⚠ ':''}${quando}</span></div>${l.id?mvAcoes('lembrete',l.id,l.nome,1):''}</div>`}
 function mvLembretesHtml(max){const h0=mvLembretesHtml0(max);if(max)return h0;
   const L=mvLembretes();let nV=0,nR=0,nA=0,nK=0;
   L.forEach(l=>{if(l.dias!=null){if(l.dias<0)nV++;else if(l.dias<=15)nR++;else if(l.dias<=30)nA++}else if(l.km!=null){if(l.km<=0)nV++;else if(l.km<=300)nK++}});
-  const p=[];if(nV)p.push('⚠ '+nV+' '+(nV===1?'vencido':'vencidos'));if(nR+nA)p.push((nR&&!nV?'⚠ ':'')+(nR+nA)+' '+(nR+nA===1?'vence':'vencem')+' em até 30 dias');if(nK)p.push(nK+' '+(nK===1?'perto':'perto')+' dos km');
+  const p=[];if(nV)p.push('⚠ '+nV+' '+(nV===1?'vencido':'vencidos'));if(nR+nA)p.push((nR&&!nV?'⚠ ':'')+(nR+nA)+' <span class="mvLg">'+(nR+nA===1?'vence':'vencem')+' </span>em até 30 dias');if(nK)p.push(nK+' '+(nK===1?'perto':'perto')+' dos km');
   const cor=nV||nR?'#b3261e':(nA||nK?'#8a5a00':''),res=L.length+(p.length?' · <b'+(cor?' style="color:'+cor+'"':'')+'>'+p.join(' · ')+'</b>':'');
   return mvColapsa('lembretes',h0,L.length?res:'nenhum ainda')}
 function mvLembretesHtml0(max){
