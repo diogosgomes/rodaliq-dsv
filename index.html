@@ -8239,9 +8239,9 @@ const tjFreq=d=>{const x=TJ_DIAS.find(y=>y[1]===+d);return x?(x[0]==='Todo dia'?
 // V165: versões do trajeto (a rotina muda; os meses anteriores continuam com a rotina que valia). Sem "hist", vale uma versão só, desde o cadastro
 const mvTrajVers=t=>(t.hist&&t.hist.length?t.hist:[{de:t.desde||'',km:t.km,ida:t.ida,volta:t.volta,dias:t.dias}]).slice().sort((a,b)=>String(a.de).localeCompare(String(b.de)));
 const mvUltDia=ym=>ym+'-'+String(new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate()).padStart(2,'0');
-function mvTrajMes(t,ym){const V=mvTrajVers(t),fim=mvUltDia(ym),ini=ym+'-01',D=+fim.slice(8);let i=-1;V.forEach((x,k)=>{if(!x.de||x.de<=fim)i=k});if(i<0)return null;
+function mvTrajMes(t,ym){const V=mvTrajVers(t),fim=mvUltDia(ym),ini=ym+'-01',D=+fim.slice(8),ate=t.ate||'';let i=-1;V.forEach((x,k)=>{if(!x.de||x.de<=fim)i=k});if(i<0)return null;if(ate&&ate<ini)return null;
   const c=mvCustoKm([t.veiculo]);let mes=0;
-  for(let k=0;k<=i;k++){const s=(k===0||V[k].de<=ini)?1:+V[k].de.slice(8),e=k<i?(V[k+1].de<=ini?0:+V[k+1].de.slice(8)-1):D,n=Math.max(0,e-s+1);mes+=(+V[k].km||0)*(+V[k].dias||0)*n/D}
+  for(let k=0;k<=i;k++){const s=(k===0||V[k].de<=ini)?1:+V[k].de.slice(8),e=k<i?(V[k+1].de<=ini?0:+V[k+1].de.slice(8)-1):(ate&&ate<=fim?+ate.slice(8):D),n=Math.max(0,e-s+1);mes+=(+V[k].km||0)*(+V[k].dias||0)*n/D}
   return{v:V[i],i,prev:i>0?V[i-1]:null,c:c?c.v:null,mes:c?c.v*mes:null}}
 function formTrajeto(r){
   if(!(r&&r.id)&&semVeiculo())return;
@@ -8250,18 +8250,25 @@ function formTrajeto(r){
   const NOMES=['Casa ↔ Trabalho','Casa ↔ Escola','Academia','Mercado','Esporte'],DIAS=TJ_DIAS;
   const temIda=r.ida!=null,ida0=temIda?r.ida:r.km,volta0=temIda?!!r.volta:false;
   let nomeSel=r.nome?(NOMES.includes(r.nome)?r.nome:'Outro'):'',diasOutro=!!r.id&&!DIAS.some(d=>d[1]===+r.dias),volta=r.id?volta0:true;
-  let tjModo='mudou';
+  const tjEnc=!!(r.id&&r.ate&&r.ate<hoje());let tjModo=tjEnc?'corrigir':'mudou';
   const f=openForm({titulo:r.id?'Editar trajeto':'Novo trajeto',sub:'Um percurso que você faz sempre, como levar os filhos à escola ou ir ao trabalho. O Rodaliq calcula quanto ele custa por mês. Cadastre uma vez: vale todo mês, sem lançar de novo.',
     campos:[{k:'nome',l:'Nome do trajeto',t:'text',req:1,full:1,ph:'Ex.: Casa → escola → casa'},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()},
       {k:'ida',l:'Km de ida',t:'num',req:1,calc:1,help:'Digite só a ida. Se tiver paradas, toque em 🧮 para somar os trechos.'},{k:'dias',l:'Dias por mês',t:'int',req:1,help:'Quantos dias no mês você faz esse trajeto.'}],
     val:Object.assign({},r,{ida:ida0}),onSave:o=>{const nome=String(o.nome||'').trim();if(!nome)return 'Escolha o trajeto ou dê um nome a ele.';if(!o.veiculo)return 'Cadastre o veículo para salvar o trajeto.';if(!(o.ida>0))return 'Informe os km de ida.';if(!(o.dias>0))return 'Informe quantos dias por mês.';
-      const l=cfg().trajetos||(cfg().trajetos=[]),ver={km:o.ida*(volta?2:1),ida:o.ida,volta,dias:o.dias},orig=r.id?(l.find(x=>x.id===r.id)||r):null,reg=Object.assign({},orig?JSON.parse(JSON.stringify(orig)):{desde:hoje()},{id:r.id||uid('tj'),nome,veiculo:o.veiculo},ver);delete reg.hist;
+      const l=cfg().trajetos||(cfg().trajetos=[]),ver={km:o.ida*(volta?2:1),ida:o.ida,volta,dias:o.dias},orig=r.id?(l.find(x=>x.id===r.id)||r):null,q=id=>(document.getElementById(id)||{}).value||'',fimOk=()=>{mvBlocoSet('trajetos',1);rastro('salvou:meuveiculo');salvar('tb_config');render()};
+      // V165: encerrar o trajeto (o histórico fica; depois do último dia ele deixa de contar)
+      if(orig&&tjModo==='encerrar'){const fim=q('tjFim');if(!fim)return 'Informe o último dia do trajeto.';const U=mvTrajVers(orig),u=U[U.length-1];if(u.de&&fim<u.de)return 'O último dia precisa ser a partir de '+fmtBR(u.de)+', quando começou a rotina atual.';orig.ate=fim;return fimOk()}
+      let desde=null,ate=null;
+      if(!orig||tjModo==='corrigir'){desde=q('tjDesde');if(!desde)return 'Informe desde quando você faz esse trajeto.';const sel=q('tjAteSel');ate=sel==='d'?q('tjAte'):'';if(sel==='d'&&!ate)return 'Escolha a data do fim ou deixe “Sem fim”.';if(ate&&ate<desde)return 'A data do fim precisa ser igual ou depois do início ('+fmtBR(desde)+').'}
+      const reg=Object.assign({},orig?JSON.parse(JSON.stringify(orig)):{desde:hoje()},{id:r.id||uid('tj'),nome,veiculo:o.veiculo},ver);delete reg.hist;
+      if(desde!==null){reg.desde=desde;if(ate)reg.ate=ate;else delete reg.ate}
       if(orig){const V=mvTrajVers(orig).map(x=>Object.assign({},x)),ult=V[V.length-1],igual=ult.km===ver.km&&+ult.dias===+ver.dias&&!!ult.volta===!!ver.volta&&ult.ida===ver.ida;
-        if(tjModo==='mudou'&&!igual){const de=(document.getElementById('tjDe')||{}).value;if(!de)return 'Informe a data em que a rotina mudou.';if(ult.de&&de<=ult.de)return 'A data precisa ser depois de '+fmtBR(ult.de)+', quando começou a versão atual do trajeto. Se foi só um erro de digitação, escolha “Só corrigir um erro de digitação”.';V.push(Object.assign({de},ver))}
+        if(tjModo==='mudou'&&!igual){const de=q('tjDe');if(!de)return 'Informe a data em que a rotina mudou.';if(ult.de&&de<=ult.de)return 'A data precisa ser depois de '+fmtBR(ult.de)+', quando começou a versão atual do trajeto. Se foi só um erro de digitação, escolha “Só corrigir um erro de digitação”.';if(orig.ate&&de>orig.ate)return 'A data precisa ser até '+fmtBR(orig.ate)+', último dia do trajeto.';V.push(Object.assign({de},ver))}
         else Object.assign(ult,ver);
+        if(desde!==null){if(V.length>1&&desde>=V[1].de)return 'O início precisa ser antes de '+fmtBR(V[1].de)+', quando a rotina mudou.';if(ate&&ate<ult.de)return 'O fim precisa ser a partir de '+fmtBR(ult.de)+', quando começou a rotina atual.';V[0].de=desde}
         if(V.length>1||(orig.hist&&orig.hist.length))reg.hist=V}
       const i=l.findIndex(x=>x.id===reg.id);if(i>=0)l[i]=reg;else l.push(reg);
-      mvBlocoSet('trajetos',1);rastro('salvou:meuveiculo');salvar('tb_config');render()},
+      fimOk()},
     onDel:r.id?()=>{cfg().trajetos=mvTrajetos().filter(x=>x.id!==r.id);salvar('tb_config');render()}:null});
   try{const mod=f.ov.querySelector('.modal'),fg=mod.querySelector('.fgrid'),W=k=>mod.querySelector('[data-w='+k+']');
     const chips=(id,rot)=>{const d=document.createElement('div');d.className='full';d.id=id;d.style.marginTop='10px';d.innerHTML=`<label class="small" style="display:block;font-weight:700;margin-bottom:6px">${rot}</label><div class="tjCh" style="display:flex;flex-wrap:wrap;gap:7px"></div>`;return d};
@@ -8269,13 +8276,24 @@ function formTrajeto(r){
     const cN=chips('tjN','Qual é o trajeto?'),cD=chips('tjD','Quantas vezes por semana?');fg.insertBefore(cN,W('nome'));fg.insertBefore(cD,W('dias'));
     const volEl=document.createElement('div');volEl.className='full';volEl.innerHTML=`<label style="display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer"><input type="checkbox" id="tjVolta"${volta?' checked':''} style="width:20px;height:20px"> Faço a volta pelo mesmo caminho (conta 2×)</label><div class="small muted" id="tjDia"></div>`;fg.insertBefore(volEl,cD);
     const pv=document.createElement('div');pv.className='small';pv.style.cssText='margin:6px 0;font-weight:600;background:var(--blueSoft,#eef4ff);border-radius:10px;padding:10px';fg.appendChild(pv);
-    if(r.id){const md=document.createElement('div');md.className='full';md.style.marginTop='10px';
+    // V165: início e fim do trajeto
+    const perHtml=(d0,a0)=>`<div style="display:flex;flex-wrap:wrap;gap:12px"><div style="flex:1 1 170px"><label class="small" for="tjDesde" style="font-weight:600;display:block">Faz esse trajeto desde</label><input class="inp" type="date" id="tjDesde" value="${d0}"><div class="small muted" style="margin-top:4px">Pode ser uma data passada: os meses desde então passam a mostrar o trajeto.</div></div><div style="flex:1 1 170px"><label class="small" for="tjAteSel" style="font-weight:600;display:block">Até</label><select class="inp" id="tjAteSel"><option value=""${a0?'':' selected'}>Sem fim</option><option value="d"${a0?' selected':''}>Escolher uma data</option></select><input class="inp" type="date" id="tjAte" value="${a0||''}" style="margin-top:6px;${a0?'':'display:none'}"><div class="small muted" style="margin-top:4px">Escolha “Sem fim” se você ainda faz. Para encerrar depois, edite o trajeto.</div></div></div>`;
+    const perBind=box=>{const sel=box.querySelector('#tjAteSel'),dt=box.querySelector('#tjAte');sel.addEventListener('change',()=>{dt.style.display=sel.value==='d'?'':'none';if(sel.value==='d'&&!dt.value)dt.value=hoje()});try{dmEnh(box.querySelector('#tjDesde'));dmEnh(dt)}catch(e){}};
+    const desde0=r.id?(mvTrajVers(r)[0].de||r.desde||hoje()):hoje();
+    if(!r.id){const pb=document.createElement('div');pb.className='full';pb.style.marginTop='10px';pb.innerHTML=perHtml(desde0,'');fg.insertBefore(pb,pv);perBind(pb)}
+    else if(tjEnc){const md=document.createElement('div');md.className='full';md.style.marginTop='10px';
+      md.innerHTML=`<div class="small" style="font-weight:600;margin-bottom:6px">Este trajeto foi encerrado em ${fmtBR(r.ate)}. Para voltar a contar, escolha “Sem fim” em “Até” (ou use o botão Reabrir na lista).</div><div id="tjPer">${perHtml(desde0,r.ate)}</div>`;
+      fg.insertBefore(md,pv);perBind(md)}
+    else{const md=document.createElement('div');md.className='full';md.style.marginTop='10px';
       md.innerHTML=`<label class="small" style="display:block;font-weight:700;margin-bottom:6px">O que você está fazendo?</label>
       <label style="display:block;font-weight:600;cursor:pointer;margin-bottom:8px"><input type="radio" name="tjModo" value="mudou" checked style="width:18px;height:18px;vertical-align:middle"> A rotina mudou<span class="small muted" style="display:block;font-weight:400;margin-left:26px">Cria uma versão nova do trajeto. Os meses anteriores continuam com a rotina antiga.</span></label>
       <div id="tjDeBox" style="margin:0 0 8px 26px"><label class="small" for="tjDe" style="font-weight:600">Vale a partir de</label><input class="inp" type="date" id="tjDe" value="${hoje()}"></div>
-      <label style="display:block;font-weight:600;cursor:pointer"><input type="radio" name="tjModo" value="corrigir" style="width:18px;height:18px;vertical-align:middle"> Só corrigir um erro de digitação<span class="small muted" style="display:block;font-weight:400;margin-left:26px">Corrige a versão atual, sem criar versão nova.</span></label>`;
-      fg.insertBefore(md,pv);try{dmEnh(md.querySelector('#tjDe'))}catch(e){}
-      md.addEventListener('change',e=>{if(e.target.name==='tjModo'){tjModo=e.target.value;md.querySelector('#tjDeBox').style.display=tjModo==='mudou'?'':'none'}})}
+      <label style="display:block;font-weight:600;cursor:pointer;margin-bottom:8px"><input type="radio" name="tjModo" value="corrigir" style="width:18px;height:18px;vertical-align:middle"> Só corrigir um erro de digitação<span class="small muted" style="display:block;font-weight:400;margin-left:26px">Corrige a versão atual, sem criar versão nova. Aqui você também pode ajustar as datas de início e fim.</span></label>
+      <div id="tjPer" style="margin:0 0 8px 26px;display:none">${perHtml(desde0,r.ate||'')}</div>
+      <label style="display:block;font-weight:600;cursor:pointer"><input type="radio" name="tjModo" value="encerrar" style="width:18px;height:18px;vertical-align:middle"> Encerrar este trajeto<span class="small muted" style="display:block;font-weight:400;margin-left:26px">Mantém o histórico e o trajeto deixa de contar depois do último dia. Km e dias não mudam.</span></label>
+      <div id="tjFimBox" style="margin:8px 0 0 26px;display:none"><label class="small" for="tjFim" style="font-weight:600">Último dia</label><input class="inp" type="date" id="tjFim" value="${hoje()}"></div>`;
+      fg.insertBefore(md,pv);try{dmEnh(md.querySelector('#tjDe'));dmEnh(md.querySelector('#tjFim'))}catch(e){}perBind(md.querySelector('#tjPer'));
+      md.addEventListener('change',e=>{if(e.target.name==='tjModo'){tjModo=e.target.value;md.querySelector('#tjDeBox').style.display=tjModo==='mudou'?'':'none';md.querySelector('#tjPer').style.display=tjModo==='corrigir'?'':'none';md.querySelector('#tjFimBox').style.display=tjModo==='encerrar'?'':'none'}})}
     const nI=()=>f.g('nome'),dI=()=>f.g('dias');nI().removeAttribute('required');dI().removeAttribute('required');
     const draw=()=>{cN.querySelector('.tjCh').innerHTML=NOMES.map(n=>bt(n,nomeSel===n,'data-n="'+n+'"')).join('')+bt('✎ Outro',nomeSel==='Outro','data-n="Outro"');
       W('nome').classList.toggle('hidden',nomeSel!=='Outro');
@@ -8294,15 +8312,18 @@ function mvTrajetosHtml0(ym){
   ym=ym||UI.mes;const L=mvTrajetos().filter(t=>mvFv(t));
   let h=`<div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h2 style="margin:0">Trajetos da rotina</h2><span style="flex:1"></span><button class="btn sm" data-mv="novo-trajeto">＋ Trajeto</button></div><div class="small muted" style="margin-bottom:8px">Vale todo mês. Se a rotina mudar, edite e escolha “A rotina mudou”.</div>`;
   if(!L.length)return h+`<div class="small muted">Cadastre os trajetos que você repete (escola, trabalho) para ver quanto cada um custa por mês.</div></div>`;
-  const fora=[];
-  L.forEach(t=>{const m=mvTrajMes(t,ym);if(!m){fora.push(t.nome);return}
+  const fora=[],enc=[],ini=ym+'-01';
+  L.forEach(t=>{if(t.ate&&t.ate<ini){enc.push(t);return}const m=mvTrajMes(t,ym);if(!m){fora.push(t.nome);return}
     const v=m.v,c=m.c;let faixa='';
     if(m.prev){const p=m.prev,mud=[];if(+p.dias!==+v.dias)mud.push(tjFreq(v.dias)+' (antes '+tjFreq(p.dias)+')');if(+p.km!==+v.km)mud.push(fmtNum(v.km)+' km por dia (antes '+fmtNum(p.km)+')');
       const dif=c?c*((+v.km||0)*(+v.dias||0)-(+p.km||0)*(+p.dias||0)):null;
       if(mud.length)faixa=`<div class="small" style="flex:0 0 100%;box-sizing:border-box;margin:0;padding:8px 10px;border-radius:10px;background:#e8f6ee;color:#14532d">Desde ${fmtBR(v.de)}: ${mud.join(' · ')}${dif?` · ${brl(Math.abs(dif))} ${dif<0?'a menos':'a mais'} por mês`:''}</div>`}
-    h+=`<div class="row"><div class="main"><b>${esc(t.nome)}</b><br><span class="small muted">${fmtNum(v.km)} km por dia · ${tjFreq(v.dias)} · ${esc(t.veiculo)}</span></div><div class="num" style="text-align:right"><b>${m.mes!=null?brl(m.mes)+'/mês':'—'}</b>${c?`<br><span class="small muted">${brl(c)} por km</span>`:`<br><span class="small muted">precisa do km do veículo</span>`}</div>${mvAcoes('trajeto',t.id,t.nome,1)}${faixa}</div>`});
+    h+=`<div class="row"><div class="main"><b>${esc(t.nome)}</b><br><span class="small muted">${fmtNum(v.km)} km por dia · ${tjFreq(v.dias)} · ${esc(t.veiculo)}${t.ate?' · até '+fmtBR(t.ate):''}</span></div><div class="num" style="text-align:right"><b>${m.mes!=null?brl(m.mes)+'/mês':'—'}</b>${c?`<br><span class="small muted">${brl(c)} por km</span>`:`<br><span class="small muted">precisa do km do veículo</span>`}</div>${mvAcoes('trajeto',t.id,t.nome,1)}${faixa}</div>`});
+  if(enc.length)h+=`<details class="mvEnc" style="margin-top:10px;border-top:1px solid var(--line)"><summary style="cursor:pointer;padding:10px 0;font-weight:700">Trajetos encerrados (${enc.length})<span class="small muted" style="display:block;font-weight:400">Não contam em ${mesNome(ym)}. Toque para ver.</span></summary>${enc.map(t=>{const V=mvTrajVers(t),u=V[V.length-1],i0=(V[0].de||t.desde||t.ate).slice(0,7),i1=t.ate.slice(0,7),ms=[];for(let y=+i0.slice(0,4),mm=+i0.slice(5,7);y*12+mm<=+i1.slice(0,4)*12+ +i1.slice(5,7)&&ms.length<240;mm++){if(mm>12){mm=1;y++}ms.push(y+'-'+String(mm).padStart(2,'0'))}
+      const vs=ms.map(x=>mvTrajMes(t,x)).filter(m=>m&&m.mes!=null),med=vs.length?sum(vs,m=>m.mes)/vs.length:null;
+      return `<div class="row"><div class="main"><b>${esc(t.nome)}</b> <span class="small" style="padding:2px 8px;border-radius:999px;background:var(--line,#e8ecf4);font-weight:600">encerrado em ${fmtBR(t.ate)}</span><br><span class="small muted">${V[0].de?fmtBR(V[0].de)+' a '+fmtBR(t.ate)+' · ':''}última rotina: ${fmtNum(u.km)} km por dia · ${tjFreq(u.dias)} · ${esc(t.veiculo)}</span></div><div class="num" style="text-align:right">${med!=null?`<b>≈ ${brl(med)}/mês</b><br><span class="small muted">média do período, estimada</span>`:'<span class="small muted">sem estimativa</span>'}</div>${mvAcoes('trajeto',t.id,t.nome,1,`<button type="button" class="btn sec sm" data-mv="reabrir-trajeto:${esc(t.id)}" aria-label="Reabrir o trajeto ${esc(t.nome)}">Reabrir</button>`)}</div>`}).join('')}</details>`;
   if(fora.length)h+=`<div class="small muted" style="margin-top:6px">Em ${mesNome(ym)} (antes do cadastro) ${fora.length===1?'o trajeto':'os trajetos'} <b>${fora.map(esc).join(', ')}</b> não ${fora.length===1?'aparece':'aparecem'}.</div>`;
-  if(ym<mesAtual()&&fora.length<L.length)h+=`<div class="small muted" style="margin-top:6px">O valor em reais usa o custo por km atual e vem como estimativa.</div>`;
+  if(ym<mesAtual()&&fora.length+enc.length<L.length)h+=`<div class="small muted" style="margin-top:6px">O valor em reais usa o custo por km atual e vem como estimativa.</div>`;
   return h+'</div>'}
 // ---- viagens pessoais
 const mvViagens=()=>cfg().viagens||[];
@@ -8409,7 +8430,7 @@ function mvLembretes(){
   return L.sort((a,b)=>a.ord-b.ord)}
 // V129: botões Editar e Excluir (com confirmação) nas listas de trajetos, viagens e lembretes
 // V165: Lançar escrito; Editar e Excluir só com ícone (com nome ao pousar o mouse e para leitor de tela). Dentro da linha do item (classe "in") ou numa linha própria (viagens)
-const mvAcoes=(tipo,id,nome,dentro)=>`<div class="mvAc${dentro?' in':''}">${tipo==='lembrete'?`<button type="button" class="btn sm" data-mv="lanc-lembrete:${esc(id)}" aria-label="Lançar o lembrete ${esc(nome)} como custo">Lançar</button>`:''}<button type="button" class="btn sec sm mvIc" data-mv="ed-${tipo}:${esc(id)}" aria-label="Editar ${esc(nome)}" title="Editar">✎</button><button type="button" class="btn sec sm mvIc" data-mv="ex-${tipo}:${esc(id)}" aria-label="Excluir ${esc(nome)}" title="Excluir">🗑</button></div>`;
+const mvAcoes=(tipo,id,nome,dentro,pre)=>`<div class="mvAc${dentro?' in':''}">${pre||''}${tipo==='lembrete'?`<button type="button" class="btn sm" data-mv="lanc-lembrete:${esc(id)}" aria-label="Lançar o lembrete ${esc(nome)} como custo">Lançar</button>`:''}<button type="button" class="btn sec sm mvIc" data-mv="ed-${tipo}:${esc(id)}" aria-label="Editar ${esc(nome)}" title="Editar">✎</button><button type="button" class="btn sec sm mvIc" data-mv="ex-${tipo}:${esc(id)}" aria-label="Excluir ${esc(nome)}" title="Excluir">🗑</button></div>`;
 function mvLembreteLinha(l){
   const venc=l.dias!=null?l.dias<0:l.km<=0,verm=venc||(l.dias!=null&&l.dias<=15),urg=l.dias!=null?l.dias<=30:l.km<=300; // V165: vermelho em 15 dias ou menos (ou vencido), amarelo em 30 dias ou menos
   const quando=l.km!=null?(l.km<=0?'vencido':'faltam '+fmtNum(l.km)+' km'):(l.dias<0?'venceu há '+(-l.dias)+(l.dias===-1?' dia':' dias'):l.dias===0?'hoje':l.dias===1?'amanhã':'em '+l.dias+' dias');
@@ -8479,6 +8500,7 @@ $('#view').addEventListener('click',e=>{
   const b=e.target.closest('[data-mv]');if(!b)return;const [a,x]=b.dataset.mv.split(/:(.*)/s);
   if(a==='veic'){UI.mv=x;render();return}
   if(a==='novo-trajeto')return formTrajeto();
+  if(a==='reabrir-trajeto'){const t=mvTrajetos().find(y=>y.id===x);if(t){delete t.ate;mvBlocoSet('trajetos',1);salvar('tb_config');render();toast('Trajeto reaberto: volta a contar todo mês')}return}
   if(a==='ed-trajeto'){const t=mvTrajetos().find(y=>y.id===x);if(t)formTrajeto(JSON.parse(JSON.stringify(t)));return}
   if(a==='nova-viagem')return formViagem(null,'feita');
   if(a==='simular-viagem')return formViagem(null,'plan');
