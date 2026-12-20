@@ -8198,7 +8198,7 @@ function formTrajeto(r){
   if(!(r&&r.id)&&semVeiculo())return;
   r=r||{nome:'',veiculo:(UI.mv&&VEICS().includes(UI.mv)?UI.mv:cfg().veiculoPadrao)||VEICS()[0]||'',dias:22};
   // V129: escolha por toque — tipo de trajeto, km só de ida (a volta é marcada) e dias por mês em atalhos; "Outro" libera a digitação
-  const NOMES=['Casa ↔ Trabalho','Casa ↔ Escola','Academia','Mercado','Esporte'],DIAS=[['Todo dia',30],['Seg a sex',22],['3× por semana',12],['1× por semana',4]];
+  const NOMES=['Casa ↔ Trabalho','Casa ↔ Escola','Academia','Mercado','Esporte'],DIAS=[['1×',4],['2×',9],['3×',13],['4×',17],['5×',22],['6×',26],['Todo dia',30]];
   const temIda=r.ida!=null,ida0=temIda?r.ida:r.km,volta0=temIda?!!r.volta:false;
   let nomeSel=r.nome?(NOMES.includes(r.nome)?r.nome:'Outro'):'',diasOutro=!!r.id&&!DIAS.some(d=>d[1]===+r.dias),volta=r.id?volta0:true;
   const f=openForm({titulo:r.id?'Editar trajeto':'Novo trajeto',sub:'Um percurso que você faz sempre, como levar os filhos à escola ou ir ao trabalho. O Rodaliq calcula quanto ele custa por mês.',
@@ -8211,13 +8211,13 @@ function formTrajeto(r){
   try{const mod=f.ov.querySelector('.modal'),fg=mod.querySelector('.fgrid'),W=k=>mod.querySelector('[data-w='+k+']');
     const chips=(id,rot)=>{const d=document.createElement('div');d.className='full';d.id=id;d.style.marginTop='10px';d.innerHTML=`<label class="small" style="display:block;font-weight:700;margin-bottom:6px">${rot}</label><div class="tjCh" style="display:flex;flex-wrap:wrap;gap:7px"></div>`;return d};
     const bt=(txt,on,att)=>`<button type="button" class="chip${on?' on':''}" aria-pressed="${on}" style="white-space:nowrap" ${att}>${on?'✓ ':''}${txt}</button>`;
-    const cN=chips('tjN','Qual é o trajeto?'),cD=chips('tjD','Quantos dias por mês?');fg.insertBefore(cN,W('nome'));fg.insertBefore(cD,W('dias'));
+    const cN=chips('tjN','Qual é o trajeto?'),cD=chips('tjD','Quantas vezes por semana?');fg.insertBefore(cN,W('nome'));fg.insertBefore(cD,W('dias'));
     const volEl=document.createElement('div');volEl.className='full';volEl.innerHTML=`<label style="display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer"><input type="checkbox" id="tjVolta"${volta?' checked':''} style="width:20px;height:20px"> Faço a volta pelo mesmo caminho (conta 2×)</label><div class="small muted" id="tjDia"></div>`;fg.insertBefore(volEl,cD);
     const pv=document.createElement('div');pv.className='small';pv.style.cssText='margin:6px 0;font-weight:600;background:var(--blueSoft,#eef4ff);border-radius:10px;padding:10px';fg.appendChild(pv);
     const nI=()=>f.g('nome'),dI=()=>f.g('dias');nI().removeAttribute('required');dI().removeAttribute('required');
     const draw=()=>{cN.querySelector('.tjCh').innerHTML=NOMES.map(n=>bt(n,nomeSel===n,'data-n="'+n+'"')).join('')+bt('✎ Outro',nomeSel==='Outro','data-n="Outro"');
       W('nome').classList.toggle('hidden',nomeSel!=='Outro');
-      const dv=parseInt(dI().value)||0;cD.querySelector('.tjCh').innerHTML=DIAS.map(d=>bt(d[0],!diasOutro&&dv===d[1],'data-d="'+d[1]+'"')).join('')+bt('✎ Outro',diasOutro,'data-d="o"');
+      const dv=parseInt(dI().value)||0;cD.querySelector('.tjCh').innerHTML=DIAS.map(d=>bt(d[0],!diasOutro&&dv===d[1],'data-d="'+d[1]+'"')).join('')+bt('✎ Outro (dias por mês)',diasOutro,'data-d="o"');
       W('dias').classList.toggle('hidden',!diasOutro);calc()};
     const calc=()=>{const km=parseFloat(String(f.g('ida').value).replace(/\./g,'').replace(',','.'))||0,d=parseInt(dI().value)||0,v=f.g('veiculo').value,dia=km*(volta?2:1);
       volEl.querySelector('#tjDia').textContent=km>0?(volta?`${fmtNum(km)} km de ida + ${fmtNum(km)} de volta = ${fmtNum(dia)} km por dia`:`${fmtNum(dia)} km por dia (só ida)`):'';
