@@ -8397,17 +8397,17 @@ function formViagem(r,modo){
     fg.addEventListener('change',e=>{if(e.target===f.g('veiculo')&&!cMan&&inicial)lancEl.querySelector('#vgLancC').checked=!logaAbast(f.g('veiculo').value)});
     fg.addEventListener('input',calc);fg.addEventListener('change',calc);pinta()}catch(e){console.error(e)}}
 function mvViagensHtml(ym){ym=ym||UI.mes;const L=mvViagens().filter(mvFv),mes=sum(L.filter(v=>v.status!=='plan'&&String(v.data).startsWith(ym)),v=>mvViagemTotal(v).total);
-  return mvColapsa('viagens',mvViagensHtml0(),L.length?L.length+' '+(L.length===1?'viagem':'viagens')+(mes>0?' · '+brl(mes)+' no mês':''):'nenhuma ainda')}
+  return mvColapsa('viagens',mvViagensHtml0(),L.length?L.length+' '+(L.length===1?'viagem':'viagens')+(mes>0?' · '+brl(mes)+' feitas em '+mesNome(ym).toLowerCase().replace(/ de /,'/'):''):'nenhuma ainda')}
 function mvViagensHtml0(){
-  const L=mvViagens().filter(mvFv).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+  const V0=mvViagens().filter(mvFv),L=[...V0.filter(v=>v.status==='plan').sort((a,b)=>String(a.data).localeCompare(String(b.data))),...V0.filter(v=>v.status!=='plan').sort((a,b)=>String(b.data).localeCompare(String(a.data)))],NV=Math.max(5,UI.mvVj||5); // V165: planejadas da mais próxima à mais distante, depois as feitas da mais recente à mais antiga
   let h=`<div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">Viagens pessoais</h2><span style="flex:1"></span><button class="btn sec sm" data-mv="simular-viagem">＋ Simular</button><button class="btn sm" data-mv="nova-viagem">＋ Registrar viagem feita</button></div>
     <div class="small" style="background:var(--blueSoft,#eef4ff);border-radius:10px;padding:10px;margin:6px 0 8px;line-height:1.5"><b>Como usar</b><br>• <b>Custos:</b> o que você já pagou.${recVe('reservas')?'<br>• <b>Despesas programadas:</b> o que ainda vai pagar (IPVA, seguro, revisão).':''}<br>• <b>Viagens:</b> quanto custa uma viagem, simulada ou feita. Ao registrar uma viagem feita, você escolhe o que entra em Custos. Se já lança os abastecimentos, deixe o combustível de fora para não contar duas vezes.</div>`;
   if(!L.length)return h+`<div class="small muted">Vai viajar? Toque em “＋ Simular” para ver quanto vai custar. Já viajou? Registre a viagem feita. É só o seu custo: sem ganhos e sem divisão com passageiros.</div></div>`;
-  L.slice(0,8).forEach(v=>{const T=mvViagemTotal(v),pl=v.status==='plan',lc=mvCustosLanc(v).length;
+  L.slice(0,NV).forEach(v=>{const T=mvViagemTotal(v),pl=v.status==='plan',lc=mvCustosLanc(v).length;
     h+=`<div class="row"><div class="main"><b>${esc(v.nome)}</b> <span class="tag ${pl?'a':'g'}">${pl?'📝 Planejada':'✔ Feita'}</span><br><span class="small muted">${fmtBR(v.data)} · ${fmtNum(v.km)} km · ${esc(v.veiculo)}${lc?' · lançada em Custos':''}</span></div><div class="num" style="text-align:right"><b>${pl?'≈ ':''}${brl(T.total)}</b><br><span class="small muted">${v.km?brl(T.total/v.km)+' por km':''}${v.pessoas>1?(v.km?' · ':'')+brl(T.total/v.pessoas)+' por pessoa':''}</span></div></div>
       <div class="small muted" style="margin:-4px 0 6px 2px">Combustível ${brl(T.comb)}${T.ce||v.combEst?' (estimado)':''} · pedágio e estacionamento ${brl(v.ped||0)} · outros ${brl(v.outros||0)} · desgaste ${T.desg?brl(T.desg)+(T.auto?' (estimado)':''):'—'}</div>
       <div class="mvAc">${pl?`<button type="button" class="btn sm" data-mv="feita-viagem:${esc(v.id)}">✔ Marcar como feita</button>`:''}<button type="button" class="btn sec sm mvIc" data-mv="ed-viagem:${esc(v.id)}" aria-label="Editar ${esc(v.nome)}" title="Editar">✎</button><button type="button" class="btn sec sm mvIc" data-mv="ex-viagem:${esc(v.id)}" aria-label="Excluir ${esc(v.nome)}" title="Excluir">🗑</button></div>`});
-  return h+(L.length>8?`<div class="small muted">Mostrando as 8 mais recentes de ${L.length}.</div>`:'')+'</div>'}
+  return h+(L.length>5?`<div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:10px">${L.length>NV?`<button type="button" class="btn sec sm" data-mv="vj-mais">Mostrar mais (${L.length-NV} ${L.length-NV===1?'restante':'restantes'})</button>`:''}${NV>5?`<button type="button" class="btn sec sm" data-mv="vj-menos">Mostrar menos</button>`:''}</div><div class="small muted" style="text-align:center;margin-top:6px">Mostrando ${Math.min(NV,L.length)} de ${L.length}.</div>`:'')+'</div>'}
 // ---- depreciação (ajuste do veículo)
 function formMvAjuste(){
   if(semVeiculo())return;
@@ -8505,6 +8505,8 @@ $('#view').addEventListener('click',e=>{
   if(a==='novo-trajeto')return formTrajeto();
   if(a==='reabrir-trajeto'){const t=mvTrajetos().find(y=>y.id===x);if(t){delete t.ate;mvBlocoSet('trajetos',1);salvar('tb_config');render();toast('Trajeto reaberto: volta a contar todo mês')}return}
   if(a==='ed-trajeto'){const t=mvTrajetos().find(y=>y.id===x);if(t)formTrajeto(JSON.parse(JSON.stringify(t)));return}
+  if(a==='vj-mais'){UI.mvVj=Math.max(5,UI.mvVj||5)+5;mvBlocoSet('viagens',1);render();return}
+  if(a==='vj-menos'){UI.mvVj=5;render();return}
   if(a==='nova-viagem')return formViagem(null,'feita');
   if(a==='simular-viagem')return formViagem(null,'plan');
   if(a==='feita-viagem'){const t=mvViagens().find(y=>y.id===x);if(t){const T=mvViagemTotal(t),c=JSON.parse(JSON.stringify(t));c.status='feita';c.marcar=true;if(c.comb==null||c.comb===''){c.comb=T.ce?Math.round(T.ce.valor*100)/100:0;if(T.ce)c.combEst=true}formViagem(c,'feita')}return}
@@ -8599,6 +8601,7 @@ function render(){
   if(RASTRO_TELAS.indexOf(UI.tab)>=0)rastro('abriu:'+UI.tab);
   if(!window.__paisAuto){window.__paisAuto=1;setTimeout(paisAuto,1500)}
   if(UI.tab==='admin')UI.tab='painel';
+  if(UI.tab!=='meuveiculo')UI.mvVj=5;
   try{multasVis()}catch(e){}
   if((foraBR()&&['impostos','multas'].includes(UI.tab))||(UI.tab==='multas'&&semMultasV()))UI.tab='painel';
   // fora do nível: quem cai numa aba que não é sua vai para o Painel; o aviso de "indisponível" fica só para quando o nível muda com a pessoa já na tela
