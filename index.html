@@ -2356,7 +2356,7 @@ const tipoAlList=()=>{const m={};(S.tb_custos||[]).forEach(r=>{const f=String(r.
 function formCusto(r){
   if(!(r&&r.id)&&semVeiculo())return;
   r=r||{data:'',cat:ehBikeV(cfg().veiculoPadrao)&&motorDe(cfg().veiculoPadrao)!=='eletrico'?'Manutenção':'Combustível',veiculo:cfg().veiculoPadrao,combustivel:''};
-  const f=openForm({titulo:r.id?'Editar custo':'Novo custo do veículo',
+  const f=openForm({titulo:r.id?'Editar custo':r._lemb?'Lançar lembrete como custo':'Novo custo do veículo',
     campos:[{k:'data',l:'Data',t:'date',req:1,quick:1},{k:'cat',l:'Categoria',t:'select',op:comSep(catsCusto(r.veiculo||cfg().veiculoPadrao,r.cat)),help:'Parcela/Aluguel: parcela da compra do veículo ou aluguel do veículo. Multas são lançadas na aba Multas e entram aqui sozinhas quando pagas.'},
       {k:'veiculo',l:'Veículo',t:'select',op:VEICS()},{k:'valor',l:'Valor (R$)',t:'money',req:1},{k:'tipoAl',l:'Tipo de alimentação',t:'text',list:tipoAlList(),ph:'Ex.: Almoço, Água, Café puro'},
       {k:'combustivel',l:'Combustível',t:'select',op:['Etanol','Gasolina']},{k:'litros',l:'Litros',t:'num',help:' '},
@@ -2375,7 +2375,7 @@ function formCusto(r){
       upsert('tb_custos',Object.assign({id:r.id||uid('k')},o));if(r._lemb)mvLembAvanca(r._lemb)},
     onDel:r.id?()=>remover('tb_custos',r.id):null});
   if(r._lemb){const l=mvLembretesCad().find(y=>y.id===r._lemb);if(l){const fg=f.ov.querySelector('.fgrid'),b=document.createElement('div');b.className='note small';b.style.cssText='margin:8px 0';
-    b.innerHTML='🔔 Lançando o lembrete “'+esc(l.nome)+'”. '+(l.anual?'Ao salvar, ele passa para '+fmtBR(mvLembProx(l))+' (repete todo ano).':'Ao salvar, este lembrete será encerrado.');fg.parentNode.insertBefore(b,fg);
+    b.innerHTML='🔔 Lançando o lembrete “'+esc(l.nome)+'”. '+'Ao salvar, o custo entra em <b>Custos</b> e '+(l.anual?'o lembrete passa para '+fmtBR(mvLembProx(l))+' (repete todo ano).':'o lembrete será encerrado.');fg.parentNode.insertBefore(b,fg);
     const v=f.g('valor');if(v)setTimeout(()=>{try{v.focus()}catch(e){}},50)}}
   // V111: combustível, rótulos e categorias seguem a motorização do veículo escolhido
   const rebCat=()=>{const sel=f.g('cat'),nome=f.g('veiculo').value,at=sel.value,l=catsCusto(nome,r.cat);
@@ -8421,8 +8421,8 @@ function mvLembProx(l){const d=mvProximaData(l);return (+d.slice(0,4)+1)+d.slice
 function mvLancarLembrete(id){const l=mvLembretesCad().find(y=>y.id===id);if(!l)return;
   formCusto({data:hoje(),cat:l.categ||'Outros',veiculo:l.veiculo||cfg().veiculoPadrao,desc:l.nome,_lemb:l.id})}
 function mvLembAvanca(id){const l=mvLembretesCad().find(y=>y.id===id);if(!l)return;
-  if(l.anual)l.data=mvLembProx(l);else cfg().lembretes=mvLembretesCad().filter(y=>y.id!==id);
-  salvar('tb_config');render()}
+  let msg;if(l.anual){l.data=mvLembProx(l);msg='Custo lançado em Custos · lembrete reagendado para '+fmtBR(l.data)}else{cfg().lembretes=mvLembretesCad().filter(y=>y.id!==id);msg='Custo lançado em Custos · lembrete encerrado'}
+  salvar('tb_config');render();toast(msg,4500)}
 // ---- telas
 // V137+: o Meu veículo não navega para meses anteriores ao início do veículo (menor entre a data "Desde" e o primeiro custo/multa dos veículos escolhidos)
 function iniMes(sel,todos){const ds=[];cfg().veiculos.filter(v=>sel.includes(v.nome)).forEach(v=>{if(/^\d{4}-\d{2}/.test(v.desde||''))ds.push(v.desde)});
