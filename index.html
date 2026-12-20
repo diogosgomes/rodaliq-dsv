@@ -461,6 +461,7 @@ body.travado{position:fixed;left:0;right:0;width:100%}
 .menu.bell .sheetBar button.btn{width:auto!important;flex:0 0 auto!important;display:inline-flex!important;align-items:center;padding:6px 10px!important;font-size:13px!important;line-height:1.2!important;min-height:0!important}.menu.bell .sheetBar b{flex:1 1 auto;white-space:nowrap}
 /* menus pequenos (Opções, Perfil, Atalhos): a tela de trás fica visível e escurecida; a rolagem dela segue travada; clicar fora fecha */
 body.menuAb::after{content:"";position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:19}
+body:has(#admPage).menuAb::after,body:has(#ajuPage).menuAb::after{display:none}
 @media(max-width:640px){body.sheetAb #view,body.sheetAb footer{visibility:hidden}body.sheetAb .fabWrap,body.sheetAb header{visibility:hidden;backdrop-filter:none;-webkit-backdrop-filter:none}body.sheetAb .menu.bell{visibility:visible}body.sheetAb::after{display:none}}
 /* computador: Notificações abrem como painel por cima, com a tela de trás visível e escurecida (celular segue em tela cheia) */
 @media(min-width:641px){body.sheetAb header{backdrop-filter:none;-webkit-backdrop-filter:none}.menu.bell{inset:auto!important;top:60px!important;right:14px!important;left:auto!important;width:min(560px,calc(100vw - 28px))!important;height:auto!important;max-height:calc(100vh - 80px)!important;max-height:calc(100dvh - 80px)!important;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(20,33,61,.28);padding:14px 16px 20px}}
