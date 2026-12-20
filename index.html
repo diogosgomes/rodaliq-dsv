@@ -8814,7 +8814,11 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
 (function(){
   const MENUS=['#bellMenu','#optMenu','#perfMenu','#fabMenu'];let y=0,travado='',sinoAb=false;
   const aberto=s=>{const m=document.querySelector(s);return !!m&&!m.classList.contains('hidden')};
+  let antM=[];
   function sync(){
+    {const ab=MENUS.filter(aberto); // só um menu por vez: ao abrir um, os outros fecham
+     if(ab.length>1){const nv=ab.filter(m=>!antM.includes(m)),fica=nv.length?nv[nv.length-1]:ab[ab.length-1];ab.forEach(m=>{if(m!==fica)document.querySelector(m).classList.add('hidden')})}
+     antM=MENUS.filter(aberto)}
     const ovs=[...document.querySelectorAll('.ov')];
     ovs.forEach(o=>{if(o.__v102)return;o.__v102=1;const m=o.querySelector('.modal'),w=m?parseInt(m.style.maxWidth,10):NaN;
       o.classList.add(w>0&&w<=480?'dlg':'tela');o.scrollTop=0;if(m)m.scrollTop=0});
