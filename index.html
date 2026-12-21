@@ -8761,7 +8761,7 @@ $('#view').addEventListener('click',e=>{
   {const cd=e.target.closest('[data-caldia]');if(cd){calDia(cd.dataset.caldia);return}}
   {const nb=e.target.closest('[data-nrdia]');if(nb){naoRodeiCartao(nb.dataset.nrdia,false);return}}
   {const nd=e.target.closest('[data-nrdesfaz]');if(nd){naoRodeiCartao(nd.dataset.nrdesfaz,true);return}}
-  {const td=e.target.closest('[data-tkdia]');if(td){const[sec,pl,dia,ini,fim,foco]=td.dataset.tkdia.split('|');UI.tab=sec;UI.sub[sec]='diario';UI.veic='Todos';if(sec==='ifood')UI.entPlat=pl||'Todas';if(sec==='corridas')UI.corrPlat=pl||'Todas';UI.mes=dia.slice(0,7);UI.tkFoco={sec,ini,fim,dia:foco||''};render();tkRola();return}}
+  {const td=e.target.closest('[data-tkdia]');if(td){const[sec,pl,dia,ini,fim,foco]=td.dataset.tkdia.split('|');UI.tab=sec;UI.sub[sec]='diario';UI.veic='Todos';if(sec==='ifood')UI.entPlat=pl||'Todas';if(sec==='corridas')UI.corrPlat=pl||'Todas';UI.mes=dia.slice(0,7);UI.open[sec==='ifood'?'ifd':'cor']=(foco||dia).slice(0,7);UI.tkFoco={sec,ini,fim,dia:foco||''};render();tkRola();return}}
   {const tv=e.target.closest('[data-tkvolta]');if(tv){if(tv.classList.contains('tkVolta')&&tkArrastou){tkArrastou=false;return}UI.tkFoco=null;UI.tab='painel';render();const c=document.querySelector('[data-tkcard]');if(c)c.scrollIntoView({block:'start'});else window.scrollTo(0,0);return}}
   {const tm=e.target.closest('[data-tkmes]');if(tm){UI.mes=tm.dataset.tkmes;render();tkRola();return}}
   {const tc=e.target.closest('[data-tkcus]');if(tc){UI.tab='custos';UI.mes=tc.dataset.tkcus.slice(0,7);render();window.scrollTo(0,0);return}}
