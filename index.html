@@ -1594,7 +1594,7 @@ function tsToken(){if(!TS_KEY)return Promise.resolve(undefined);return tsfToken(
 // Separada do login (TS_KEY acima segue vazia). O widget é preparado ao abrir a página; o token vai para a função rodaliq-pedido,
 // que o confere na Cloudflare e só então grava o pedido. Em ambiente que não é produção (HMO) nada disso é usado.
 const TSF_KEY='1x00000000000000000000AA',TSF_URL='https://cepfqyfqfebomjbynqhi.supabase.co/functions/v1/rodaliq-pedido';
-const TSF={id:null,tok:null,at:0,err:false,box:null,vis:false,hide:false,born:0};
+const TSF={id:null,tok:null,at:0,err:false,box:null,vis:false,hide:false,born:0,visAt:0};
 // Dica ao lado do botão quando a Cloudflare pede para marcar a caixa (ela aparece no canto da tela, fora do formulário).
 // Posiciona a caixa de verificação logo acima do botão de envio (visível); se o botão sair da tela, volta para o canto.
 function tsfAlvo(){const cb=document.getElementById('cadBtn');if(cb&&cb.offsetParent)return cb;const lb=document.getElementById('lBtn');if(lb&&lb.offsetParent&&!document.getElementById('pedSenha'))return lb;const ps=document.getElementById('psS');return ps&&document.getElementById('pedSenha')&&ps.offsetParent?ps:document.getElementById('invBtn')}
@@ -1612,7 +1612,7 @@ function tsfOk(){
   TSF.hide=true;tsfPos();
   setTimeout(()=>{if(document.querySelector('.tsfDica')===d)tsfDica(false)},2500)}
 function tsfDica(on){
-  if(on)TSF.hide=false;TSF.vis=!!on;tsfPos();
+  if(on){TSF.hide=false;if(!TSF.vis)TSF.visAt=Date.now()}TSF.vis=!!on;tsfPos();
   document.querySelectorAll('.tsfDica').forEach(x=>x.remove());if(!on)return;
   const alvo=tsfAlvo();
   if(!alvo||!alvo.offsetParent)return;
@@ -1628,16 +1628,15 @@ function tsfPrepara(){
     setTimeout(tsfPrepara,400);return}
   const box=document.createElement('div');box.id='tsfBox';box.style.cssText='position:fixed;bottom:14px;right:14px;z-index:9999';document.body.appendChild(box);TSF.box=box;
   const dado=(t,e)=>{TSF.tok=t||null;TSF.err=!!e;TSF.at=Date.now()};
-  try{TSF.id=window.turnstile.render(box,{sitekey:TSF_KEY,appearance:'interaction-only','before-interactive-callback':()=>tsfDica(true),callback:t=>{dado(t,false);tsfOk()},'error-callback':()=>{dado(null,true);tsfDica(false);return true},'expired-callback':()=>{dado(null,false);tsfDica(false)},'timeout-callback':()=>{dado(null,false);tsfDica(false)}});TSF.born=Date.now()}catch(e){TSF.id=null;TSF.err=true}}
+  try{TSF.id=window.turnstile.render(box,{sitekey:TSF_KEY,appearance:'interaction-only','before-interactive-callback':()=>{setTimeout(()=>{if(!TSF.tok&&TSF.box&&TSF.box.querySelector('iframe'))tsfDica(true)},1200)},callback:t=>{dado(t,false);tsfOk()},'error-callback':()=>{dado(null,true);tsfDica(false);return true},'expired-callback':()=>{dado(null,false);tsfDica(false)},'timeout-callback':()=>{dado(null,false);tsfDica(false)}});TSF.born=Date.now()}catch(e){TSF.id=null;TSF.err=true}}
 function tsfRenova(){try{tsfLimpa()}catch(e){}TSF.err=false;TSF.at=0;tsfPrepara()} // V158: caixa parada ou vencida (aba aberta há muito tempo): descarta e cria outra
 function tsfToken(){return new Promise(res=>{
   tsfPrepara();const t0=Date.now();let tentou=false,ren=0;
   const espera=()=>{
     if(TSF.tok&&Date.now()-TSF.at<240000){const t=TSF.tok;TSF.tok=null;return res(t)}
     if(TSF.err&&!tentou&&TSF.id!==null){tentou=true;TSF.err=false;try{window.turnstile.reset(TSF.id)}catch(e){}}
-    {const idade=Date.now()-(TSF.born||t0);if(!TSF.tok&&ren<2&&idade>(TSF.vis?30000:12000)){ren++;tsfRenova()}} // ajuste: só descarta o widget se ele está parado há mais de 12 s (30 s se a caixa já está na tela); antes descartava aos 5 s do toque e recomeçava a verificação em rede lenta
+    {const idade=Date.now()-(TSF.born||t0);if(!TSF.tok&&ren<2&&(TSF.vis?Date.now()-TSF.visAt>15000:idade>12000)){ren++;tsfRenova()}} // ajuste: só descarta o widget se ele está parado há mais de 12 s (30 s se a caixa já está na tela); antes descartava aos 5 s do toque e recomeçava a verificação em rede lenta; caixa na tela sem resposta por 15 s também é recriada
     if(Date.now()-t0>45000){tsfDica(false);return res(null)}
-    if(!tentou&&Date.now()-t0>12000&&!document.querySelector('.tsfDica'))tsfDica(true);
     setTimeout(espera,200)};
   espera()})}
 function tsfNovo(){try{TSF.tok=null;TSF.hide=false;if(TSF.id!==null&&window.turnstile)window.turnstile.reset(TSF.id)}catch(e){}}
