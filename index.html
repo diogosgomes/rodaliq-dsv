@@ -4442,7 +4442,7 @@ const apoValidoAte=x=>{const d=new Date(x.confirmado_em||x.criado_em);if(isNaN(d
 let APO_FIM_MSG=null;
 let APO_CACHE=[];const ZAP_APO={};let DESP_CACHE=[];
 async function ajuCarregar(){
-  animCarrega();
+  animCarrega();const recAntes=JSON.stringify(AJU.rec||{});
   try{
     if(!invProd()){const d=await DB.doc('ajustes/manutencao').get();if(d.exists&&d.data().v)MANUT=Object.assign({},MAN_PADRAO,d.data().v)}
     else{const {data}=await DB.from('tb_ajustes').select('valor').eq('chave','manutencao').maybeSingle();if(data&&data.valor)MANUT=Object.assign({},MAN_PADRAO,data.valor)}
@@ -4474,6 +4474,7 @@ async function ajuCarregar(){
   await apoEstadoRefresh();
   aplicaAjustes();
   checarManutencao();
+  if(JSON.stringify(AJU.rec||{})!==recAntes){try{render()}catch(e){}} // o Painel foi desenhado antes dos níveis chegarem: redesenha para refletir o que o admin liberou
 }
 // ---- V73: recados ----
 const canalMeu=()=>VISAO==='colab'?'colaborador':VISAO==='apoiador'?'apoiador':['comum','corridas','entbike','pessoal'].includes(VISAO)?'usuario':SOU_COLAB?'colaborador':SOU_APOIADOR?'apoiador':'usuario';
