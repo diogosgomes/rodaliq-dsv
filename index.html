@@ -1206,7 +1206,7 @@ const recente=n=>Date.now()-new Date(n.ts).getTime()<=DIAS_NOV*864e5;
 const impValida=n=>{if(!n.importante)return false;const fim=n.validade?new Date(n.validade.length<=10?n.validade+'T23:59:59':n.validade).getTime():new Date(n.ts).getTime()+7*864e5;return Date.now()<=fim};
 const cadMes=()=>CAD?isoOf(new Date(CAD)).slice(0,7):'';
 // V128: novidade que fala de uma funcionalidade por nível só aparece para quem enxerga essa funcionalidade
-const NOTA_REC={'rodaliq-v69-blablacar':'carona','rodaliq-v70-carona-imposto':'carona','rodaliq-v78-referencias':'carona','rodaliq-v79-km-carona':'carona'};
+const NOTA_REC={'rodaliq-v69-blablacar':'carona','rodaliq-v70-carona-imposto':'carona','rodaliq-v78-referencias':'carona','rodaliq-v79-km-carona':'carona','v167-lucro-tanque':'corridas'};
 const notasVis=()=>[...NOT.notes,...notasAuto()].filter(n=>!CAD||n.ts>=CAD).filter(n=>!n.so_admin_master||ehPrincipal()).filter(n=>{const k=n.rec||NOTA_REC[n.id];return !k||recVe(k)});
 // V105: novidades automáticas (aniversário, Natal e Ano Novo). Calculadas no aparelho, datadas 00:01 do dia, sem validade própria:
 // seguem as regras das novidades (15 dias na lista, depois em Ver anteriores). Só usuários ativos chegam a ver, pois quem teve o acesso desativado não abre o app.
