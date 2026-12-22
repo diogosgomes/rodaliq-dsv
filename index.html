@@ -3643,7 +3643,7 @@ async function exportarRel(fmt,btn,M0,fn0){
   try{
     let data;
     if(fmt==='csv'){const s=M.sec[0];const q=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-      data='﻿'+[s.cols.map(c=>q(c[0])).join(';'),...s.rows.map(r=>r.map((v,i)=>{const t=s.cols[i][1];return q(typeof v==='string'?v:t==='money'?brl(v,1):t==='date'?fmtBR(v):v)}).join(';'))].join('\r\n')}
+      data='﻿'+[s.cols.map(c=>q(c[0])).join(';'),...s.rows.map(r=>r.map((v,i)=>{const t=s.cols[i][1];return q(t==='date'&&/^\d{4}-\d\d-\d\d$/.test(v)?fmtBR(v):typeof v==='string'?v:t==='money'?brl(v,1):t==='date'?fmtBR(v):v)}).join(';'))].join('\r\n')}
     else if(fmt==='xlsx'){await carregaLib('xlsx');const wb=XLSX.utils.book_new();const usados=new Set();
       const resumo=[[M.titulo||'Relatório – Rodaliq'],[M.filtroTxt],[geradoEm],[]];M.sec.filter(s=>s.kpis).forEach(s=>{resumo.push([s.t]);s.kpis.forEach(k=>resumo.push([k[0],String(k[1]).replace(/<[^>]+>/g,'')]));if(s.aviso)resumo.push([s.aviso]);resumo.push([])});
       if(!M.__sel||M.sec.some(s=>s.kpis)){const ws0=XLSX.utils.aoa_to_sheet(resumo);ws0['!cols']=[{wch:32},{wch:24}];XLSX.utils.book_append_sheet(wb,ws0,'Resumo')} // V136: com seleção, o Resumo só existe se alguma seção marcada tem indicadores
