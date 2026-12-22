@@ -2006,7 +2006,7 @@ function openForm({titulo,sub,subNota,campos,val={},onSave,onDel}){
       if(vbtn)inp=`<div class="veRow">${inp}<button type="button" class="btn sec sm veNovo" data-vnovo="${id}" aria-label="Cadastrar um novo veículo">＋ Novo<span class="vnX">&nbsp;veículo</span></button></div>`}
     else if(c.t==='textarea')inp=`<textarea class="inp" id="${id}" rows="3"${c.ph?` placeholder="${esc(c.ph)}"`:''}${c.max?` maxlength="${c.max}"`:''}>${esc(v)}</textarea>`;
     else if(c.t==='date')inp=`<div class="kmRow"><input class="inp" type="date" id="${id}" value="${esc(v)}" max="${c.allowFuture?'':hoje()}"${req}><button type="button" class="kmBtn" data-cal="${id}" title="Abrir o calendário" aria-label="Abrir o calendário">\u{1F4C5}</button></div>${c.quick?`<div style="display:flex;gap:8px;margin-top:6px"><button type="button" class="btn sec sm" data-dq="${id}" data-off="0">Hoje</button><button type="button" class="btn sec sm" data-dq="${id}" data-off="-1">Ontem</button></div>`:''}`;
-    else if(c.t==='money')inp=`<input class="inp num" inputmode="decimal" id="${id}" value="${v===''||v==null?'':brl(v,1)}" placeholder="0,00"${req}>`;
+    else if(c.t==='money')inp=`<input class="inp num" inputmode="decimal" id="${id}" value="${v===''||v==null?'':brl(v,1)}" placeholder="${c.ph?esc(c.ph):'0,00'}"${req}>`;
     else if(c.t==='time')inp=`<input class="inp num" inputmode="numeric" id="${id}" value="${esc(v)}" placeholder="hh:mm" maxlength="6">`;
     else if(c.t==='int'||c.t==='num'){inp=`<input class="inp num" inputmode="decimal" id="${id}" value="${v===''||v==null?'':fmtNum(v)}"${req}>`;
       if(c.calc)inp=`<div class="kmRow">${inp}<button type="button" class="kmBtn" data-calc="${c.k}" title="Somar os km das viagens">\u{1F9EE}</button></div>`;}
@@ -8483,7 +8483,7 @@ function formViagem(r,modo){
   const f=openForm({titulo:'Viagem',sub:'',
     campos:[{k:'nome',l:'Nome da viagem',t:'text',req:1,full:1,ph:'Ex.: Fim de semana na serra'},{k:'obs',l:'Observação (opcional)',t:'textarea',full:1,max:300,ph:'Ex.: almoço no shopping e compras para casa'},{k:'data',l:'Data',t:'date',req:1,allowFuture:1,quick:1},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()},
       {k:'km',l:'Distância total (ida e volta, km)',t:'num',req:1},{k:'comb',l:'Combustível (R$)',t:'money'},{k:'ped',l:'Pedágio e estacionamento (R$)',t:'money'},{k:'outros',l:'Outros gastos (R$)',t:'money'},{k:'pessoas',l:'Quantas pessoas vão? (opcional)',t:'int'},
-      {k:'desg',l:'Desgaste do veículo (R$)',t:'money',full:1,help:'Deixe em branco para o Rodaliq calcular pela sua manutenção e depreciação. Só calcula com 2 ou mais leituras de km nos custos.'},
+      {k:'desg',l:'Desgaste do veículo (R$)',t:'money',ph:'Automático',full:1,help:'Deixe em branco para o Rodaliq calcular pela sua manutenção e depreciação. Só calcula com 2 ou mais leituras de km nos custos.'},
       {k:'uso',l:'Uso do gasto',t:'select',op:[USO_LBL.familia,USO_LBL.pessoal],full:1}],
     val:Object.assign({},r,{uso:USO_LBL[r.usoLanc||'familia']}),
     onSave:o=>{const nome=String(o.nome||'').trim();if(!nome)return 'Dê um nome à viagem.';if(!o.veiculo)return 'Cadastre o veículo para salvar a viagem.';if(!(o.km>0))return 'Informe a distância da viagem.';
