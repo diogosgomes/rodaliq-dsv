@@ -1657,7 +1657,7 @@ async function iniciar(){
   DB=supabase.createClient(SB_URL,SB_KEY);animCarrega();tsfPrepara();try{cadEstado()}catch(e){}
   try{DB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&!NAV_SAIU&&LOGADO){NAV_SAIU=true;try{sessionStorage.setItem('rq_fim','1')}catch(e){}location.reload()}})}catch(e){}
   $('#lBtn').disabled=false;$('#lErr').textContent='';
-  try{const {data}=await DB.auth.getSession();let u=data&&data.session&&data.session.user;if(u){const vr=await DB.auth.getUser();if(vr&&vr.error&&(vr.error.status===401||vr.error.status===403)){try{await DB.auth.signOut({scope:'local'})}catch(e2){}u=null}}if(u){UID=u.id;LOGADO=u.email;CAD=u.created_at?new Date(u.created_at).toISOString():null;entrar(null)}}catch(e){}
+  try{const {data}=await DB.auth.getSession();let u=data&&data.session&&data.session.user;if(u){const vr=await DB.auth.getUser();if(vr&&vr.error&&(vr.error.status===401||vr.error.status===403||!temSessao())){try{await DB.auth.signOut({scope:'local'})}catch(e2){}u=null}}if(u){UID=u.id;LOGADO=u.email;CAD=u.created_at?new Date(u.created_at).toISOString():null;entrar(null)}}catch(e){}
   try{if(!LOGADO&&(sessionStorage.getItem('rq_fim')||(tinha&&!temSessao())))$('#lErr').textContent='Sua sessão terminou. Entre de novo para continuar.';sessionStorage.removeItem('rq_fim')}catch(e){}
 }
 $('#fLogin').onsubmit=async e=>{
