@@ -8334,8 +8334,8 @@ function mvUsoCard(ym){
   const lin=(ic,t,v)=>`<div style="display:flex;justify-content:space-between;font-size:14px"><span><i aria-hidden="true">${ic}</i> ${t}</span><b class="num">${Math.round(v/marc*100)}% · ${brl(v)}</b></div>${mvBar(v/marc*100)}`;
   return `<div class="card"><h2>Uso do veículo</h2>${(usoTrab()||U.t>0)?lin('💼','Trabalho',U.t):''}${lin('👤','Pessoal',U.p)}${lin('🏠','Família',U.f)}
     ${U.sem>0?`<div class="small muted">Sem marcação: ${brl(U.sem)} (fora da proporção). Abra o custo e marque o uso.</div>`:''}
-    ${U.multa>0?`<div class="small muted">Multas pagas: ${brl(U.multa)}. Multa não tem marcação de uso${usoTrab()?' e entra no custo do trabalho no Painel':''}.</div>`:''}
-    ${usoTrab()?`<div class="small muted" style="margin-top:6px">A parte de trabalho entra no custo do seu trabalho no Painel.${recVe('impostos')?' Para o que vale no Carnê-Leão, confirme com o seu Contador.':''}</div>`:''}</div>`}
+    ${U.multa>0?`<div class="small muted">A divisão acima não conta as multas do mês (${brl(U.multa)}).</div>`:''}
+    ${usoTrab()&&recVe('impostos')?`<div class="small muted" style="margin-top:6px">Para o que vale no Carnê-Leão, confirme com o seu Contador.</div>`:''}</div>`}
 // V165: blocos de Meu veículo que abrem e fecham (o estado fica só neste aparelho; Lembretes abre por padrão)
 const MVB_PAD={trajetos:0,viagens:0,lembretes:1};
 function mvBlocoAb(id){try{const o=JSON.parse(localStorage.getItem('rq_mvb')||'{}');return id in o?!!o[id]:!!MVB_PAD[id]}catch(e){return !!MVB_PAD[id]}}
@@ -8654,9 +8654,9 @@ function relModeloPessoal(){
   const cats={};cus.forEach(r=>{cats[r.cat]=cats[r.cat]||{v:0,n:0};cats[r.cat].v+=+r.valor||0;cats[r.cat].n++});
   sec.push({id:'custos',t:'Custos por categoria',cols:[['Categoria'],['Valor','money'],['% dos custos','pct'],['Lançamentos','int']],rows:Object.entries(cats).sort((a,b)=>b[1].v-a[1].v).map(([c,o])=>[c==='Combustível'?nomeEn(1):c,o.v,tot?o.v/tot:null,o.n])});
   if(F.plat==='Todas')sec.push(relSecComb(F));
-  const U={t:0,p:0,f:0,sem:0};cus.forEach(r=>{const u=usoPct(r),v=+r.valor||0;if(!u){U.sem+=v;return}U.t+=v*u.t;U.p+=v*u.p;U.f+=v*u.f});const mc=U.t+U.p+U.f;
-  sec.push({id:'uso',t:'Uso do veículo',nota:'Só entram os custos em que você marcou o uso. Os sem marcação ficam fora da proporção.',cols:[['Uso'],['Valor','money'],['% do marcado','pct']],
-    rows:[...(usoTrab()||U.t>0?[['Trabalho',U.t,mc?U.t/mc:null]]:[]),['Pessoal',U.p,mc?U.p/mc:null],['Família',U.f,mc?U.f/mc:null],['Sem marcação',U.sem,null]]});
+  const U={t:0,p:0,f:0,sem:0,multa:0};cus.forEach(r=>{const u=usoPct(r),v=+r.valor||0;if(!u){if(r.virtual&&r.cat==='Multa')U.multa+=v;else U.sem+=v;return}U.t+=v*u.t;U.p+=v*u.p;U.f+=v*u.f});const mc=U.t+U.p+U.f;
+  sec.push({id:'uso',t:'Uso do veículo',nota:'Só entram os custos em que você marcou o uso. Os sem marcação ficam fora da proporção.'+(U.multa>0?' A divisão não conta as multas.':''),cols:[['Uso'],['Valor','money'],['% do marcado','pct']],
+    rows:[...(usoTrab()||U.t>0?[['Trabalho',U.t,mc?U.t/mc:null]]:[]),['Pessoal',U.p,mc?U.p/mc:null],['Família',U.f,mc?U.f/mc:null],['Sem marcação',U.sem,null],...(U.multa>0?[['Multas',U.multa,null]]:[])]});
   sec.push({id:'veic',t:'Custo por veículo',cols:[['Veículo'],['Custos','money'],['Km rodados'],['Custo por km','money']],
     rows:VEICS().map(v=>{const c=sum(cus.filter(r=>r.veiculo===v),r=>r.valor),k=mvKmEntre(v,F.de,F.ate);return[v,c,k>0?fmtNum(k):'—',k>0?c/k:null]}).filter(r=>r[1])});
   const tj=mvTrajetos().filter(relFv(F));
