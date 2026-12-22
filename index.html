@@ -2693,8 +2693,8 @@ function vPainel(){
   ${blocoTanque(ym)}
   ${bloco('🧾 Despesas e resultado do mês',filtroTxt,`
     ${(()=>{const ce=cardsExtras(ym,G,vMeta,vCus,res,cus,pd,ehMesAtual,decorridos,n).split(/§1|§2/);return `<div class="grid cards pdTop">
-    ${(()=>{const mu=cus.filter(r=>r.virtual);return kpi('Custos do veículo',brl(vCus),cus.length+(cus.length===1?' lançamento':' lançamentos')+(mu.length?'<br>inclui multas pagas '+brl(sum(mu,r=>r.valor)):'')+cmpMesPassado(ym,vCus))})()}
-    ${kpi('Resultado líquido',`<span class="${res>=0?'pos':'neg'}">${brl(res)}</span>`,'Ganhos'+(ifoodOn()?' (inclui entregas)':'')+(caronaOn()?' + viagens e caronas':'')+' − custos do veículo<br>'+brl(vMeta)+' (meta do mês) − '+brl(vCus)+' (custos)','hl')}
+    ${(()=>{const mu=cus.filter(r=>r.virtual);return kpi('Custos do veículo',brl(vCus),cus.length+(cus.length===1?' lançamento':' lançamentos')+(mu.length?'<br>inclui multas pagas '+brl(sum(mu,r=>r.valor)):'')+cmpMesPassado(ym,vCus)+(()=>{const f=foraUso(sum(custosMes(ym),r=>r.valor),vCus);return f?'<div style="margin-top:6px">'+avisoUso(f)+' <button class="lnk" data-mv="ir-mv">Veja a divisão em '+esc(mvNome())+'</button></div>':''})())})()}
+    ${kpi('Resultado líquido',`<span class="${res>=0?'pos':'neg'}">${brl(res)}</span>`,'Ganhos'+(ifoodOn()?' (inclui entregas)':'')+(caronaOn()?' + viagens e caronas':'')+' − custos do veículo<br>'+brl(vMeta)+' (entradas do mês) − '+brl(vCus)+' (custos)','hl')}
     ${ce[0]}</div>${ce[1]}${ce[2]}`})()}
     ${(()=>{const cb=combMes(ym);let partes;if(G.fonte==='diário'){const c=doMes(S.tb_corridas,ym).filter(fVeic);partes=[...(uberOn()?porPlat(c.filter(fPlat),META_PLAT).filter(([,v],i)=>i<2||v):[]),...(ifoodOn()?[['Entregas',vIf]]:[]),...(caronaOn()?[['Carona',vCar]]:[])]}else partes=[...(uberOn()?[['Corridas (repasses)',G.valor]]:[]),...(ifoodOn()?[['Entregas',vIf]]:[]),...(caronaOn()?[['Carona',vCar]]:[])];
       const ab=custosMes(ym).filter(r=>r.cat==='Combustível'),en=escopoEn();
@@ -3347,6 +3347,7 @@ function relModelo(){
   const P=relPrev(F),KB=relKmBase(F,D),gT=vApps+vIf+vCar,lq=gT-vCus,pgT=P.apps+P.ifo+P.car,
     kmK=KB.km>0?[['Km rodados ('+KB.base+')',fmtNum(KB.km)+' km'],['Ganho por km (bruto)',brl(gT/KB.km)+(P.km.km>0?relCmp(gT/KB.km,pgT/P.km.km):'')],['Resultado líquido por km',brl(lq/KB.km)+(P.km.km>0?relCmp(lq/KB.km,(pgT-P.cus)/P.km.km):'')]]:[['Ganho por km','— informe o km nos Custos']],sec=[];
   sec.push({id:'lanc',t:'Lançamentos filtrados',cols:[['Data','date'],['Tipo'],['Plataforma / categoria'],['Veículo'],['Detalhes'],['Valor (R$)','money']],rows:lanc.map(x=>[x.d,x.tp,x.pl,x.v,x.det,x.val]),nota:'Custos aparecem com valor negativo.'});
+  const fora=F.plat==='Todas'?foraUso(sum(todasDespesas().filter(r=>r.data&&r.data>=F.de&&r.data<=F.ate&&relFv(F)(r)),r=>r.valor),vCus):0;
   sec.push({id:'resumo',t:'Resumo do período',kpis:[...(uOn?[['Corridas (diário)',brl(vApps)+relCmp(vApps,P.apps)]]:[]),...(ifOn?[['Entregas (diário)',brl(vIf)+relCmp(vIf,P.ifo)]]:[]),...(caronaOn()?[['Viagens e caronas',brl(vCar)+relCmp(vCar,P.car)]]:[]),['Total para a meta',brl(vApps+vIf+vCar)+relCmp(vApps+vIf+vCar,P.apps+P.ifo+P.car)],['Meta prevista no período',brl(metaPrev)],['Meta atingida',metaPrev?fmtCell((vApps+vIf+vCar)/metaPrev,'pct'):'—'],['Custos do veículo',brl(vCus)+relCmp(vCus,P.cus)],['Resultado líquido',brl(vApps+vIf+vCar-vCus)+relCmp(vApps+vIf+vCar-vCus,P.apps+P.ifo+P.car-P.cus)],...kmK,...(usoTrab()?[['Alimentação (à parte, fora do resultado)',brl(sum(alimDesp().filter(r=>r.data>=F.de&&r.data<=F.ate),r=>r.valor))+relCmp(sum(alimDesp().filter(r=>r.data>=F.de&&r.data<=F.ate),r=>r.valor),P.alim)]]:[]),['Repasses recebidos',brl(sum(rep,r=>r.valor))],...(uOn?[['Viagens (Corridas)',vg],['Tempo online',minToHM(mn)],['R$ por hora',mn?brl(vApps/(mn/60)):'—'],['R$ por viagem',vg?brl(vApps/vg):'—']]:[])],nota:relPrevNota(P)+(KB.km>0?' Ganho por km = total para a meta ÷ km rodados; resultado líquido por km = resultado líquido ÷ km rodados. Km pelo '+KB.base+(KB.base.startsWith('od')?' (entre a primeira e a última leitura do período)':'')+'.':' Para ver o ganho por km, informe o km do veículo nos Custos ou o km nos lançamentos de ganhos.')});
   const meses=[...new Set(dias.map(d=>d.slice(0,7)))];
   sec.push({id:'mensal',t:'Mês a mês',nota:(uOn?'Corridas (Uber, 99, inDrive e outras) vem do diário de corridas; ':'')+'os repasses são o que caiu na conta e não somam na meta.',cols:[['Mês'],...(uOn?[['Corridas','money']]:[]),...(ifOn?[['Entregas','money']]:[]),...(caronaOn()?[['Carona','money']]:[]),['Total meta','money'],['Meta prevista','money'],['% da meta','pct'],['Repasses','money'],['Custos','money'],['Resultado','money']],
@@ -3361,6 +3362,7 @@ function relModelo(){
   const comb=cus.filter(r=>r.cat==='Combustível'),cl=comb.filter(ehLt),lt=sum(cl,r=>r.litros);
   sec.push({id:'custos',t:'Custos por categoria',kpis:[['Total de custos',brl(vCus)],[nomeEn(1),brl(sum(comb,r=>r.valor))],...(escopoEn().c?[['Litros abastecidos',lt?lt.toLocaleString('pt-BR')+' L':'—'],['Preço médio do litro',lt?brl(sum(cl,r=>r.valor)/lt):'—']]:[]),...(escopoEn().r?(()=>{const ck=comb.filter(r=>+r.kwh>0),kw=sum(ck,r=>r.kwh);return[['kWh recarregados',kw?kw.toLocaleString('pt-BR')+' kWh':'—'],['Preço médio do kWh',kw?brl(sum(ck,r=>r.valor)/kw):'—']]})():[]),['Custo por R$ 1 ganho',tot?brl(vCus/tot):'—']],
     cols:[['Categoria'],['Valor','money'],['% dos custos','pct'],['Lançamentos','int']],rows:Object.entries(cats).sort((a,b)=>b[1].v-a[1].v).map(([c,o])=>[c==='Combustível'?nomeEn(1):c,o.v,vCus?o.v/vCus:null,o.n])});
+  if(fora){const tx=avisoUso(fora)+' Veja a divisão em '+mvNome()+'.';sec.filter(x=>['lanc','resumo','custos'].includes(x.id)).forEach(x=>{x.nota=(x.nota?x.nota+' ':'')+tx;if(x.id==='resumo')x.aviso=tx})}
   if(F.plat==='Todas')sec.push(relSecComb(F));
   if(usoTrab()){const i=sec.findIndex(x=>x.id==='resumo');sec.splice(i<0?sec.length:i+1,0,relSecAlim(F))}
   sec.push({id:'veic',t:'Custo-benefício por veículo',cols:[['Veículo'],...(uOn?[['Corridas','money']]:[]),...(ifOn?[['Entregas','money']]:[]),...(caronaOn()?[['Carona','money']]:[]),['Custos','money'],['Saldo','money']],
@@ -3627,7 +3629,7 @@ async function exportarRel(fmt,btn,M0,fn0){
     if(fmt==='csv'){const s=M.sec[0];const q=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
       data='﻿'+[s.cols.map(c=>q(c[0])).join(';'),...s.rows.map(r=>r.map((v,i)=>{const t=s.cols[i][1];return q(typeof v==='string'?v:t==='money'?brl(v,1):t==='date'?fmtBR(v):v)}).join(';'))].join('\r\n')}
     else if(fmt==='xlsx'){await carregaLib('xlsx');const wb=XLSX.utils.book_new();const usados=new Set();
-      const resumo=[[M.titulo||'Relatório – Rodaliq'],[M.filtroTxt],[geradoEm],[]];M.sec.filter(s=>s.kpis).forEach(s=>{resumo.push([s.t]);s.kpis.forEach(k=>resumo.push([k[0],String(k[1]).replace(/<[^>]+>/g,'')]));resumo.push([])});
+      const resumo=[[M.titulo||'Relatório – Rodaliq'],[M.filtroTxt],[geradoEm],[]];M.sec.filter(s=>s.kpis).forEach(s=>{resumo.push([s.t]);s.kpis.forEach(k=>resumo.push([k[0],String(k[1]).replace(/<[^>]+>/g,'')]));if(s.aviso)resumo.push([s.aviso]);resumo.push([])});
       if(!M.__sel||M.sec.some(s=>s.kpis)){const ws0=XLSX.utils.aoa_to_sheet(resumo);ws0['!cols']=[{wch:32},{wch:24}];XLSX.utils.book_append_sheet(wb,ws0,'Resumo')} // V136: com seleção, o Resumo só existe se alguma seção marcada tem indicadores
       M.sec.filter(s=>s.cols).forEach(s=>{let nm=s.t.replace(/[\\/?*\[\]:]/g,' ').slice(0,31);while(usados.has(nm))nm=nm.slice(0,29)+'_2';usados.add(nm);
         const aoa=[s.cols.map(c=>c[0]),...(!s.rows.length&&M.area!=='Admin'?[[REL_VAZIO]]:[]),...s.rows.map(r=>r.map((v,i)=>{const t=s.cols[i][1];return v==null?'':typeof v==='string'?v:t==='date'?fmtBR(v):t==='hm'?minToHM(v):t==='money'?r2(v):t==='pct'?Math.round(v*1000)/1000:v}))];
@@ -8248,6 +8250,8 @@ function usoPct(r){ // fração de cada uso de um gasto; null = sem marcação
   if(u==='dividir'){const p=r.usoPct||{},t=+p.t||0,pe=+p.p||0,f=+p.f||0,tot=t+pe+f;return tot>0?{t:t/tot,p:pe/tot,f:f/tot}:null}
   return{t:u==='trabalho'?1:0,p:u==='pessoal'?1:0,f:u==='familia'?1:0}}
 const usoRot=r=>{if(!nivelVe('pessoal')||r.uso!=='dividir')return '';const u=usoPct(r);return u?'Dividido: '+[['t','trabalho'],['p','pessoal'],['f','família']].filter(([k])=>u[k]>0).map(([k,n])=>Math.round(u[k]*1000)/10+'% '+n).join(', ').replace(/\./g,','):''};
+const foraUso=(tot,trab)=>nivelVe('pessoal')&&usoTrab()&&tot-trab>=0.005?r2(tot-trab):0; // parte pessoal/família que não entra no resultado
+const avisoUso=v=>'Aqui entra só o custo do trabalho. Os '+brl(v)+' que você marcou como pessoal ou família não entram no resultado.';
 const despTrab=()=>todasDespesas().map(r=>{const u=usoPct(r);return u&&u.t<1?Object.assign({},r,{valor:(+r.valor||0)*u.t}):r});
 const mvFv=r=>!UI.mv||UI.mv==='Todos'||r.veiculo===UI.mv;
 const mvVeics=()=>!UI.mv||UI.mv==='Todos'||!VEICS().includes(UI.mv)?VEICS():[UI.mv];
