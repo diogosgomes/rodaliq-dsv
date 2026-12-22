@@ -3396,7 +3396,9 @@ function rcMedias(veic){
   const ok=r=>r.data>=ini&&(veic==='Todos'||r.veiculo===veic);
   const cor=S.tb_corridas.filter(ok),car=S.tb_carona.filter(ok),cus=S.tb_custos.filter(r=>ok(r)&&!ehAlim(r));
   const km=sum(cor,r=>r.km)+sum(car,r=>r.km),min=sum(cor,r=>r.min);
-  return{custoKm:km>0&&cus.length?sum(cus,r=>r.valor)/km:0,ganhoKm:km>0?(sum(cor,r=>r.valor)+sum(car,r=>r.valor))/km:0,ganhoH:min>0?sum(cor,r=>r.valor)/(min/60):0}}
+  // custo por km conta só o trabalho, igual ao Painel
+  const tot=sum(cus,r=>r.valor),trab=usoTrab()?sum(cus,r=>{const u=usoPct(r);return (+r.valor||0)*(u?u.t:1)}):tot;
+  return{fora:km>0?foraUso(tot,trab):0,custoKm:km>0&&cus.length?trab/km:0,ganhoKm:km>0?(sum(cor,r=>r.valor)+sum(car,r=>r.valor))/km:0,ganhoH:min>0?sum(cor,r=>r.valor)/(min/60):0}}
 function vRodaCalc(){
   const vs=VEICS(),R=UI.rc||(UI.rc={});
   if(!R.veic||!vs.includes(R.veic))R.veic=(vs.includes(UI.veic)?UI.veic:null)||(vs.includes(cfg().veiculoPadrao)?cfg().veiculoPadrao:vs[0])||'';
@@ -3426,7 +3428,8 @@ function vRodaCalc(){
       <div class="field"><label for="rcCu">Custo por km (R$)</label><input class="inp" id="rcCu" inputmode="decimal" placeholder="0,00" value="${f(R.custo)}"></div>
       <div id="rcEstW"><button type="button" class="btn sec sm" id="rcEstB" style="margin-top:8px;width:100%;white-space:normal;line-height:1.25">🧮 Estimar meu custo por km</button>
       <div class="small muted" style="margin-top:4px">Sem lançamentos ainda? O painel já vem preenchido com médias de mercado do seu veículo.</div></div>
-      <div class="small muted" style="margin-top:6px">Sai dos seus Custos e do km rodado nos últimos 90 dias. Você pode ajustar aqui. É uma estimativa: se você ainda não lançou todos os custos, o mínimo pode sair baixo.</div></div>
+      <div class="small muted" style="margin-top:6px">Sai dos seus Custos e do km rodado nos últimos 90 dias. Você pode ajustar aqui. É uma estimativa: se você ainda não lançou todos os custos, o mínimo pode sair baixo.</div>
+      <div class="small hidden" id="rcFora" style="margin-top:6px;font-weight:700"></div></div>
     <div class="card"><h3 style="margin:0 0 4px;font-size:15px">Sua meta</h3>
       <div class="field"><label for="rcMk">Ganho por km (R$)</label><input class="inp" id="rcMk" inputmode="decimal" placeholder="0,00" value="${f(R.mk)}"></div>
       <div class="field"><label for="rcMh">Ganho por hora (R$)</label><input class="inp" id="rcMh" inputmode="decimal" placeholder="0,00" value="${f(R.mh)}"></div>
@@ -3439,6 +3442,8 @@ function rcCalc(){
   {const w=document.getElementById('rcEstW');if(w)w.classList.toggle('hidden',!(ehPrincipal()||!(R.custo>0)||!!document.getElementById('rcEstTag')||!!document.getElementById('rcEst')))} // V110: botão sempre para o admin master principal; para os demais, só com o Custo por km vazio ou já estimado
   const set=(i,t)=>{const e=document.getElementById(i);if(e)e.textContent=t};
   const m=R.vv?2:1,km=R.ka+R.km*m,min=R.tv*m+R.es,h=min/60;
+  {const fe=document.getElementById('rcFora');if(fe){const md=rcMedias(R.veic||'Todos'),on=md.fora>0&&r2(md.custoKm)===r2(R.custo); // só enquanto o campo mostra a média dos lançamentos
+    fe.classList.toggle('hidden',!on);fe.textContent=on?'Aqui entra só o custo do trabalho. Os '+brl(md.fora)+' que você marcou como pessoal ou família não entram no custo por km.':''}}
   const pron=(R.km>0||R.tv>0)&&R.custo>0;
   const trk=document.getElementById('rcTrk'),pin=document.getElementById('rcPin'),ver=document.getElementById('rcVer');
   if(!pron){['rcSug','rcMin','rcLuc','rcKmT','rcTmp'].forEach(i=>set(i,'—'));{const co=document.getElementById('rcCo'),cm=document.getElementById('rcCoMsg');if(co)co.value='';if(cm)cm.textContent=''}if(R.km>0||R.tv>0){set('rcKmT',fmtNum(km)+' km');set('rcTmp',minToHM(min))} // km e tempo já aparecem mesmo antes do custo por km
