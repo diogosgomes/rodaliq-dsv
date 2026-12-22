@@ -2693,7 +2693,7 @@ function vPainel(){
   ${blocoTanque(ym)}
   ${bloco('🧾 Despesas e resultado do mês',filtroTxt,`
     ${(()=>{const ce=cardsExtras(ym,G,vMeta,vCus,res,cus,pd,ehMesAtual,decorridos,n).split(/§1|§2/);return `<div class="grid cards pdTop">
-    ${(()=>{const mu=cus.filter(r=>r.virtual);return kpi('Custos do veículo',brl(vCus),cus.length+(cus.length===1?' lançamento':' lançamentos')+(mu.length?'<br>inclui multas pagas '+brl(sum(mu,r=>r.valor)):'')+cmpMesPassado(ym,vCus)+(()=>{const f=foraUso(sum(custosMes(ym),r=>r.valor),vCus);return f?'<div style="margin-top:6px">'+avisoUso(f)+' <button class="lnk" data-mv="ir-mv">Veja a divisão em '+esc(mvNome())+'</button></div>':''})())})()}
+    ${(()=>{const mu=cus.filter(r=>r.virtual);return kpi('Custos do veículo',brl(vCus),cus.length+(cus.length===1?' lançamento':' lançamentos')+(mu.length?'<br>inclui multas pagas '+brl(sum(mu,r=>r.valor)):'')+cmpMesPassado(ym,vCus)+(()=>{const f=foraUso(sum(custosMes(ym),r=>r.valor),vCus);return f?'<div id="pnCustos" style="margin-top:6px">'+avisoUso(f)+' <button class="lnk" data-mv="ir-mv-uso">Veja a divisão em '+esc(mvNome())+'</button></div>':''})())})()}
     ${kpi('Resultado líquido',`<span class="${res>=0?'pos':'neg'}">${brl(res)}</span>`,'Ganhos'+(ifoodOn()?' (inclui entregas)':'')+(caronaOn()?' + viagens e caronas':'')+' − custos do veículo<br>'+brl(vMeta)+' (entradas do mês) − '+brl(vCus)+' (custos)','hl')}
     ${ce[0]}</div>${ce[1]}${ce[2]}`})()}
     ${(()=>{const cb=combMes(ym);let partes;if(G.fonte==='diário'){const c=doMes(S.tb_corridas,ym).filter(fVeic);partes=[...(uberOn()?porPlat(c.filter(fPlat),META_PLAT).filter(([,v],i)=>i<2||v):[]),...(ifoodOn()?[['Entregas',vIf]]:[]),...(caronaOn()?[['Carona',vCar]]:[])]}else partes=[...(uberOn()?[['Corridas (repasses)',G.valor]]:[]),...(ifoodOn()?[['Entregas',vIf]]:[]),...(caronaOn()?[['Carona',vCar]]:[])];
@@ -8325,7 +8325,9 @@ function mvDistribuicao(ym){
     <div class="small muted" style="margin:-2px 0 12px">${top(fx)||'Nenhum custo fixo'}</div>
     <div style="display:flex;justify-content:space-between;font-size:14px"><span>Custos variáveis</span><b class="num">${brl(M.variaveis)} · ${Math.round(M.variaveis/M.total*100)}%</b></div>${mvBar(M.variaveis/M.total*100)}
     <div class="small muted" style="margin:-2px 0 0">${top(vr)||'Nenhum custo variável'}</div></div>`}
-function mvUsoHtml(ym){
+// quem chegou pelo aviso do Painel ganha o botão de voltar neste cartão
+function mvUsoHtml(ym){const h=mvUsoCard(ym);return h.replace('<div class="card">','<div class="card" id="mvUso">'+(UI.voltaPainel?'<button type="button" class="btn sm" data-mv="volta-painel" style="margin:0 0 8px">← Voltar ao Painel</button>':''))}
+function mvUsoCard(ym){
   const M=mvMes(ym),U=M.uso,marc=U.t+U.p+U.f;
   if(!marc)return `<div class="card"><h2>Uso do veículo</h2><div class="small muted">Ao lançar um custo, marque se ele foi para ${usoTrab()?'trabalho, ':''}uso pessoal ou família. Aqui aparece a proporção de uso do mês.</div></div>`;
   const lin=(ic,t,v)=>`<div style="display:flex;justify-content:space-between;font-size:14px"><span><i aria-hidden="true">${ic}</i> ${t}</span><b class="num">${Math.round(v/marc*100)}% · ${brl(v)}</b></div>${mvBar(v/marc*100)}`;
@@ -8628,6 +8630,8 @@ $('#view').addEventListener('click',e=>{
   if(a==='passos'){if(ASSIST_ON)guiaEntregas();return}
   if(a==='ajuste')return formMvAjuste();
   if(a==='veicform')return formVeic();
+  if(a==='ir-mv-uso'){UI.voltaPainel=true;UI.tab='meuveiculo';render();const el=document.getElementById('mvUso');if(el)el.scrollIntoView({block:'center'});else window.scrollTo(0,0)}
+  if(a==='volta-painel'){UI.voltaPainel=false;UI.tab='painel';render();const el=document.getElementById('pnCustos');if(el)el.scrollIntoView({block:'center'});else window.scrollTo(0,0)}
   if(a==='ir-mv'){UI.tab='meuveiculo';render();window.scrollTo(0,0)}
   if(a==='ir-lemb'){mvBlocoSet('lembretes',1);UI.tab='meuveiculo';render();const el=document.getElementById('mvLemb');if(el)el.scrollIntoView({block:'start'});else window.scrollTo(0,0)}
   if(a==='ir-inicio'){UI.mes=mvInicio();render()}
@@ -8709,7 +8713,7 @@ function render(){
   if(RASTRO_TELAS.indexOf(UI.tab)>=0)rastro('abriu:'+UI.tab);
   if(!window.__paisAuto){window.__paisAuto=1;setTimeout(paisAuto,1500)}
   if(UI.tab==='admin')UI.tab='painel';
-  if(UI.tab!=='meuveiculo')UI.mvVj=5;
+  if(UI.tab!=='meuveiculo'){UI.mvVj=5;UI.voltaPainel=false}
   try{multasVis()}catch(e){}
   if((foraBR()&&['impostos','multas'].includes(UI.tab))||(UI.tab==='multas'&&semMultasV()))UI.tab='painel';
   // fora do nível: quem cai numa aba que não é sua vai para o Painel; o aviso de "indisponível" fica só para quando o nível muda com a pessoa já na tela
