@@ -944,6 +944,7 @@ body.prtOn #printHead .phS{font-size:11px}
         <button data-m="cnh">🚗 Meu perfil</button>
         <div class="sep"></div>
         <button data-m="out">↩ Sair</button>
+        <button data-m="outall">⏏ Sair de todos os aparelhos</button>
       </div>
     </div>
   </div>
@@ -997,7 +998,7 @@ body.prtOn #printHead .phS{font-size:11px}
 
 <script>
 "use strict";
-const VERSAO='V167';
+const VERSAO='V168';
 /* ---------- utilidades ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1651,9 +1652,13 @@ async function tsfPost(corpo){
 async function iniciar(){
   $('#lBtn').disabled=true;$('#lErr').textContent='Conectando…';
   if(!window.supabase){$('#lErr').textContent='Não foi possível conectar. Verifique a internet e recarregue a página.';return}
+  // sessão encerrada fora deste botão (outro aparelho, prazo): volta ao login com aviso, em vez de parecer logado
+  const temSessao=()=>{try{return Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k))}catch(e){return false}},tinha=temSessao();
   DB=supabase.createClient(SB_URL,SB_KEY);animCarrega();tsfPrepara();try{cadEstado()}catch(e){}
+  try{DB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&!NAV_SAIU&&LOGADO){NAV_SAIU=true;try{sessionStorage.setItem('rq_fim','1')}catch(e){}location.reload()}})}catch(e){}
   $('#lBtn').disabled=false;$('#lErr').textContent='';
-  try{const {data}=await DB.auth.getSession();let u=data&&data.session&&data.session.user;if(u){const vr=await DB.auth.getUser();if(vr&&vr.error&&(vr.error.status===401||vr.error.status===403)){try{await DB.auth.signOut()}catch(e2){}u=null}}if(u){UID=u.id;LOGADO=u.email;CAD=u.created_at?new Date(u.created_at).toISOString():null;entrar(null)}}catch(e){}
+  try{const {data}=await DB.auth.getSession();let u=data&&data.session&&data.session.user;if(u){const vr=await DB.auth.getUser();if(vr&&vr.error&&(vr.error.status===401||vr.error.status===403)){try{await DB.auth.signOut({scope:'local'})}catch(e2){}u=null}}if(u){UID=u.id;LOGADO=u.email;CAD=u.created_at?new Date(u.created_at).toISOString():null;entrar(null)}}catch(e){}
+  try{if(!LOGADO&&(sessionStorage.getItem('rq_fim')||(tinha&&!temSessao())))$('#lErr').textContent='Sua sessão terminou. Entre de novo para continuar.';sessionStorage.removeItem('rq_fim')}catch(e){}
 }
 $('#fLogin').onsubmit=async e=>{
   e.preventDefault();const u=$('#lUser').value.trim().toLowerCase(),p=$('#lPass').value;$('#lErr').textContent='';
@@ -1682,7 +1687,17 @@ async function entrar(evento){
   await carregar();PF_CARGA=pfCarrega();try{await Promise.race([PF_CARGA,new Promise(r=>setTimeout(r,4000))])}catch(e){}try{render()}finally{tabsOcultas()}if(A)A.revela();bkaAtualiza();ouvirNovidades();invAdminInit();carregaPerfil();ajuCarregar();navInicia();checarExclusao().then(async bloq=>{if(bloq)return;await checarTrocaSenha();checarTermos().then(async()=>{try{await PF_CARGA;await pfAuto();await usoPergunta()}catch(e){}checarPrimeiroAcesso()})});
   if(evento)audit(evento,'Acesso','Login de '+LOGADO);
 }
-async function sair(){NAV_SAIU=true;try{sessionStorage.removeItem('rq_nav')}catch(e){}await audit('Saída','Acesso','Logout de '+LOGADO);try{await DB.auth.signOut()}catch(e){}location.reload()}
+async function sair(){NAV_SAIU=true;try{sessionStorage.removeItem('rq_nav')}catch(e){}await audit('Saída','Acesso','Logout de '+LOGADO);try{await DB.auth.signOut({scope:'local'})}catch(e){}location.reload()}
+
+// V168: encerra a sessão em todos os aparelhos da conta (ex.: celular perdido)
+async function sairTodos(){
+  if(!await confirma('O acesso é encerrado neste e em todos os outros aparelhos (os outros saem em até 1 hora). Para voltar a usar, será preciso entrar de novo.','Sair de todos',{titulo:'Sair de todos os aparelhos?',perigo:true}))return;
+  if(!invProd()){sair();return}
+  NAV_SAIU=true;
+  await audit('Saída','Acesso','Saída de todos os aparelhos pedida por '+LOGADO);
+  let falhou=false;try{const {error}=await DB.auth.signOut({scope:'global'});falhou=!!error}catch(e){falhou=true}
+  if(falhou){NAV_SAIU=false;toast('Não foi possível sair de todos agora. Verifique a internet e tente de novo.');return}
+  try{sessionStorage.removeItem('rq_nav')}catch(e){}location.reload()}
 
 /* ---------- regras de negócio ---------- */
 const VEICS=()=>cfg().veiculos.map(v=>v.nome);
@@ -3885,7 +3900,7 @@ function telaDesativada(){document.querySelectorAll('.ov').forEach(o=>o.remove()
 async function excPedirReativacao(){
   if(!invProd()){await DB.doc('exclusoes/'+EXC_MEU.id).update({reativacao_pedida_em:new Date().toISOString()});return}
   const {error}=await DB.rpc('rodaliq_pedir_reativacao');if(error)throw error}
-function sairSemAudit(){NAV_SAIU=true;try{sessionStorage.removeItem('rq_nav')}catch(e){}if(invProd()&&DB&&DB.auth)DB.auth.signOut().finally(()=>location.reload());else location.reload()}
+function sairSemAudit(){NAV_SAIU=true;try{sessionStorage.removeItem('rq_nav')}catch(e){}if(invProd()&&DB&&DB.auth)DB.auth.signOut({scope:'local'}).finally(()=>location.reload());else location.reload()}
 function avisoExclusao(){const el=$('#excAviso');if(!el)return;const p=EXC_MEU&&EXC_MEU.status==='novo'?EXC_MEU:null;el.classList.toggle('hidden',!p);
   el.innerHTML=p?`🗑 Pedido de exclusão da conta enviado em ${fmtBR(String(p.criado_em).slice(0,10))}. Você pode continuar usando o app até o acesso ser desativado. <button type="button" class="lnk" id="excDesistir">Desistir do pedido</button>`:'';
   const b=el.querySelector('#excDesistir');if(b)b.onclick=async()=>{if(!await confirma('Desistir do pedido de exclusão da sua conta? Tudo continua como está.','Desistir do pedido'))return;
@@ -8860,7 +8875,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#fabWrap'))$('#fabMe
 $('#optBtn').onclick=e=>{e.stopPropagation();$('#bellMenu').classList.add('hidden');$('#perfMenu').classList.add('hidden');const m=$('#optMenu');m.classList.toggle('hidden');if(!m.classList.contains('hidden'))posMenu(m,$('#optBtn'))};
 window.addEventListener('scroll',()=>{['bellMenu','optMenu','perfMenu'].forEach(id=>{const m=document.getElementById(id);if(m&&!m.classList.contains('hidden')&&window.innerWidth<=640)posMenu(m,document.getElementById(id==='bellMenu'?'bellBtn':id==='perfMenu'?'perfBtn':'optBtn'))})},{passive:true});
 document.addEventListener('click',e=>{if(!e.target.closest('#optWrap'))$('#optMenu').classList.add('hidden');if(!e.target.closest('#perfWrap'))$('#perfMenu').classList.add('hidden');if(!e.target.closest('#bellWrap'))$('#bellMenu').classList.add('hidden')});
-const MENU_ACOES={foto:formFoto,falar:formFalar,apoio:formApoiar,corrigir:async()=>{try{await ajuCarregar()}catch(e){}formCorrigir()},excluir:formExcluirConta,cfg:formCfg,veic:formVeic,perc:formPercursos,parc:formParceiros,cnh:formCnh,tema:formTema,onb:()=>primeiroAcesso(false),termos:()=>verTermos(),aud:verAuditoria,pass:formSenha,mfa:mfaTela,prevap:()=>prevApoiador(true),avisos:()=>formAvisos(),exp:exportar,imp:()=>$('#impFile').click(),desf:desfazImportacao,out:sair};
+const MENU_ACOES={foto:formFoto,falar:formFalar,apoio:formApoiar,corrigir:async()=>{try{await ajuCarregar()}catch(e){}formCorrigir()},excluir:formExcluirConta,cfg:formCfg,veic:formVeic,perc:formPercursos,parc:formParceiros,cnh:formCnh,tema:formTema,onb:()=>primeiroAcesso(false),termos:()=>verTermos(),aud:verAuditoria,pass:formSenha,mfa:mfaTela,prevap:()=>prevApoiador(true),avisos:()=>formAvisos(),exp:exportar,imp:()=>$('#impFile').click(),desf:desfazImportacao,out:sair,outall:sairTodos};
 const menuClique=id=>e=>{const b=e.target.closest('[data-m]');if(!b)return;$(id).classList.add('hidden');const f=MENU_ACOES[b.dataset.m];if(f)f()};
 $('#optMenu').onclick=menuClique('#optMenu');
 $('#perfMenu').onclick=menuClique('#perfMenu');
