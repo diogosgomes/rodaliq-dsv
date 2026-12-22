@@ -2699,7 +2699,8 @@ function vPainel(){
     ${ce[0]}</div>${ce[1]}${ce[2]}`})()}
     ${(()=>{const cb=combMes(ym);let partes;if(G.fonte==='diário'){const c=doMes(S.tb_corridas,ym).filter(fVeic);partes=[...(uberOn()?porPlat(c.filter(fPlat),META_PLAT).filter(([,v],i)=>i<2||v):[]),...(ifoodOn()?[['Entregas',vIf]]:[]),...(caronaOn()?[['Carona',vCar]]:[])]}else partes=[...(uberOn()?[['Corridas (repasses)',G.valor]]:[]),...(ifoodOn()?[['Entregas',vIf]]:[]),...(caronaOn()?[['Carona',vCar]]:[])];
       const ab=custosMes(ym).filter(r=>r.cat==='Combustível'),en=escopoEn();
-      const kComb=kpi((en.r&&!en.c?'⚡ ':'⛽ ')+nomeEn(1),brl(cb),detEn(ab)||(en.r&&!en.c?'Nenhuma recarga lançada no mês':en.r?'Nenhum abastecimento ou recarga lançado no mês':'Nenhum abastecimento lançado no mês'));
+      const fc=foraUso(cb,sum(doMes(despTrab(),ym).filter(fVeic).filter(r=>r.cat==='Combustível'),r=>r.valor)); // o quadro mostra tudo o que foi abastecido
+      const kComb=kpi((en.r&&!en.c?'⚡ ':'⛽ ')+nomeEn(1),brl(cb),(detEn(ab)||(en.r&&!en.c?'Nenhuma recarga lançada no mês':en.r?'Nenhum abastecimento ou recarga lançado no mês':'Nenhum abastecimento lançado no mês'))+(fc?'<br><b>Inclui '+brl(fc)+' de uso pessoal ou família.</b>':''));
       return `<div class="par">${kComb}${kpiComb('Ganhos × '+nomeEn(),'o total do mês ('+[...(uberOn()?['Corridas']:[]),...(ifoodOn()?['Entregas']:[]),...(caronaOn()?['viagens e caronas']:[])].join(' + ')+')',G.valor+vCar+vIf,cb,partes,'',ym)}</div>`})()}`)}
   <div class="grid two" style="margin-bottom:12px">
     <div class="card"><h2>Meta diária no mês</h2><div class="cal">${cal}</div>
