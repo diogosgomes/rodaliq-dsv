@@ -999,7 +999,7 @@ body.prtOn #printHead .phS{font-size:11px}
 
 <script>
 "use strict";
-const VERSAO='V168';
+const VERSAO='V169';
 /* ---------- utilidades ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2004,7 +2004,7 @@ function openForm({titulo,sub,subNota,campos,val={},onSave,onDel}){
     let inp;
     if(c.t==='select'){inp=`<select class="inp" id="${id}"${req}>${c.op.map(o=>o===SEP_OP?'<hr>':`<option${c.k==='cat'?` value="${esc(o)}"`:''}${String(o)===String(v)?' selected':''}>${esc(c.k==='cat'?catRot(o):o)}</option>`).join('')}</select>`;
       if(vbtn)inp=`<div class="veRow">${inp}<button type="button" class="btn sec sm veNovo" data-vnovo="${id}" aria-label="Cadastrar um novo veículo">＋ Novo<span class="vnX">&nbsp;veículo</span></button></div>`}
-    else if(c.t==='textarea')inp=`<textarea class="inp" id="${id}" rows="3">${esc(v)}</textarea>`;
+    else if(c.t==='textarea')inp=`<textarea class="inp" id="${id}" rows="3"${c.ph?` placeholder="${esc(c.ph)}"`:''}${c.max?` maxlength="${c.max}"`:''}>${esc(v)}</textarea>`;
     else if(c.t==='date')inp=`<div class="kmRow"><input class="inp" type="date" id="${id}" value="${esc(v)}" max="${c.allowFuture?'':hoje()}"${req}><button type="button" class="kmBtn" data-cal="${id}" title="Abrir o calendário" aria-label="Abrir o calendário">\u{1F4C5}</button></div>${c.quick?`<div style="display:flex;gap:8px;margin-top:6px"><button type="button" class="btn sec sm" data-dq="${id}" data-off="0">Hoje</button><button type="button" class="btn sec sm" data-dq="${id}" data-off="-1">Ontem</button></div>`:''}`;
     else if(c.t==='money')inp=`<input class="inp num" inputmode="decimal" id="${id}" value="${v===''||v==null?'':brl(v,1)}" placeholder="0,00"${req}>`;
     else if(c.t==='time')inp=`<input class="inp num" inputmode="numeric" id="${id}" value="${esc(v)}" placeholder="hh:mm" maxlength="6">`;
@@ -3643,7 +3643,7 @@ async function exportarRel(fmt,btn,M0,fn0){
       M.sec.filter(s=>s.cols).forEach(s=>{let nm=s.t.replace(/[\\/?*\[\]:]/g,' ').slice(0,31);while(usados.has(nm))nm=nm.slice(0,29)+'_2';usados.add(nm);
         const aoa=[s.cols.map(c=>c[0]),...(!s.rows.length&&M.area!=='Admin'?[[REL_VAZIO]]:[]),...s.rows.map(r=>r.map((v,i)=>{const t=s.cols[i][1];return v==null?'':typeof v==='string'?v:t==='date'?fmtBR(v):t==='hm'?minToHM(v):t==='money'?r2(v):t==='pct'?Math.round(v*1000)/1000:v}))];
         const ws=XLSX.utils.aoa_to_sheet(aoa);s.cols.forEach((c,ci)=>{for(let ri=1;ri<aoa.length;ri++){const cell=ws[XLSX.utils.encode_cell({r:ri,c:ci})];if(cell&&typeof cell.v==='number')cell.z=c[1]==='money'?'#,##0.00':c[1]==='pct'?'0.0%':'0'}});
-        ws['!cols']=s.cols.map(c=>({wch:Math.max(12,c[0].length+2,c[0]==='Detalhes'||c[0]==='Motivo'||c[0]==='Descrição da Infração'||c[0]==='Local da Infração'?40:0)}));XLSX.utils.book_append_sheet(wb,ws,nm)});
+        ws['!cols']=s.cols.map(c=>({wch:Math.max(12,c[0].length+2,c[0]==='Detalhes'||c[0]==='Motivo'||c[0]==='Descrição da Infração'||c[0]==='Local da Infração'||c[0]==='Observação'?40:0)}));XLSX.utils.book_append_sheet(wb,ws,nm)});
       data=new Uint8Array(XLSX.write(wb,{bookType:'xlsx',type:'array'}))}
     else if(fmt==='pdf'){await carregaLib('jspdf');await carregaLib('autotable');const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
       const lg=await logoRelPng(),dy=lg?44:0;if(lg)doc.addImage(lg.url,'PNG',40,22,150,Math.round(150*lg.h/lg.w));
@@ -8474,7 +8474,7 @@ function formViagem(r,modo){
   const lcs=mvCustosLanc(r).map(id=>S.tb_custos.find(c=>c.id===id)),inicial=novo||!!r.marcar||r.status==='plan';
   const defP=inicial?true:lcs.some(c=>c&&c.cat!=='Combustível'),defC=inicial?!logaAbast(r.veiculo):lcs.some(c=>c&&c.cat==='Combustível');let cMan=false;
   const f=openForm({titulo:'Viagem',sub:'',
-    campos:[{k:'nome',l:'Nome da viagem',t:'text',req:1,full:1,ph:'Ex.: Fim de semana na serra'},{k:'data',l:'Data',t:'date',req:1,allowFuture:1,quick:1},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()},
+    campos:[{k:'nome',l:'Nome da viagem',t:'text',req:1,full:1,ph:'Ex.: Fim de semana na serra'},{k:'obs',l:'Observação (opcional)',t:'textarea',full:1,max:300,ph:'Ex.: almoço no shopping e compras para casa'},{k:'data',l:'Data',t:'date',req:1,allowFuture:1,quick:1},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()},
       {k:'km',l:'Distância total (ida e volta, km)',t:'num',req:1},{k:'comb',l:'Combustível (R$)',t:'money'},{k:'ped',l:'Pedágio e estacionamento (R$)',t:'money'},{k:'outros',l:'Outros gastos (R$)',t:'money'},{k:'pessoas',l:'Quantas pessoas vão? (opcional)',t:'int'},
       {k:'desg',l:'Desgaste do veículo (R$)',t:'money',full:1,help:'Deixe em branco para o Rodaliq calcular pela sua manutenção e depreciação. Só calcula com 2 ou mais leituras de km nos custos.'},
       {k:'uso',l:'Uso do gasto',t:'select',op:[USO_LBL.familia,USO_LBL.pessoal],full:1}],
@@ -8482,7 +8482,8 @@ function formViagem(r,modo){
     onSave:o=>{const nome=String(o.nome||'').trim();if(!nome)return 'Dê um nome à viagem.';if(!o.veiculo)return 'Cadastre o veículo para salvar a viagem.';if(!(o.km>0))return 'Informe a distância da viagem.';
       if(modo==='feita'&&String(o.data)>hoje())return 'Uma viagem feita não pode ter data futura. Use “Vou fazer (simular)”.';
       const lancP=modo==='feita'&&!!(f.ov.querySelector('#vgLanc')&&f.ov.querySelector('#vgLanc').checked),lancC=modo==='feita'&&!!(f.ov.querySelector('#vgLancC')&&f.ov.querySelector('#vgLancC').checked),lanc=lancP||lancC,uso=usoCod(o.uso)==='pessoal'?'pessoal':'familia';
-      const l=cfg().viagens||(cfg().viagens=[]),reg={id:r.id||uid('vg'),nome,data:o.data,veiculo:o.veiculo,km:o.km,comb:modo==='plan'&&o.comb==null?null:(o.comb||0),ped:o.ped||0,outros:o.outros||0,pessoas:o.pessoas>0?o.pessoas:null,desg:o.desg==null?null:o.desg,status:modo,usoLanc:uso,...(est.on&&o.comb>0?{combEst:true}:{})},i=l.findIndex(x=>x.id===reg.id);
+      const obs=String(o.obs||'').trim().slice(0,300);
+      const l=cfg().viagens||(cfg().viagens=[]),reg={id:r.id||uid('vg'),nome,...(obs?{obs}:{}),data:o.data,veiculo:o.veiculo,km:o.km,comb:modo==='plan'&&o.comb==null?null:(o.comb||0),ped:o.ped||0,outros:o.outros||0,pessoas:o.pessoas>0?o.pessoas:null,desg:o.desg==null?null:o.desg,status:modo,usoLanc:uso,...(est.on&&o.comb>0?{combEst:true}:{})},i=l.findIndex(x=>x.id===reg.id);
       if(modo==='feita'){mvCustosLanc(r).forEach(id=>remover('tb_custos',id));reg.custoIds=[];
         if(lanc){const base={data:o.data,veiculo:o.veiculo,uso,obs:'Viagem: '+nome};
           [['Combustível',reg.comb,'Combustível da viagem'+(reg.combEst?' (estimado)':''),lancC],['Estacionamento',reg.ped,'Pedágio e estacionamento da viagem',lancP],['Outros',reg.outros,'Outros gastos da viagem',lancP]].forEach(([cat,v,desc,on])=>{if(on&&v>0){const id=uid('k');reg.custoIds.push(id);upsert('tb_custos',Object.assign({id,cat,valor:v,desc:desc+' · '+nome},base))}})}}
@@ -8523,7 +8524,7 @@ function mvViagensHtml0(){
     <div class="small" style="background:var(--blueSoft,#eef4ff);border-radius:10px;padding:10px;margin:6px 0 8px;line-height:1.5"><b>Como usar</b><br>• <b>Custos:</b> o que você já pagou.${recVe('reservas')?'<br>• <b>Despesas programadas:</b> o que ainda vai pagar (IPVA, seguro, revisão).':''}<br>• <b>Viagens:</b> quanto custa uma viagem, simulada ou feita. Ao registrar uma viagem feita, você escolhe o que entra em Custos. Se já lança os abastecimentos, deixe o combustível de fora para não contar duas vezes.</div>`;
   if(!L.length)return h+`<div class="small muted">Vai viajar? Toque em “＋ Simular” para ver quanto vai custar. Já viajou? Registre a viagem feita. É só o seu custo: sem ganhos e sem divisão com passageiros.</div></div>`;
   L.slice(0,NV).forEach(v=>{const T=mvViagemTotal(v),pl=v.status==='plan',lc=mvCustosLanc(v).length;
-    h+=`<div class="row"><div class="main"><b>${esc(v.nome)}</b> <span class="tag ${pl?'a':'g'}">${pl?'📝 Planejada':'✔ Feita'}</span><br><span class="small muted">${fmtBR(v.data)} · ${fmtNum(v.km)} km · ${esc(v.veiculo)}${lc?' · lançada em Custos':''}</span></div><div class="num" style="text-align:right"><b>${pl?'≈ ':''}${brl(T.total)}</b><br><span class="small muted">${v.km?brl(T.total/v.km)+' por km':''}${v.pessoas>1?(v.km?' · ':'')+brl(T.total/v.pessoas)+' por pessoa':''}</span></div></div>
+    h+=`<div class="row"><div class="main"><b>${esc(v.nome)}</b> <span class="tag ${pl?'a':'g'}">${pl?'📝 Planejada':'✔ Feita'}</span><br><span class="small muted">${fmtBR(v.data)} · ${fmtNum(v.km)} km · ${esc(v.veiculo)}${lc?' · lançada em Custos':''}</span>${v.obs?`<div class="small" style="margin-top:3px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(v.obs)}</div>`:''}</div><div class="num" style="text-align:right"><b>${pl?'≈ ':''}${brl(T.total)}</b><br><span class="small muted">${v.km?brl(T.total/v.km)+' por km':''}${v.pessoas>1?(v.km?' · ':'')+brl(T.total/v.pessoas)+' por pessoa':''}</span></div></div>
       <div class="small muted" style="margin:-4px 0 6px 2px">Combustível ${brl(T.comb)}${T.ce||v.combEst?' (estimado)':''} · pedágio e estacionamento ${brl(v.ped||0)} · outros ${brl(v.outros||0)} · desgaste ${T.desg?brl(T.desg)+(T.auto?' (estimado)':''):'—'}</div>
       <div class="mvAc">${pl?`<button type="button" class="btn sm" data-mv="feita-viagem:${esc(v.id)}">✔ Marcar como feita</button>`:''}<button type="button" class="btn sec sm mvIc" data-mv="ed-viagem:${esc(v.id)}" aria-label="Editar ${esc(v.nome)}" title="Editar">✎</button><button type="button" class="btn sec sm mvIc" data-mv="ex-viagem:${esc(v.id)}" aria-label="Excluir ${esc(v.nome)}" title="Excluir">🗑</button></div>`});
   return h+(L.length>5?`<div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:10px">${L.length>NV?`<button type="button" class="btn sec sm" data-mv="vj-mais">Mostrar mais (${L.length-NV} ${L.length-NV===1?'restante':'restantes'})</button>`:''}${NV>5?`<button type="button" class="btn sec sm" data-mv="vj-menos">Mostrar menos</button>`:''}</div><div class="small muted" style="text-align:center;margin-top:6px">Mostrando ${Math.min(NV,L.length)} de ${L.length}.</div>`:'')+'</div>'}
@@ -8671,8 +8672,8 @@ function relModeloPessoal(){
   if(tj.length)sec.push({id:'trajetos',t:'Trajetos da rotina',nota:'Custo mensal = km por dia × dias por mês × custo por km do veículo (últimos 12 meses). Vale a rotina que estava ativa no fim do período; o valor em reais usa o custo por km atual e é uma estimativa.',cols:[['Trajeto'],['Veículo'],['Km por dia'],['Dias por mês','int'],['Custo por mês','money']],
     rows:tj.map(t=>{const m=mvTrajMes(t,F.ate.slice(0,7));return m?[t.nome,t.veiculo,fmtNum(m.v.km),m.v.dias,m.mes]:null}).filter(Boolean)});
   const vg=mvViagens().filter(v=>v.status!=='plan'&&v.data>=F.de&&v.data<=F.ate&&relFv(F)(v)).sort((a,b)=>b.data.localeCompare(a.data));
-  if(vg.length)sec.push({id:'viagens',t:'Viagens pessoais',nota:'Só o custo da viagem. Desgaste estimado = (manutenção + depreciação dos últimos 12 meses) ÷ km do período.',cols:[['Data','date'],['Viagem'],['Veículo'],['Km'],['Combustível','money'],['Pedágio e estac.','money'],['Outros','money'],['Desgaste','money'],['Total','money']],
-    rows:vg.map(v=>{const T=mvViagemTotal(v);return[v.data,v.nome,v.veiculo,fmtNum(v.km),v.comb||0,v.ped||0,v.outros||0,T.desg||null,T.total]})});
+  if(vg.length)sec.push({id:'viagens',t:'Viagens pessoais',nota:'Só o custo da viagem. Desgaste estimado = (manutenção + depreciação dos últimos 12 meses) ÷ km do período.',cols:[['Data','date'],['Viagem'],['Observação'],['Veículo'],['Km'],['Combustível','money'],['Pedágio e estac.','money'],['Outros','money'],['Desgaste','money'],['Total','money']],
+    rows:vg.map(v=>{const T=mvViagemTotal(v);return[v.data,v.nome,v.obs||'',v.veiculo,fmtNum(v.km),v.comb||0,v.ped||0,v.outros||0,T.desg||null,T.total]})});
   sec.push({id:'multas',t:'Multas e pontos na CNH',nota:'Filtradas pela data da infração. Os pontos expiram 12 meses após a data da infração. '+TXT_SEM_ORGAO_TXT,cols:[['Data da infração','date'],['Descrição da Infração'],['Veículo'],['Responsável pela Infração'],['Pontuação Infração','int'],['Pontos expiram em','date'],['Situação dos pontos'],['Valor pago/devido','money'],['Pagamento']],
     rows:mul.map(r=>{const st=statusMulta(r);return[r.ocorr,r.motivo,r.veiculo,r.infrator||'',r.pontos||0,r.pontos?st.exp:null,!r.pontos?'Sem pontos':st.ativa?'Ativos':'Expirados',r.vPago??r.vDesc??r.vOrig,r.pagto?'Paga em '+fmtBR(r.pagto):'A pagar']})});
   return{F,sec,lanc:sec[0],titulo:'Rodaliq — Custo do meu veículo'+(mvAmplo()?' · uso pessoal':''),filtroTxt:`Período ${fmtBR(F.de)} a ${fmtBR(F.ate)} · ${relVTxt(F)}`};
