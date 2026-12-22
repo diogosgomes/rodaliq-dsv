@@ -3334,6 +3334,12 @@ function relDados(){
   return{F,cor,ifc,car,rep,cus,mul};
 }
 const relModeloAtivo=()=>{const M=usoTrab()?relModelo():relModeloPessoal();relGraficos(M.sec);return M};
+// seção das viagens pessoais feitas: a mesma para os dois relatórios
+function relSecViagens(F,nota){
+  const vg=mvViagens().filter(v=>v.status!=='plan'&&v.data>=F.de&&v.data<=F.ate&&relFv(F)(v)).sort((a,b)=>b.data.localeCompare(a.data));
+  if(!vg.length)return null;
+  return{id:'viagens',t:'Viagens pessoais',nota,cols:[['Data','date'],['Viagem'],['Observação'],['Veículo'],['Km'],['Combustível','money'],['Pedágio e estac.','money'],['Outros','money'],['Desgaste','money'],['Total','money']],
+    rows:vg.map(v=>{const T=mvViagemTotal(v);return[v.data,v.nome,v.obs||'',v.veiculo,fmtNum(v.km),v.comb||0,v.ped||0,v.outros||0,T.desg||null,T.total]})}}
 function relModelo(){
   const D=relDados(),{F,cor,ifc,car,rep,cus,mul}=D,meta=cfg().metaDiaria;
   const vIf=sum(ifc,r=>r.valor),ifOn=ifoodOn(),uOn=uberOn();
@@ -3367,6 +3373,7 @@ function relModelo(){
   sec.push({id:'custos',t:'Custos por categoria',kpis:[['Total de custos',brl(vCus)],[nomeEn(1),brl(sum(comb,r=>r.valor))],...(escopoEn().c?[['Litros abastecidos',lt?lt.toLocaleString('pt-BR')+' L':'—'],['Preço médio do litro',lt?brl(sum(cl,r=>r.valor)/lt):'—']]:[]),...(escopoEn().r?(()=>{const ck=comb.filter(r=>+r.kwh>0),kw=sum(ck,r=>r.kwh);return[['kWh recarregados',kw?kw.toLocaleString('pt-BR')+' kWh':'—'],['Preço médio do kWh',kw?brl(sum(ck,r=>r.valor)/kw):'—']]})():[]),['Custo por R$ 1 ganho',tot?brl(vCus/tot):'—']],
     cols:[['Categoria'],['Valor','money'],['% dos custos','pct'],['Lançamentos','int']],rows:Object.entries(cats).sort((a,b)=>b[1].v-a[1].v).map(([c,o])=>[c==='Combustível'?nomeEn(1):c,o.v,vCus?o.v/vCus:null,o.n])});
   if(fora){const tx=avisoUso(fora)+' Veja a divisão em '+mvNome()+'.';sec.filter(x=>['lanc','resumo','custos'].includes(x.id)).forEach(x=>{x.nota=(x.nota?x.nota+' ':'')+tx;if(x.id==='resumo')x.aviso=tx})}
+  if(nivelVe('pessoal')){const sv=relSecViagens(F,'Só o custo da viagem, sem somar de novo nos totais. Desgaste estimado = (manutenção + depreciação dos últimos 12 meses) ÷ km do período.');if(sv)sec.push(sv)}
   if(F.plat==='Todas')sec.push(relSecComb(F));
   if(usoTrab()){const i=sec.findIndex(x=>x.id==='resumo');sec.splice(i<0?sec.length:i+1,0,relSecAlim(F))}
   sec.push({id:'veic',t:'Custo-benefício por veículo',cols:[['Veículo'],...(uOn?[['Corridas','money']]:[]),...(ifOn?[['Entregas','money']]:[]),...(caronaOn()?[['Carona','money']]:[]),['Custos','money'],['Saldo','money']],
@@ -8671,9 +8678,7 @@ function relModeloPessoal(){
   const tj=mvTrajetos().filter(relFv(F));
   if(tj.length)sec.push({id:'trajetos',t:'Trajetos da rotina',nota:'Custo mensal = km por dia × dias por mês × custo por km do veículo (últimos 12 meses). Vale a rotina que estava ativa no fim do período; o valor em reais usa o custo por km atual e é uma estimativa.',cols:[['Trajeto'],['Veículo'],['Km por dia'],['Dias por mês','int'],['Custo por mês','money']],
     rows:tj.map(t=>{const m=mvTrajMes(t,F.ate.slice(0,7));return m?[t.nome,t.veiculo,fmtNum(m.v.km),m.v.dias,m.mes]:null}).filter(Boolean)});
-  const vg=mvViagens().filter(v=>v.status!=='plan'&&v.data>=F.de&&v.data<=F.ate&&relFv(F)(v)).sort((a,b)=>b.data.localeCompare(a.data));
-  if(vg.length)sec.push({id:'viagens',t:'Viagens pessoais',nota:'Só o custo da viagem. Desgaste estimado = (manutenção + depreciação dos últimos 12 meses) ÷ km do período.',cols:[['Data','date'],['Viagem'],['Observação'],['Veículo'],['Km'],['Combustível','money'],['Pedágio e estac.','money'],['Outros','money'],['Desgaste','money'],['Total','money']],
-    rows:vg.map(v=>{const T=mvViagemTotal(v);return[v.data,v.nome,v.obs||'',v.veiculo,fmtNum(v.km),v.comb||0,v.ped||0,v.outros||0,T.desg||null,T.total]})});
+  const sv=relSecViagens(F,'Só o custo da viagem. Desgaste estimado = (manutenção + depreciação dos últimos 12 meses) ÷ km do período.');if(sv)sec.push(sv);
   sec.push({id:'multas',t:'Multas e pontos na CNH',nota:'Filtradas pela data da infração. Os pontos expiram 12 meses após a data da infração. '+TXT_SEM_ORGAO_TXT,cols:[['Data da infração','date'],['Descrição da Infração'],['Veículo'],['Responsável pela Infração'],['Pontuação Infração','int'],['Pontos expiram em','date'],['Situação dos pontos'],['Valor pago/devido','money'],['Pagamento']],
     rows:mul.map(r=>{const st=statusMulta(r);return[r.ocorr,r.motivo,r.veiculo,r.infrator||'',r.pontos||0,r.pontos?st.exp:null,!r.pontos?'Sem pontos':st.ativa?'Ativos':'Expirados',r.vPago??r.vDesc??r.vOrig,r.pagto?'Paga em '+fmtBR(r.pagto):'A pagar']})});
   return{F,sec,lanc:sec[0],titulo:'Rodaliq — Custo do meu veículo'+(mvAmplo()?' · uso pessoal':''),filtroTxt:`Período ${fmtBR(F.de)} a ${fmtBR(F.ate)} · ${relVTxt(F)}`};
