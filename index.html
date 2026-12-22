@@ -8276,7 +8276,7 @@ function mvDesgasteKm(v){ // desgaste por km = (manutenção dos últimos 12 mes
 function mvMes(ym){
   const L=doMes(todasDespesas(),ym).filter(mvFv),total=sum(L,r=>r.valor),fixos=sum(L.filter(r=>MV_FIXAS.includes(r.cat)),r=>r.valor);
   const cats={};L.forEach(r=>{cats[r.cat]=(cats[r.cat]||0)+(+r.valor||0)});
-  const uso={t:0,p:0,f:0,sem:0};L.forEach(r=>{const u=usoPct(r),v=+r.valor||0;if(!u){uso.sem+=v;return}uso.t+=v*u.t;uso.p+=v*u.p;uso.f+=v*u.f});
+  const uso={t:0,p:0,f:0,sem:0,multa:0};L.forEach(r=>{const u=usoPct(r),v=+r.valor||0;if(!u){if(r.virtual&&r.cat==='Multa')uso.multa+=v;else uso.sem+=v;return}uso.t+=v*u.t;uso.p+=v*u.p;uso.f+=v*u.f});
   return{L,total,fixos,variaveis:total-fixos,cats,uso}}
 const mvBar=(p)=>`<div style="height:8px;background:var(--line);border-radius:4px;margin:3px 0 6px"><div style="width:${Math.max(0,Math.min(100,p))}%;height:8px;background:var(--ink);border-radius:4px"></div></div>`;
 function mvChips(){const vs=VEICS();if(vs.length<2)return '';
@@ -8334,6 +8334,7 @@ function mvUsoCard(ym){
   const lin=(ic,t,v)=>`<div style="display:flex;justify-content:space-between;font-size:14px"><span><i aria-hidden="true">${ic}</i> ${t}</span><b class="num">${Math.round(v/marc*100)}% · ${brl(v)}</b></div>${mvBar(v/marc*100)}`;
   return `<div class="card"><h2>Uso do veículo</h2>${(usoTrab()||U.t>0)?lin('💼','Trabalho',U.t):''}${lin('👤','Pessoal',U.p)}${lin('🏠','Família',U.f)}
     ${U.sem>0?`<div class="small muted">Sem marcação: ${brl(U.sem)} (fora da proporção). Abra o custo e marque o uso.</div>`:''}
+    ${U.multa>0?`<div class="small muted">Multas pagas: ${brl(U.multa)}. Multa não tem marcação de uso${usoTrab()?' e entra no custo do trabalho no Painel':''}.</div>`:''}
     ${usoTrab()?`<div class="small muted" style="margin-top:6px">A parte de trabalho entra no custo do seu trabalho no Painel.${recVe('impostos')?' Para o que vale no Carnê-Leão, confirme com o seu Contador.':''}</div>`:''}</div>`}
 // V165: blocos de Meu veículo que abrem e fecham (o estado fica só neste aparelho; Lembretes abre por padrão)
 const MVB_PAD={trajetos:0,viagens:0,lembretes:1};
