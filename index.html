@@ -2675,7 +2675,7 @@ function vPainel(){
     <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">Desde o início</h2><span class="small muted">tudo o que já foi lançado${T.desde?' desde '+fmtBR(T.desde):''} · não muda com o mês nem com o filtro de veículo</span></div>
     <div class="grid cards">
       ${kpi('💰 Total ganho',brl(T.ganho),legJunta(legParte('corridas',T.apps,'Corridas '),legParte('ifood',T.ifd,'Entregas '),legParte('carona',T.car,'Viagens e caronas ')),'hl')}
-      ${kpi('🧾 Total de despesas',`<span class="neg">${brl(T.desp)}</span>`,'Custos do veículo '+brl(T.cus)+(T.mul?' · multas pagas '+brl(T.mul):''),'hl')}
+      ${kpi('🧾 Despesas do trabalho',`<span class="neg">${brl(T.desp)}</span>`,'Custos do veículo '+brl(T.cus)+(T.mul?' · multas pagas '+brl(T.mul):'')+(T.fora?'<div style="margin-top:6px">Aqui entra só o custo do trabalho. Os '+brl(T.fora)+' que você marcou como pessoal ou família não entram no lucro.</div>':''),'hl')}
       ${kpi(T.lucro>=0?'📈 Lucro até hoje':'📉 Prejuízo até hoje',`<span class="${T.lucro>=0?'pos':'neg'}">${brl(T.lucro)}</span>`,T.ganho?'Ganhos − despesas · margem '+Math.round(T.lucro/T.ganho*100)+'%':'Ganhos − despesas','hl')}
     </div>
   </div>
@@ -2740,9 +2740,9 @@ function totaisGerais(){
   const meses=new Set([...corVis(),...repVis()].map(r=>(r.data||'').slice(0,7)));let apps=0,ifd=0;
   meses.forEach(m=>{const c=S.tb_corridas.filter(r=>fPlat(r)&&r.data.startsWith(m));apps+=c.length?sum(c,r=>r.valor):sum(S.tb_repasses.filter(r=>fPlat(r)&&r.data.startsWith(m)),r=>r.valor);
     if(ifoodOn()){const ci=S.tb_corridas.filter(r=>fIfood(r)&&r.data.startsWith(m));ifd+=ci.length?sum(ci,r=>r.valor):sum(S.tb_repasses.filter(r=>fIfood(r)&&r.data.startsWith(m)),r=>r.valor)}});
-  const car=sum(carVis(),r=>r.valor),cus=sum(S.tb_custos.filter(r=>!ehAlim(r)),r=>r.valor),mul=sum(S.tb_multas.filter(r=>r.pagto),r=>r.vPago??r.vDesc??r.vOrig);
+  const car=sum(carVis(),r=>r.valor),lc=S.tb_custos.filter(r=>!ehAlim(r)),cusTudo=sum(lc,r=>r.valor),cus=usoTrab()?sum(lc,r=>{const u=usoPct(r);return (+r.valor||0)*(u?u.t:1)}):cusTudo,mul=sum(S.tb_multas.filter(r=>r.pagto),r=>r.vPago??r.vDesc??r.vOrig);
   const datas=[...corVis(),...repVis(),...carVis(),...S.tb_custos.filter(r=>!ehAlim(r))].map(r=>r.data).filter(Boolean).sort();
-  return{apps:r2(apps),ifd:r2(ifd),car:r2(car),ganho:r2(apps+ifd+car),cus:r2(cus),mul:r2(mul),desp:r2(cus+mul),lucro:r2(apps+ifd+car-cus-mul),desde:datas[0]||''};
+  return{apps:r2(apps),ifd:r2(ifd),car:r2(car),ganho:r2(apps+ifd+car),cus:r2(cus),fora:foraUso(cusTudo,cus),mul:r2(mul),desp:r2(cus+mul),lucro:r2(apps+ifd+car-cus-mul),desde:datas[0]||''};
 }
 function proximasManut(){
   const ativos=cfg().veiculos.filter(v=>v.ativo).map(v=>v.nome);const out=[];
