@@ -4110,10 +4110,10 @@ function meusDados(){
 function formCorrigir(campo){
   const ov=document.createElement('div');ov.className='ov';
   const atual={nome:NOME_USR||'',email:LOGADO||'',celular:''};
-  ov.innerHTML=`<div class="modal ajM" style="max-width:460px"><h2>✏ Corrigir meus dados</h2>
+  ov.innerHTML=`<div class="modal ajM" style="max-width:460px"><h2>✏ Alterar meus dados</h2>
     <div class="ajBd">
-    <p class="small">Informou algo errado ou mudou de nome, celular ou e-mail? Envie o pedido e a equipe do Rodaliq faz a correção e avisa você (direito previsto no art. 18, III, da LGPD).</p>
-    <div class="field"><label for="coC">O que corrigir</label><div class="admTabs" id="coCh" style="margin-top:4px">${Object.entries(CORR_CAMPOS).map(([k,t],i)=>`<button type="button" class="chip${i?'':' on'}" data-co="${k}">${t}</button>`).join('')}</div><input type="hidden" id="coC" value="${Object.keys(CORR_CAMPOS)[0]}"></div>
+    <p class="small">Precisa alterar seu nome, celular ou e-mail? Escolha a opção correspondente e preencha o novo dado. É um direito seu, previsto no art. 18, III, da LGPD.</p>
+    <div class="field"><label for="coC">O que alterar</label><div class="admTabs" id="coCh" style="margin-top:4px">${Object.entries(CORR_CAMPOS).map(([k,t],i)=>`<button type="button" class="chip${i?'':' on'}" data-co="${k}">${t}</button>`).join('')}</div><input type="hidden" id="coC" value="${Object.keys(CORR_CAMPOS)[0]}"></div>
     <div class="small muted" id="coAt" style="margin:-2px 0 8px"></div>
     <div class="note small hidden" id="coAu">Nome e celular são atualizados na hora, sem esperar a equipe.</div>
     <div class="field hidden" id="coPW"><label for="coP">País do celular</label><select class="inp" id="coP">${[...new Map(PAISES.map(p=>[p[1],p])).values()].map(p=>`<option value="${p[0]}|${p[1]}">${p[1]} (+${p[0]})</option>`).join('')}<option value="|Outro">Outro país (informe o código abaixo)</option></select></div>
