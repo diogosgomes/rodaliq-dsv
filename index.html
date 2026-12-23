@@ -4090,7 +4090,7 @@ function emailCodigo(ov,novo){ // V112: troca de e-mail por código (Supabase Au
   ov.querySelector('.modal').innerHTML=`<h2>✉ Confirme o novo e-mail</h2><div class="ajBd"><p class="small">Enviamos um código para <b>${esc(novo)}</b>. Ele vale por 24 horas. Confira também o spam.</p>
     <div class="field"><label for="ecC">Código recebido</label><input class="inp" id="ecC" inputmode="numeric" maxlength="10" autocomplete="one-time-code" placeholder="Digite o código"></div><div class="err" id="ecE"></div></div>
     <div class="mfoot"><button class="btn sec" id="ecV">Cancelar</button><button class="btn" id="ecO">Confirmar</button></div>`;
-  const err=t=>{q('#ecE').textContent=t};q('#ecV').onclick=()=>ov.remove();setTimeout(()=>q('#ecC').focus(),50);
+  const err=t=>{q('#ecE').textContent=t};marcaPerda(ov);q('#ecV').onclick=()=>ov.__fechar();setTimeout(()=>q('#ecC').focus(),50);
   q('#ecO').onclick=async()=>{const tk=corrDig(q('#ecC').value);if(tk.length<6||tk.length>10)return err('Digite os números do código recebido por e-mail.');q('#ecO').disabled=true;
     try{const {error}=await DB.auth.verifyOtp({email:novo,token:tk,type:'email_change'});if(error){q('#ecO').disabled=false;return err('Código inválido ou vencido. Confira e tente de novo.')}
       const ant=LOGADO;LOGADO=novo;try{$('#whoName').textContent=novo}catch(e){}audit('Correção de dados','Configurações','Troca de e-mail por código · '+ant+' → '+novo);autoRegistra('email');ov.remove();toast('✅ E-mail atualizado')}
@@ -4129,7 +4129,7 @@ function formCorrigir(campo){
     <div class="note am small hidden" id="coEm">Para trocar o e-mail, vamos te escrever no <b>novo e-mail</b> para confirmar que ele é seu. A troca só vale depois dessa confirmação; até lá você continua entrando com o e-mail atual.</div>
     <div class="err" id="coErr"></div></div>
     <div class="mfoot"><button class="btn sec" id="coV">Voltar</button><button class="btn" id="coS">Enviar pedido</button></div></div>`;
-  document.body.appendChild(ov);ov.__fechar=()=>ov.remove();const q=x=>ov.querySelector(x),err=t=>{q('#coErr').textContent=t;if(t)q('#coErr').scrollIntoView({block:'nearest'})};
+  document.body.appendChild(ov);ov.__fechar=()=>fechaComPerda(ov,()=>ov.remove());marcaPerda(ov);const q=x=>ov.querySelector(x),err=t=>{q('#coErr').textContent=t;if(t)q('#coErr').scrollIntoView({block:'nearest'})};
   const troca=()=>{const c=q('#coC').value,i=q('#coN');err('');
     q('#coNL').textContent={nome:'Novo nome e sobrenome',celular:'Novo celular (com DDD ou código de área)',email:'Novo e-mail'}[c];
     q('#coAt').textContent=c==='celular'?'':'Atual: '+(atual[c]||'—');
@@ -4138,7 +4138,7 @@ function formCorrigir(campo){
     const au=autoModo('correcao')==='auto'&&c!=='email',ae=c==='email'&&emailAuto();q('#coAu').classList.toggle('hidden',!au);q('#coMW').classList.toggle('hidden',au||ae);q('#coS').textContent=au?'Salvar':(ae?'Enviar código':'Enviar pedido');if(ae){q('#coEm').classList.remove('hidden');q('#coEm').innerHTML='Enviaremos um <b>código</b> para o novo e-mail. Ao confirmar, a troca vale na hora e avisamos o e-mail antigo.'}};
   const paisUi=()=>{const c=q('#coC').value,o=q('#coP').value;q('#coDW').classList.toggle('hidden',!(c==='celular'&&o==='|Outro'));if(c==='celular')q('#coN').placeholder=o.startsWith('55|')?'(61) 99999-9999':'Número com código de área'};
   q('#coP').onchange=paisUi;
-  q('#coCh').querySelectorAll('[data-co]').forEach(b=>b.onclick=()=>{q('#coC').value=b.dataset.co;q('#coCh').querySelectorAll('[data-co]').forEach(x=>x.classList.toggle('on',x===b));troca()});const ini=campo&&q('#coCh [data-co="'+campo+'"]');if(ini)ini.click();else troca();q('#coV').onclick=()=>ov.remove();
+  q('#coCh').querySelectorAll('[data-co]').forEach(b=>b.onclick=()=>{q('#coC').value=b.dataset.co;q('#coCh').querySelectorAll('[data-co]').forEach(x=>x.classList.toggle('on',x===b));troca()});const ini=campo&&q('#coCh [data-co="'+campo+'"]');if(ini)ini.click();else troca();q('#coV').onclick=()=>ov.__fechar();
   q('#coS').onclick=async()=>{const c=q('#coC').value;let v=q('#coN').value.trim();const motivo=q('#coM').value.trim();
     if(c==='email'&&emailAuto()){v=v.toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))return err('Informe um e-mail válido.');if(v===String(atual.email).toLowerCase())return err('O e-mail informado é igual ao atual.');
       q('#coS').disabled=true;try{const {error}=await DB.auth.updateUser({email:v});if(error){q('#coS').disabled=false;return err(/already|registered|exists/i.test(error.message)?'Este e-mail já está em uso.':(/rate|seconds|limit/i.test(error.message)?'Aguarde um minuto antes de pedir outro código.':'Não foi possível enviar o código agora. Tente de novo.'))}
