@@ -3773,6 +3773,7 @@ function formSenha(){
       const r=await DB.auth.updateUser({password:o.n});if(r.error){err.textContent=/different/i.test(r.error.message)?'A nova senha precisa ser diferente da atual.':'Erro ao trocar a senha ('+r.error.message+').';return}
       audit('Troca de senha','Acesso','Senha alterada');marcaSenhaTrocada();ov.remove();toast('Senha alterada')})();return 'Verificando…'}});
   setTimeout(()=>{const ov=[...document.querySelectorAll('.ov')].pop();if(!ov)return;
+    ov.classList.remove('tela');ov.classList.add('dlg','painel'); // abre por cima, no alto à direita (celular em tela cheia)
     ov.querySelectorAll('.modal input.inp').forEach(i=>{i.type='password';olhinho(i)})},0);
 }
 /* V53: põe o 👁 ao lado de um campo de senha já desenhado */
@@ -4138,7 +4139,7 @@ function formCorrigir(campo){
     const au=autoModo('correcao')==='auto'&&c!=='email',ae=c==='email'&&emailAuto();q('#coAu').classList.toggle('hidden',!au);q('#coMW').classList.toggle('hidden',au||ae);q('#coS').textContent=au?'Salvar':(ae?'Enviar código':'Enviar pedido');if(ae){q('#coEm').classList.remove('hidden');q('#coEm').innerHTML='Enviaremos um <b>código</b> para o novo e-mail. Ao confirmar, a troca vale na hora e avisamos o e-mail antigo.'}};
   const paisUi=()=>{const c=q('#coC').value,o=q('#coP').value;q('#coDW').classList.toggle('hidden',!(c==='celular'&&o==='|Outro'));if(c==='celular')q('#coN').placeholder=o.startsWith('55|')?'(61) 99999-9999':'Número com código de área'};
   q('#coP').onchange=paisUi;
-  q('#coCh').querySelectorAll('[data-co]').forEach(b=>b.onclick=async()=>{if(q('#coN').value.trim()||q('#coN2').value.trim()){if(b.dataset.co===q('#coC').value)return;if(!(await pedePerda()))return} // trocar de dado limpa o campo: avisa antes
+  q('#coCh').querySelectorAll('[data-co]').forEach(b=>b.onclick=async()=>{if(q('#coN').value.trim()||q('#coN2').value.trim()){if(b.dataset.co===q('#coC').value)return;if(!(await pedePerda('Se trocar agora, o que foi digitado será apagado.','Trocar mesmo assim')))return} // trocar de dado limpa o campo: avisa antes
     q('#coC').value=b.dataset.co;q('#coCh').querySelectorAll('[data-co]').forEach(x=>x.classList.toggle('on',x===b));troca()});const ini=campo&&q('#coCh [data-co="'+campo+'"]');if(ini)ini.click();else troca();q('#coV').onclick=()=>ov.__fechar();
   q('#coS').onclick=async()=>{const c=q('#coC').value;let v=q('#coN').value.trim();const motivo=q('#coM').value.trim();
     if(c==='email'&&emailAuto()){v=v.toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))return err('Informe um e-mail válido.');if(v===String(atual.email).toLowerCase())return err('O e-mail informado é igual ao atual.');
@@ -7308,9 +7309,9 @@ function navRegistraAba(){ // chamado no render: guarda o caminho das abas
 const navSerial=el=>[...el.querySelectorAll('input,select,textarea')].filter(i=>i.type!=='search'&&i.type!=='hidden'&&!i.closest('[data-semperda]')).map(i=>i.type==='checkbox'||i.type==='radio'?(i.checked?'1':'0'):i.value).join('\u0001');
 function marcaPerda(ov){ov.__perda=true;setTimeout(()=>{ov.__snap=navSerial(ov)},60)}
 const sujo=ov=>!!(ov&&ov.__perda&&ov.__snap!=null&&navSerial(ov)!==ov.__snap);
-function pedePerda(){return new Promise(res=>{
+function pedePerda(txt,bt){return new Promise(res=>{
   const d=document.createElement('div');d.className='ov';d.id='perdaDlg';d.style.zIndex='80';
-  d.innerHTML=`<div class="modal" style="max-width:400px"><h2>Você vai perder o que digitou.</h2><p class="small muted">Se voltar agora, o que foi digitado neste formulário não será salvo.</p><div class="mfoot"><button class="btn sec" id="pdV">Voltar sem salvar</button><button class="btn" id="pdC">Continuar editando</button></div></div>`;
+  d.innerHTML=`<div class="modal" style="max-width:400px"><h2>Você vai perder o que digitou.</h2><p class="small muted">${txt||'Se voltar agora, o que foi digitado neste formulário não será salvo.'}</p><div class="mfoot"><button class="btn sec" id="pdV">${bt||'Voltar sem salvar'}</button><button class="btn" id="pdC">Continuar editando</button></div></div>`;
   document.body.appendChild(d);const fim=v=>{d.remove();res(v)};d.__resolve=fim;
   d.querySelector('#pdC').onclick=()=>fim(false);d.querySelector('#pdV').onclick=()=>fim(true);
   d.addEventListener('mousedown',e=>{if(e.target===d)fim(false)})})}
