@@ -1887,10 +1887,13 @@ function marcaFolga(d,desfaz){
   const c=cfg(),l=new Set(c.diasSemRodar||[]);
   if(desfaz)l.delete(d);else{if(temLancDia(d)){toast('Esse dia já tem lançamento.');return}migraMeta();l.add(d)}
   c.diasSemRodar=[...l].sort();salvar('tb_config');audit('Edição','Metas',(desfaz?'Folga desfeita: ':'Folga: ')+fmtBR(d));
-  const ov=document.getElementById('ovSaldo');if(ov)ov.remove();render();toast(desfaz?'Folga desfeita':'Folga marcada. A meta do mês não muda.')}
+  const ov=document.getElementById('ovSaldo');if(ov)ov.remove();render();toast(desfaz?'Folga desfeita':'Folga marcada. A meta do mês não muda.');modalSaldo()}
+function lancarDia(d){
+  const o=document.getElementById('ovSaldo');if(o)o.remove();const v=cfg().veiculoPadrao;
+  if(uberOn())formCorrida({data:d,plataforma:'Uber',veiculo:v});else if(ifoodOn())formIfood({data:d,plataforma:entPlatPadrao(),outra:entOutraPadrao(),veiculo:v});else formCarona()}
 function formFolga(){
-  openForm({titulo:'Marcar folga em outro dia',sub:'A meta do mês não muda: o valor por dia é recalculado nos dias restantes.',campos:[{k:'d',l:'Dia da folga',t:'date',req:1,full:1,allowFuture:true}],val:{d:''},
-    onSave:o=>{if(!o.d||o.d<hoje()||o.d.slice(0,7)!==mesAtual())return'Escolha um dia de hoje até o fim deste mês.';if(!dowOk(o.d))return'Esse dia já não conta para a meta.';if(temLancDia(o.d))return'Esse dia já tem lançamento.';marcaFolga(o.d)}})}
+  openForm({titulo:'Planejar uma folga',sub:'A meta do mês não muda: o valor por dia é recalculado nos dias restantes.',campos:[{k:'d',l:'Dia da folga',t:'date',req:1,full:1,allowFuture:true}],val:{d:''},
+    onSave:o=>{if(!o.d||o.d<=hoje()||o.d.slice(0,7)!==mesAtual())return'Escolha um dia depois de hoje, até o fim deste mês.';if(!dowOk(o.d))return'Esse dia já não conta para a meta.';if(temLancDia(o.d))return'Esse dia já tem lançamento.';marcaFolga(o.d)}})}
 /* Card de fechamento: 1ª visita no mês novo */
 function fechamentoHtml(ym){
   const c=cfg(),cur=mesAtual(),pm=addMes(cur,-1);
@@ -2004,7 +2007,7 @@ function folgaLinhas(pd,hj,meta){
     if(dowOk(d)){
       const v=pd[d]||0;
       if(d===hj){const dif=v>0?v-meta:null;raw=s;rows.push({d,v,dif,sal:s+(dif||0),k:'hoje'})}
-      else{const dif=v-meta;s+=dif;rows.push({d,v,dif,sal:s,k:v>0?'ok':'folga'})}
+      else{const dif=v-meta;s+=dif;rows.push({d,v,dif,sal:s,k:v>0?'ok':semRodar(d)?'folga':'sem'})}
     }
     const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+1);d=isoOf(t)}
   if(!rows.some(r=>r.k==='hoje'))raw=s;
@@ -2015,18 +2018,21 @@ function modalSaldo(){
   let rest=0;for(let i=+hj.slice(8,10)+1;i<=diasNoMes(ym);i++){const d=ym+'-'+pad(i);if(dowOk(d)&&!semRodar(d))rest++}
   const btHoje=doPlano&&!folgaH&&!temLancDia(hj)&&falta>0.005?'<button type="button" class="btn sec sm" style="margin-top:4px" onclick="marcaFolga(hoje())">Folgar hoje</button>':'';
   const sg=n=>(n<-0.005?'− ':n>0.005?'+ ':'')+brl(Math.abs(n)),sl=n=>(n<-0.005?'− ':'')+brl(Math.abs(n));
+  const bSm=(on,t)=>'<button type="button" class="btn sec sm" style="margin:4px 4px 0 0" onclick="'+on+'">'+t+'</button>';
+  const desfH=bSm("marcaFolga('"+hj+"',1)",'Desfazer');
   const tr=!L?'':L.rows.map(r=>{const dia=fmtD(r.d)+(r.k==='hoje'?' <small>hoje</small>':'');
-    if(r.k==='folga')return `<tr class="sdP"><td>${dia}</td><td>folga</td><td class="n">${sg(r.dif)}</td><td class="n">${sl(r.sal)}</td></tr>`;
-    if(r.k==='hoje')return `<tr class="sdH"><td>${dia}</td><td>${folgaH?'folga':brl(r.v)+'<br><small class="muted">dia em andamento</small>'+(btHoje?'<br>'+btHoje:'')}</td><td class="n">${r.dif==null?'—':sg(r.dif)}</td><td class="n">${sl(r.sal)}</td></tr>`;
+    if(r.k==='sem')return `<tr class="sdP"><td>${dia}</td><td>sem lançamento<br>${bSm("marcaFolga('"+r.d+"')",'Folguei')}${bSm("lancarDia('"+r.d+"')",'Lançar')}</td><td class="n">${sg(r.dif)}</td><td class="n">${sl(r.sal)}</td></tr>`;
+    if(r.k==='folga')return `<tr><td>${dia}</td><td>folga<br>${bSm("marcaFolga('"+r.d+"',1)",'Desfazer')}</td><td class="n">${sg(r.dif)}</td><td class="n">${sl(r.sal)}</td></tr>`;
+    if(r.k==='hoje')return `<tr class="sdH"><td>${dia}</td><td>${folgaH?'folga<br>'+desfH:brl(r.v)+'<br><small class="muted">dia em andamento</small>'+(btHoje?'<br>'+btHoje:'')}</td><td class="n">${r.dif==null?'—':sg(r.dif)}</td><td class="n">${sl(r.sal)}</td></tr>`;
     return `<tr><td>${dia}</td><td>${brl(r.v)}</td><td class="n">${sg(r.dif)}</td><td class="n">${sl(r.sal)}</td></tr>`}).join('');
   const hojeR=L&&L.rows.find(r=>r.k==='hoje'),fin=!L?0:hojeR?hojeR.sal:L.raw;
-  const fut=(cfg().diasSemRodar||[]).filter(d=>d>=hj&&d.startsWith(ym)&&semRodar(d));
+  const fut=(cfg().diasSemRodar||[]).filter(d=>d>hj&&d.startsWith(ym)&&semRodar(d));
   const ov=parcModal(`<h2>Como chegamos a este saldo</h2><div class="small muted">${mesNome(ym)} · meta do mês ${brl(M.v)} · plano de ${brl(meta)} por dia</div>
    ${L?`<div style="overflow-x:auto"><table class="sdT"><thead><tr><th>Dia</th><th>Lançado</th><th class="n">Diferença do plano</th><th class="n">Saldo</th></tr></thead><tbody>${tr}</tbody></table></div>
-   <p style="margin:12px 0 4px"><b>Saldo em relação ao plano: ${sl(fin)}</b></p>`:`<p class="small muted" style="margin:12px 0">Ainda não há lançamentos neste mês.</p>${btHoje}`}
+   <p style="margin:12px 0 4px"><b>Saldo em relação ao plano: ${sl(fin)}</b></p>`:`<p class="small muted" style="margin:12px 0">Ainda não há lançamentos neste mês.</p>${folgaH?'<p class="small">Hoje é folga. '+desfH+'</p>':btHoje}`}
    ${folgaH&&rest&&falta>0.005?`<p class="small" style="margin:8px 0">Nos ${rest} ${rest===1?'dia restante':'dias restantes'}: <b>${brl(falta/rest)} por dia</b></p>`:''}
    ${fut.length?'<div style="margin:8px 0"><b class="small">Folgas marcadas</b>'+fut.map(d=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${wdOf(d).toLowerCase()} ${fmtD(d)}</span><button type="button" class="btn sec sm" onclick="marcaFolga('${d}',1)">Desfazer</button></div>`).join('')+'</div>':''}
-   ${rest?'<div style="margin:8px 0"><button type="button" class="btn sec sm" onclick="this.closest(\'.ov\').remove();formFolga()">Marcar folga em outro dia</button></div>':''}
+   ${rest?'<div style="margin:8px 0"><button type="button" onclick="this.closest(\'.ov\').remove();formFolga()" style="background:none;border:0;padding:4px 0;font:inherit;font-size:13px;font-weight:700;color:#1f6feb;cursor:pointer">Planejar uma folga ›</button></div>':''}
    <div class="small muted">Folga não muda a meta do mês.</div>
    <div class="mfoot"><button class="btn" type="button" onclick="this.closest('.ov').remove()">Fechar</button></div>`,{id:'ovSaldo',larg:560});
   return ov}
