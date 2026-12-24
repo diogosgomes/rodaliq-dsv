@@ -116,6 +116,10 @@ h3{font-size:13px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;let
 .kpi .l{font-size:12px;color:var(--muted);font-weight:600}
 .kpi .v{font-size:21px;font-weight:700;margin-top:2px;letter-spacing:-.3px}
 .kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
+.grid.cards.serv,.bloco .grid.cards.serv{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
+.kpi.serv .inds{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.kpi.serv .ind{flex:1 1 84px;min-width:0}.kpi.serv .ind .r,.kpi.serv .ind .c{font-size:12px;color:var(--muted)}.kpi.serv .ind .n{font-size:18px;font-weight:800;white-space:nowrap}
+.kpi .sec{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
 .kpi.hl{border:2px solid var(--blue)}
 .kpi.atn{background:var(--amberSoft);border:2px solid var(--amber);color:var(--amberInk)}.kpi.atn .l,.kpi.atn .v,.kpi.atn .s{color:var(--amberInk)}
 .kpi.vcd{background:var(--redSoft);border:2px solid var(--red);color:var(--red)}.kpi.vcd .l,.kpi.vcd .v,.kpi.vcd .s{color:var(--red)}
@@ -1009,7 +1013,7 @@ body.prtOn #printHead .phS{font-size:11px}
 
 <script>
 "use strict";
-const VERSAO='V171';
+const VERSAO='V172';
 /* ---------- utilidades ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2758,6 +2762,7 @@ function vPainel(){
       ${kpi('💰 Total ganho',brl(T.ganho),legJunta(legParte('corridas',T.apps,'Corridas '),legParte('ifood',T.ifd,'Entregas '),legParte('carona',T.car,'Viagens e caronas ')),'hl')}
       ${kpi('🧾 Despesas do trabalho',`<span class="neg">${brl(T.desp)}</span>`,'Custos do veículo '+brl(T.cus)+(T.mul?' · multas pagas '+brl(T.mul):'')+(T.fora?'<div style="margin-top:6px">Aqui entra só o custo do trabalho. Os '+brl(T.fora)+' que você marcou como pessoal ou família não entram no lucro.</div>':''),'hl')}
       ${kpi(T.lucro>=0?'📈 Lucro até hoje':'📉 Prejuízo até hoje',`<span class="${T.lucro>=0?'pos':'neg'}">${brl(T.lucro)}</span>`,T.ganho?'Ganhos − despesas · margem '+Math.round(T.lucro/T.ganho*100)+'%':'Ganhos − despesas','hl')}
+      ${cardMultasDesde('Já incluídas nas despesas','não entra no lucro')}
     </div>
   </div>
   <div class="toolbar">${monthPicker(mesIni())}${veicPicker()}</div>${mesNota()}
@@ -2765,13 +2770,7 @@ function vPainel(){
     ${ehMesAtual?cardHoje({metaMes,vMeta,hojeV,alvoHoje,plano:meta,faltaMes,futuros,folgaHoje,hojeNoPlano,partes:legJunta(appsHoje>0?legParte('corridas',appsHoje,'Corridas '):'',carHoje>0?legParte('carona',carHoje,'Viagens e caronas '):'',(pif[hj]||0)>0?legParte('ifood',pif[hj],'Entregas '):'')}):''}
     ${kpi('Meta do mês'+(ym<mesAtual()?' 🔒 encerrado':''),brl(vMeta)+' <span class="small muted">/ '+brl(metaMes)+'</span>',(ym<mesAtual()?(vMeta>=metaMes-0.005?'✓ Bateu · passou '+brl(Math.max(0,vMeta-metaMes)):'✗ Não bateu · faltaram '+brl(faltaMes))+'<br>':(vMeta>=metaMes-0.005?'✓ Meta do mês batida'+(vMeta-metaMes>0.005?' · passou '+brl(vMeta-metaMes):'')+'<br>'+(ehMesAtual&&futuros?`<div class="folga">↪ Você pode folgar ${futuros===1?'<b class="dest">o dia</b> que resta':'os <b class="dest">'+futuros+' dias</b> que restam'}</div>`:''):'Faltam '+brl(faltaMes)+(restam&&ehMesAtual?` em ${restam} ${restam===1?'dia':'dias'}<div class="folga"><b>${brl(necDia)} por dia</b></div>${diasFolgaMes>0?`<div class="folga">↪ Você tem <b class="dest">${diasFolgaMes} ${diasFolgaMes===1?'folga':'folgas'}</b> sem sair do plano</div>`:necDia>meta+0.005?'<div class="folga">↪ Sem folga: você está abaixo do previsto</div>':''}`:'<br>')))+(MT.alt?`<div class="folga">✎ Meta alterada em ${fmtD(MT.alt.em)} (era ${brl(MT.alt.era)})</div>`:'')+legJunta(legParte('corridas',G.valor,'Corridas '),legParte('carona',vCar,'Viagens e caronas '),legParte('ifood',vIf,'Entregas '))+`<div class="bar${pctMes>=100?'':' am'}"><i style="width:${pctMes}%"></i></div>`)}
     ${kpi('Dias com meta batida',diasBat+' <span class="small muted">de '+diasTrab+' trabalhados</span>',diasTrab?'Até hoje o esperado era '+brl(metaAteHoje):'Lance os dias para acompanhar')}`)}
-  ${bloco('💵 Ganhos do mês',filtroTxt+(caronaOn()?' · lançamentos e cards de '+(uberOn()?'Corridas':'Entregas')+' e Viagens e caronas continuam separados':' · lançamentos e cards separados por plataforma'),`
-    ${uberOn()?kpi('Ganhos em Corridas',brl(G.valor),'Base: '+G.fonte+(G.fonte==='diário'&&G.repasses?' · repasses '+brl(G.repasses):'')+(G.det?'<br>'+G.det:'')):''}
-    ${!caronaOn()?'':kpi('Viagens e caronas',brl(vCar),car.length+(car.length===1?' viagem · ':' viagens · ')+sum(car,r=>r.passageiros)+' passageiros · soma na meta')}
-    ${ifoodOn()?kpi('Entregas',brl(vIf),IF.fonte==='—'?'Nenhum lançamento no mês':'Base: '+IF.fonte+' · '+IF.viagens+(IF.viagens===1?' entrega':' entregas')+(IF.min?' · '+(IF.valor/(IF.min/60)).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+'/h':'')+' · soma na meta'+(IF.det?'<br>'+IF.det:'')):''}
-    ${uberOn()?kpi('R$ por hora',G.min?brl(G.valor/(G.min/60)):'—',G.min?minToHM(G.min)+' online':'Informe o tempo online'):''}
-    ${uberOn()?kpi('R$ por viagem',G.viagens?brl(G.valor/G.viagens):'—',G.viagens?G.viagens+' viagens':''):''}
-    ${(()=>{const km=kmMes(ym,G);if(!km)return '';const sk=caronasSemKm(ym);return kpi('R$ por km',brl((G.valor+vCar+vIf)/km),[...(uberOn()?['Corridas']:[]),...(vIf?['entregas']:[]),...(caronaOn()?['viagens e caronas']:[])].join(' + ')+' ÷ '+fmtNum(km)+' km do mês'+(kmDetalhe(ym,G)?'<br>'+kmDetalhe(ym,G):'')+(caronaOn()&&sk?'<br><span class="am">⚠ '+sk+(sk===1?' viagem ou carona sem km informado':' viagens e caronas sem km informado')+'</span>':''))})()}`)}
+  ${blocoGanhos(ym,filtroTxt,G,IF,car)}
   ${blocoTanque(ym)}
   ${bloco('🧾 Despesas e resultado do mês',filtroTxt,`
     ${(()=>{const ce=cardsExtras(ym,G,vMeta,vCus,res,cus,pd,ehMesAtual,decorridos,n).split(/§1|§2/);return `<div class="grid cards pdTop">
@@ -2815,6 +2814,44 @@ function kpiComb(titulo,quem,valor,comb,partes,hl,ym){
   const det=(partes||[]).filter(p=>p[1]).map(p=>p[0]+' '+pctTxt(p[1],comb)).join(' · ');
   return kpi(titulo,`<span class="${valor>=comb?'pos':'neg'}">${pctTxt(valor,comb)}</span>`,
     `${brl(valor)} de ${brl(comb)} de ${eN} · ${sobra>=0?'sobram '+brl(sobra):'faltam '+brl(-sobra)}`+(det?'<br>'+det:'')+`<br><span title="O ${en.r?'tanque ou a bateria é um só':'tanque é um só'} (corridas${caronaOn()?', viagens e caronas':''} e uso pessoal): o % mostra quanto ${deEn()} do mês esse ganho cobre sozinho.">ⓘ quanto ${quem} cobre sozinho</span>`+nota,(hl||'')+' wide');
+}
+/* V172: Ganhos do mês com um card por serviço, todos com as mesmas linhas */
+const miniInd=(rot,val,sub)=>`<div class="ind"><div class="r">${moRot(rot)}</div><div class="n num">${val}</div><div class="c">${sub}</div></div>`;
+const cardServ=(tit,valor,base,inds,secs)=>`<div class="card kpi serv"><div class="l">${tit}</div><div class="v num">${brl(valor)}</div><div class="s">${base}</div>${inds&&inds.length?`<div class="inds">${inds.join('')}</div>`:''}${(secs||[]).map(x=>`<div class="sec">${x}</div>`).join('')}</div>`;
+function cardPlataforma(ym,g,ent){
+  const tit=ent?'🛵 Entregas':'🚕 Corridas';
+  if(g.fonte==='—')return cardServ(tit,g.valor,'Nenhum lançamento no mês');
+  const um=ent?'entrega':'viagem',varios=ent?'entregas':'viagens',qt=g.viagens+' '+(g.viagens===1?um:varios);
+  const rp=doMes(S.tb_repasses,ym).filter(fVeic).filter(ent?fIfood:fPlat),rdet=(ent?entDet:corDet)(rp),secs=[];
+  if(g.fonte==='diário'){
+    if(g.det)secs.push(`<b>Ganho por plataforma (diário): ${brl(g.valor)}</b><br>${g.det}`);
+    if(g.repasses)secs.push(`<b>Repasses recebidos no mês: ${brl(g.repasses)}</b>${rdet?'<br>'+rdet:''}`);
+  }else if(g.det)secs.push(`<b>Repasses recebidos por plataforma</b><br>${g.det}`);
+  return cardServ(tit,g.valor,'Base: '+g.fonte+' · '+qt+' · soma na meta',[
+    miniInd('R$ por hora',g.min?brl(g.valor/(g.min/60)):'—',g.min?minToHM(g.min):'informe o tempo online'),
+    miniInd('R$ por '+um,g.viagens?brl(g.valor/g.viagens):'—',g.viagens?qt:'informe as '+varios),
+    miniInd('R$ por km',g.km?brl(g.valor/g.km):'—',g.km?fmtNum(g.km)+' km':'informe o km')],secs);
+}
+function cardCaronas(ym,car){
+  const v=sum(car,r=>r.valor),n=car.length,p=sum(car,r=>r.passageiros),km=kmCarona(ym),sk=caronasSemKm(ym);
+  if(!n)return cardServ('🚗 Viagens e caronas',0,'Nenhum lançamento no mês');
+  const qv=n+(n===1?' viagem':' viagens'),qp=p+(p===1?' passageiro':' passageiros');
+  return cardServ('🚗 Viagens e caronas',v,qv+' · '+qp+' · soma na meta',[
+    miniInd('R$ por viagem',brl(v/n),qv),
+    miniInd('R$ por pessoa',p?brl(v/p):'—',qp),
+    miniInd('R$ por km',km?brl(v/km):'—',km?fmtNum(km)+' km':'informe o km')],
+    ['Lançado direto por você · não tem repasse de plataforma'+(sk?'<br><span class="am">⚠ '+sk+(sk===1?' viagem ou carona sem km informado':' viagens e caronas sem km informado')+'</span>':'')]);
+}
+function blocoGanhos(ym,filtroTxt,G,IF,car){
+  const h=(uberOn()?cardPlataforma(ym,G,false):'')+(ifoodOn()?cardPlataforma(ym,IF,true):'')+(caronaOn()?cardCaronas(ym,car):'');
+  return h?bloco('💵 Ganhos do mês',filtroTxt+' · um card por serviço',h).replace('<div class="grid cards">','<div class="grid cards serv">'):'';
+}
+/* V172: card Multas no "Desde o início" (pagas em destaque, em aberto embaixo); só para quem vê Multas e tem multa lançada */
+function cardMultasDesde(incl,fora){
+  if(semMultasV()||!(S.tb_multas||[]).length)return'';
+  const pg=sum(S.tb_multas.filter(r=>r.pagto),valorMulta),ab=S.tb_multas.filter(r=>!r.pagto),va=sum(ab,r=>+(r.vDesc??r.vOrig)||0),
+    venc=ab.filter(r=>dataIso(r.venc)&&r.venc<hoje()).length;
+  return kpi('🚨 Multas',brl(pg)+' <span class="small muted">pagas</span>',incl+`<div class="sec">${ab.length?'Em aberto: <b>'+brl(va)+'</b> · '+fora+(venc?' · <b>'+(venc===1?'1 vencida':venc+' vencidas')+'</b>':''):'Nenhuma em aberto'}</div><div style="margin-top:6px"><button type="button" class="lnk" data-mv="ir-multas">Ver multas ›</button></div>`,'hl');
 }
 function bloco(t,sub,cards,acoes){return `<div class="card bloco"><div class="bh"><h2>${t}</h2><span class="small muted">${esc(sub)}</span>${acoes?`<span class="sp" style="flex:1"></span><span class="bacts">${acoes.map(([k,l])=>`<button class="btn sm" data-new="${k}">＋ ${l}</button>`).join('')}</span>`:''}</div><div class="grid cards">${cards}</div></div>`}
 // V128: sem aviso de lançamentos guardados: quem não vê uma funcionalidade não vê nenhuma referência a ela
@@ -3091,13 +3128,13 @@ function vMultas(){
     ${Object.entries(porV).map(([v,o])=>kpi(esc(v),brl(o.v),o.n+' multa(s) no total')).join('')}
   </div>
   <div class="note" style="margin-bottom:12px">Os pontos ficam na CNH por <b>12 meses contados da data da infração</b> e expiram no dia seguinte a completar esse prazo. Limites de suspensão do CTB: 20 pontos (com 2+ gravíssimas), 30 (com 1 gravíssima) ou 40 (sem gravíssima); quem tem EAR na CNH fica no limite de 40.</div>`;
-  if(!L.length)return h+'<div class="card empty">Nenhuma multa lançada.</div>';
+  if(!L.length)return (UI.voltaMultas?'<button type="button" class="voltaPill" data-mv="volta-multas" style="margin:0 0 8px">← Voltar ao Painel</button>':'')+h+'<div class="card empty">Nenhuma multa lançada.</div>';
   h+=`${selo}<div class="card"><div class="tblwrap"><table class="tbl"><tr><th>Data da infração</th><th>Descrição da Infração</th><th>Veículo / Responsável</th><th class="r">Pontos</th><th>Pontos expiram em</th><th class="r">Valor</th><th>Vencimento</th><th>Pagamento</th><th></th></tr>
   ${LT.map(r=>{const s=statusMulta(r);const d=s.exp?dias(s.exp):0;
     const val=!r.pontos?'<span class="tag g">sem pontos</span>':!s.exp?'—':s.ativa?`<b class="num">${fmtBR(s.exp)}</b><div><span class="tag a">⚠ ativos · faltam ${d} dias</span></div>`:`<span class="num">${fmtBR(s.exp)}</span><div><span class="tag b">✓ expirados</span></div>`;
     return `<tr${s.paga?'':` class="mAb" data-ed="tb_multas:${r.id}"`}><td class="num">${fmtBR(r.ocorr)}${r.hora?' às '+esc(r.hora):''}<div class="small muted">${esc(r.orgao||'')}${r.auto?' · '+esc(r.auto):''}</div>${r.notif?`<div class="small muted">notificação ${fmtBR(r.notif)}</div>`:''}</td><td>${esc(r.motivo||'')}${r.local?`<div class="small muted">${esc(r.local)}</div>`:''}${r.vaf?`<div class="small muted">${fmtNum(r.vaf)} km/h${r.vperm?' (permitida '+fmtNum(r.vperm)+')':''}</div>`:''}</td><td>${esc(r.veiculo)}${r.infrator?`<div class="small muted">${esc(r.infrator)}</div>`:''}</td><td class="r num">${r.pontos||'—'}</td><td>${val}</td><td class="r num" style="white-space:nowrap">${brl(r.vPago??r.vDesc??r.vOrig)}${r.vOrig&&r.vDesc?`<div class="small muted">multa ${brl(r.vOrig)}</div>`:''}</td><td class="num" style="white-space:nowrap">${r.venc?fmtBR(r.venc):r.vencRuim?'<span class="tag r">⚠ data inválida</span>':s.paga?'—':'<span class="tag g">sem vencimento</span>'}</td><td>${s.paga?`<span class="tag b">✓ paga ${fmtD(r.pagto)}</span>`:`<span class="tag ${r.venc&&r.venc<hj?'r':'a'}">${r.venc&&r.venc<hj?'🚨 vencida há '+(-dias(r.venc))+(dias(r.venc)===-1?' dia':' dias'):'⚠ a pagar'}</span><div><button type="button" class="btn sm sec" style="margin-top:6px" data-multapaga="${r.id}" title="Marcar como paga">✓ Paguei</button></div>`}</td><td style="white-space:nowrap"><button class="ib" data-ed="tb_multas:${r.id}" aria-label="Editar">✎</button> <button class="ib" data-del="tb_multas:${r.id}" aria-label="Excluir">🗑</button></td></tr>`}).join('')}</table></div></div>`;
   h+=`<div class="note am small" style="margin-top:12px">\u26A0 ${TXT_SEM_ORGAO}</div>`;
-  return h;
+  return (UI.voltaMultas?'<button type="button" class="voltaPill" data-mv="volta-multas" style="margin:0 0 8px">← Voltar ao Painel</button>':'')+h;
 }
 function linhasAno(ano){
   const ms=[...Array(12)].map((_,i)=>ano+'-'+pad(i+1)).filter(m=>m<=mesAtual());
@@ -8533,6 +8570,7 @@ function mvDesde(){
       ${kpi('🧾 Total gasto com o veículo',tot?brl(tot):'—',!tot?'Nenhum custo lançado':'do 1º lançamento ('+fmtBR(prim).slice(3)+') até hoje'+(cb?'<br>'+(en.r&&!en.c?'⚡ ':'⛽ ')+nomeEn(1)+' '+brl(cb)+' ('+Math.round(cb/tot*100)+'%)':''),'hl')}
       ${kpi('📅 Custo médio por mês',tot?brl(tot/nm):'—',!tot?'Nenhum custo lançado':'em '+nm+(nm===1?' mês':' meses')+' com lançamentos','hl')}
       ${kpi('📍 Custo por km',ck?brl(ck.v):'—',ck?'todo o período':'Precisa de 2 leituras de km nos custos','hl')}
+      ${cardMultasDesde('Já incluídas no total gasto','não entra no total')}
     </div></div>`}
 function mvKpis(ym,painel){
   const M=mvMes(ym),dias=ym===mesAtual()?+hoje().slice(8,10):diasNoMes(ym),ck=mvCustoKm(mvVeics(),ym===mesAtual()?hoje():ym+'-'+String(diasNoMes(ym)).padStart(2,'0')),todos=todasDespesas().filter(mvFv),prim=todos.map(r=>r.data).sort()[0];
@@ -8860,6 +8898,8 @@ $('#view').addEventListener('click',e=>{
   if(a==='passos'){if(ASSIST_ON)guiaEntregas();return}
   if(a==='ajuste')return formMvAjuste();
   if(a==='veicform')return formVeic();
+  if(a==='ir-multas'){UI.voltaMultas=true;UI.tab='multas';render();window.scrollTo(0,0)}
+  if(a==='volta-multas'){UI.voltaMultas=false;UI.tab='painel';render();window.scrollTo(0,0)}
   if(a==='ir-mv-uso'){UI.voltaPainel=true;UI.tab='meuveiculo';render();const el=document.getElementById('mvUso');if(el)el.scrollIntoView({block:'center'});else window.scrollTo(0,0)}
   if(a==='volta-painel'){UI.voltaPainel=false;UI.tab='painel';render();const el=document.getElementById('pnCustos');if(el)el.scrollIntoView({block:'center'});else window.scrollTo(0,0)}
   if(a==='ir-mv'){UI.tab='meuveiculo';render();window.scrollTo(0,0)}
@@ -8941,6 +8981,7 @@ function render(){
   if(RASTRO_TELAS.indexOf(UI.tab)>=0)rastro('abriu:'+UI.tab);
   if(!window.__paisAuto){window.__paisAuto=1;setTimeout(paisAuto,1500)}
   if(UI.tab==='admin')UI.tab='painel';
+  if(UI.tab!=='multas')UI.voltaMultas=false;
   if(UI.tab!=='meuveiculo'){UI.mvVj=5;UI.voltaPainel=false}
   try{multasVis()}catch(e){}
   if((foraBR()&&['impostos','multas'].includes(UI.tab))||(UI.tab==='multas'&&semMultasV()))UI.tab='painel';
