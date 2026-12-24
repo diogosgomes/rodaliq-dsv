@@ -2863,7 +2863,7 @@ function cardMultasDesde(incl){
   if(semMultasV()||!(S.tb_multas||[]).length)return'';
   const pg=sum(S.tb_multas.filter(r=>r.pagto),valorMulta),ab=S.tb_multas.filter(r=>!r.pagto),va=sum(ab,r=>+(r.vDesc??r.vOrig)||0),
     venc=ab.filter(r=>dataIso(r.venc)&&r.venc<hoje()).length;
-  return kpi('🚨 Multas',brl(pg)+' <span class="small muted">pagas</span>',incl+`<div class="sec">${ab.length?'Em aberto: <b>'+brl(va)+'</b>'+(venc?' · <b>'+(venc===1?'1 vencida':venc+' vencidas')+'</b>':''):'Nenhuma em aberto'}</div><div style="margin-top:6px"><button type="button" class="lnk" data-mv="ir-multas">Ver multas ›</button></div>`,'hl');
+  return kpi('🚨 Multas',brl(pg)+' <span class="small muted">pagas</span>',incl+`<div class="sec">${ab.length?'Em aberto: <b>'+brl(va)+'</b>'+(venc?' · <b>'+(venc===1?'1 vencida':venc+' vencidas')+'</b>':''):'Nenhuma em aberto'}</div>`+(venc?'<div style="margin-top:6px"><button type="button" class="lnk" data-mv="ir-multas">Ver multas ›</button></div>':''),'hl');
 }
 function bloco(t,sub,cards,acoes){return `<div class="card bloco"><div class="bh"><h2>${t}</h2><span class="small muted">${esc(sub)}</span>${acoes?`<span class="sp" style="flex:1"></span><span class="bacts">${acoes.map(([k,l])=>`<button class="btn sm" data-new="${k}">＋ ${l}</button>`).join('')}</span>`:''}</div><div class="grid cards">${cards}</div></div>`}
 // V128: sem aviso de lançamentos guardados: quem não vê uma funcionalidade não vê nenhuma referência a ela
