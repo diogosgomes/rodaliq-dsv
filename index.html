@@ -6158,7 +6158,7 @@ let BL={aba:'pb',itens:[],form:null,snap:null,ocup:false};
 const blVals=f=>JSON.stringify([f.querySelector('#blT').value,f.querySelector('#blO').value,f.querySelector('#blV').value,f.dataset.classe]);
 const blSujo=()=>{const f=document.getElementById('blForm');return !!(f&&BL.snap!=null&&blVals(f)!==BL.snap)};
 const blData=d=>d?new Date(d).toLocaleDateString('pt-BR'):'';
-const blSit=x=>x.concluido_em?'ok':x.classe==='wont'?'w':'pb';
+const blSit=x=>x.descartado_em?'d':x.concluido_em?'ok':x.classe==='wont'?'w':'pb';
 const blFila=k=>BL.itens.filter(x=>blSit(x)==='pb'&&x.classe===k).sort((a,b)=>a.ordem-b.ordem||String(a.criado_em).localeCompare(String(b.criado_em)));
 const blFim=k=>blFila(k).reduce((m,x)=>Math.max(m,x.ordem),0)+1;
 async function blRender(box){
@@ -6180,19 +6180,21 @@ function blDesenha(box){
   const fila=['must','should','could'].flatMap(blFila);
   const wont=BL.itens.filter(x=>blSit(x)==='w').sort((a,b)=>String(b.decidido_em).localeCompare(String(a.decidido_em)));
   const ok=BL.itens.filter(x=>blSit(x)==='ok').sort((a,b)=>String(b.concluido_em).localeCompare(String(a.concluido_em)));
+  const fora=BL.itens.filter(x=>blSit(x)==='d').sort((a,b)=>String(b.descartado_em).localeCompare(String(a.descartado_em)));
   const tag=k=>`<span class="blTg">${BL_C[k][0]}</span>`;
   const obs=x=>x.obs?`<div class="small muted blObs">${esc(x.obs)}</div>`:'';
   const ver=x=>x.versao?' · '+esc(x.versao):'';
   const bt=(a,id,t,extra)=>`<button type="button" class="chip" data-bl="${a}" data-id="${id}" ${extra||''}>${t}</button>`;
   const item=(x,i,n)=>`<div class="blI"><div class="blOrd"><button type="button" data-bl="sobe" data-id="${x.id}" aria-label="Subir" ${i===0?'disabled':''}>▲</button><b>${n}</b><button type="button" data-bl="desce" data-id="${x.id}" aria-label="Descer" ${i===blFila(x.classe).length-1?'disabled':''}>▼</button></div>
     <div class="blTx"><b>${esc(x.titulo)}</b>${obs(x)}<div class="blMeta">${tag(x.classe)}<span class="small muted">Criado em ${blData(x.criado_em)}${ver(x)}</span></div></div>
-    <div class="blAc">${bt('fim',x.id,'✓ Concluir')}${bt('edit',x.id,'✏ Editar')}</div></div>`;
+    <div class="blAc">${bt('fim',x.id,'✓ Concluir')}${bt('edit',x.id,'✏ Editar')}${bt('desc',x.id,'✕ Descartar')}</div></div>`;
   let corpo='';
   if(BL.aba==='pb'){let n=0;corpo='<div class="small muted blNota">Mude a ordem pelos botões ▲ ▼, dentro de cada grupo. O nº 1 é o próximo a fazer.</div>'+['must','should','could'].map(k=>{const L=blFila(k);return `<div class="blGh"><b>${BL_C[k][0]}</b> (${L.length}) <span class="small muted">· ${BL_C[k][1]}</span></div>`+(L.length?L.map((x,i)=>item(x,i,++n)).join(''):'<div class="blVz small muted">Nenhum item.</div>')}).join('')}
-  else if(BL.aba==='w'){corpo='<div class="small muted blNota">Fica registrado, fora da fila.</div>'+(wont.map(x=>`<div class="blI"><div class="blOrd blSel">—</div><div class="blTx"><b>${esc(x.titulo)}</b>${obs(x)}<div class="blMeta">${tag('wont')}<span class="small muted">Decidido em ${blData(x.decidido_em||x.criado_em)}${ver(x)}</span></div></div><div class="blAc">${bt('volta',x.id,'↩ Voltar ao backlog')}</div></div>`).join('')||'<div class="blVz small muted">Nenhum item.</div>')}
+  else if(BL.aba==='w'){corpo='<div class="small muted blNota">Fica registrado, fora da fila.</div>'+(wont.map(x=>`<div class="blI"><div class="blOrd blSel">—</div><div class="blTx"><b>${esc(x.titulo)}</b>${obs(x)}<div class="blMeta">${tag('wont')}<span class="small muted">Decidido em ${blData(x.decidido_em||x.criado_em)}${ver(x)}</span></div></div><div class="blAc">${bt('volta',x.id,'↩ Voltar ao backlog')}${bt('desc',x.id,'✕ Descartar')}</div></div>`).join('')||'<div class="blVz small muted">Nenhum item.</div>')}
+  else if(BL.aba==='d'){corpo='<div class="small muted blNota">Ideias que não vão entrar. Ficam só como registro.</div>'+(fora.map(x=>`<div class="blI"><div class="blOrd blSel">✕</div><div class="blTx"><b>${esc(x.titulo)}</b>${obs(x)}${x.motivo?`<div class="small blObs"><b>Motivo:</b> ${esc(x.motivo)}</div>`:''}<div class="blMeta"><span class="small muted">Descartado em ${blData(x.descartado_em)}${ver(x)}</span></div></div><div class="blAc">${bt('reativa',x.id,'↩ Reativar')}</div></div>`).join('')||'<div class="blVz small muted">Nenhum item.</div>')}
   else{corpo='<div class="small muted blNota">Mais recentes primeiro. Nada é apagado.</div>'+(ok.map(x=>`<div class="blI"><div class="blOrd blSel">✓</div><div class="blTx"><b>${esc(x.titulo)}</b>${obs(x)}<div class="blMeta"><span class="small muted">Concluído em ${blData(x.concluido_em)}${ver(x)}</span></div></div><div class="blAc">${bt('reabre',x.id,'↩ Reabrir')}</div></div>`).join('')||'<div class="blVz small muted">Nenhum item.</div>')}
   const aba=(k,t)=>`<button type="button" class="chip${BL.aba===k&&!BL.form?' on':''}" data-bl="aba" data-id="${k}">${t}</button>`;
-  box.innerHTML=`<div class="card bloco blBox"><div class="bh"><h2>📋 Backlog</h2></div><div class="blAbas">${aba('pb','Product Backlog ('+fila.length+')')}${aba('w',"Won't have ("+wont.length+')')}${aba('ok','Concluído ('+ok.length+')')}<button type="button" class="btn blNovo" data-bl="novo">＋ Novo item</button></div><div id="blCorpo">${BL.form?'':corpo}</div></div>`;
+  box.innerHTML=`<div class="card bloco blBox"><div class="bh"><h2>📋 Backlog</h2></div><div class="blAbas">${aba('pb','Product Backlog ('+fila.length+')')}${aba('w',"Won't have ("+wont.length+')')}${aba('ok','Concluído ('+ok.length+')')}${aba('d','Descartados ('+fora.length+')')}<button type="button" class="btn blNovo" data-bl="novo">＋ Novo item</button></div><div id="blCorpo">${BL.form?'':corpo}</div></div>`;
   if(BL.form)blFormMonta(box);
   box.querySelectorAll('[data-bl]').forEach(b=>b.onclick=()=>blAcao(box,b.dataset.bl,b.dataset.id))}
 function blFormMonta(box){
@@ -6213,12 +6215,20 @@ function blFormMonta(box){
     if(!velho||velho.classe!==classe){l.ordem=classe==='wont'?0:blFim(classe);l.decidido_em=classe==='wont'?new Date().toISOString():null}
     BL.aba=classe==='wont'?'w':'pb';blGrava(box,[l],'Item salvo')};
   f.querySelector('#blT').focus()}
+function blPedeMotivo(x){return new Promise(res=>{const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML=`<div class="modal" style="max-width:420px"><h2>Descartar este item?</h2><p><b>${esc(x.titulo)}</b><br>Ele vai para Descartados. Nada é apagado.</p><label class="small" for="blMot"><b>Motivo (opcional)</b></label><textarea class="inp" id="blMot" rows="2" maxlength="500" placeholder="ex.: ficou obsoleta" style="display:block;width:100%;box-sizing:border-box;margin-top:4px"></textarea><div class="mfoot"><button type="button" class="btn sec" id="blDn">Cancelar</button><button type="button" class="btn" id="blDs">Descartar</button></div></div>`;
+  document.body.appendChild(ov);const fim=v=>{ov.remove();res(v)};
+  ov.__fechar=()=>fechaComPerda(ov,()=>fim(null));marcaPerda(ov);
+  ov.querySelector('#blDn').onclick=()=>ov.__fechar();ov.querySelector('#blDs').onclick=()=>fim(ov.querySelector('#blMot').value.trim());
+  ov.addEventListener('mousedown',e=>{if(e.target===ov)ov.__fechar()})})}
 async function blAcao(box,a,id){
   if(a==='aba'||a==='novo'){if(blSujo()&&!(await pedePerda()))return;BL.snap=null;
     if(a==='aba'){BL.aba=id;BL.form=null}else BL.form={id:'',titulo:'',obs:'',versao:'',classe:'could'};blDesenha(box);return}
   const x=BL.itens.find(i=>i.id===id);if(!x)return;
   if(a==='edit'){BL.form=Object.assign({},x);blDesenha(box);box.querySelector('#blForm').scrollIntoView({block:'nearest'});return}
   if(a==='fim'){if(!(await confirma(`<b>${esc(x.titulo)}</b><br>Ele vai para Concluído. Dá para reabrir depois.`,'Concluir',{titulo:'Concluir este item?'})))return;blGrava(box,[Object.assign({},x,{concluido_em:new Date().toISOString()})],'Movido para Concluído');return}
+  if(a==='desc'){const motivo=await blPedeMotivo(x);if(motivo===null)return;blGrava(box,[Object.assign({},x,{descartado_em:new Date().toISOString(),motivo})],'Movido para Descartados');return}
+  if(a==='reativa'){blGrava(box,[Object.assign({},x,{descartado_em:null,motivo:'',concluido_em:null,decidido_em:null,classe:'could',ordem:blFim('could')})],'Reativado como Could have');return}
   if(a==='reabre'){const l=Object.assign({},x,{concluido_em:null});if(l.classe!=='wont')l.ordem=blFim(l.classe);blGrava(box,[l],'Item reaberto');return}
   if(a==='volta'){blGrava(box,[Object.assign({},x,{classe:'could',ordem:blFim('could'),decidido_em:null})],'Voltou ao backlog como Could have');return}
   if(a==='sobe'||a==='desce'){const L=blFila(x.classe),i=L.findIndex(y=>y.id===id),j=a==='sobe'?i-1:i+1;if(j<0||j>=L.length)return;
