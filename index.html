@@ -2825,7 +2825,7 @@ function faltasLanc(r,tipo){
   return f;
 }
 const faltaBtn=(tb,r,tipo)=>{const f=faltasLanc(r,tipo);return f.length?`<div class="small"><button type="button" class="lnk" data-ed="${tb}:${r.id}" data-falta="1">⚠ sem ${listaE(f)} · completar</button></div>`:''};
-const avisoCompletar=(tipo,txt)=>`<button type="button" class="lnk" data-mv="completar:${tipo}" style="text-align:left">⚠ ${txt} · completar ›</button>`;
+const avisoCompletar=(tipo,txt)=>`<button type="button" class="lnk" data-mv="completar:${tipo}" style="text-align:left">⚠ ${txt} · completar ›</button>`;
 function cardPlataforma(ym,g,ent){
   const tit=ent?'🛵 Entregas':'🚕 Corridas';
   if(g.fonte==='—')return cardServ(tit,g.valor,'Nenhum lançamento no mês');
@@ -2837,7 +2837,7 @@ function cardPlataforma(ym,g,ent){
   }else if(g.det)secs.push(`<b>Repasses recebidos por plataforma</b><br>${g.det}`);
   if(g.fonte==='diário'){
     const tipo=ent?'ifood':'corridas',F=doMes(S.tb_corridas,ym).filter(fVeic).filter(ent?fIfood:fPlat).map(r=>faltasLanc(r,tipo)).filter(f=>f.length);
-    if(F.length)secs.push(avisoCompletar(tipo,F.length+(F.length===1?' lançamento sem ':' lançamentos sem ')+listaE([...new Set(F.flat())])));
+    if(F.length){const c=[...new Set(F.flat())];secs.push(avisoCompletar(tipo,F.length+(F.length===1?' lançamento':' lançamentos')+(c.length===1?' sem '+c[0]:' com dados faltando ('+c.join(', ')+')')))}
   }
   return cardServ(tit,g.valor,'Base: '+g.fonte+' · '+qt+' · soma na meta',[
     miniInd('R$ por hora',g.min?brl(g.valor/(g.min/60)):'—',g.min?minToHM(g.min):'informe o tempo online'),
