@@ -7488,7 +7488,7 @@ function navRegistraAba(){ // chamado no render: guarda o caminho das abas
   navRev=false;navUlt=UI.tab;
 }
 // "perda de digitação": compara o formulário com o que havia ao abrir
-const navSerial=el=>[...el.querySelectorAll('input,select,textarea')].filter(i=>i.type!=='search'&&i.type!=='hidden'&&!i.closest('[data-semperda]')).map(i=>i.type==='checkbox'||i.type==='radio'?(i.checked?'1':'0'):i.value).join('\u0001');
+const navSerial=el=>[...el.querySelectorAll('input,select,textarea')].filter(i=>i.type!=='search'&&i.type!=='hidden'&&!i.closest('[data-semperda]')).map(i=>i.type==='checkbox'||i.type==='radio'?(i.checked?'1':'0'):i.__dm?dmGet.call(i):i.validity&&i.validity.badInput?'?':i.value).join('\u0001'); // data pela metade também conta como digitação
 function marcaPerda(ov){ov.__perda=true;setTimeout(()=>{ov.__snap=navSerial(ov)},60)}
 const sujo=ov=>!!(ov&&ov.__perda&&ov.__snap!=null&&navSerial(ov)!==ov.__snap);
 function pedePerda(txt,bt){return new Promise(res=>{
