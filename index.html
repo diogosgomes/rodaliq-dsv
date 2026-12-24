@@ -2761,7 +2761,7 @@ function vPainel(){
     <div class="grid cards">
       ${kpi('💰 Total ganho',brl(T.ganho),legJunta(legParte('corridas',T.apps,'Corridas '),legParte('ifood',T.ifd,'Entregas '),legParte('carona',T.car,'Viagens e caronas ')),'hl')}
       ${kpi('🧾 Despesas do trabalho',`<span class="neg">${brl(T.desp)}</span>`,(T.mul?'Custos do veículo e multas pagas':'Custos do veículo')+(T.fora?'<div style="margin-top:6px">Aqui entra só o custo do trabalho. Os '+brl(T.fora)+' que você marcou como pessoal ou família não entram no lucro.</div>':''),'hl')}
-      ${cardMultasDesde('Já somadas em "Despesas do trabalho"','não entra no lucro')}
+      ${cardMultasDesde('Já somadas em "Despesas do trabalho"')}
       ${kpi(T.lucro>=0?'📈 Lucro até hoje':'📉 Prejuízo até hoje',`<span class="${T.lucro>=0?'pos':'neg'}">${brl(T.lucro)}</span>`,T.ganho?'Ganhos − despesas · margem '+Math.round(T.lucro/T.ganho*100)+'%':'Ganhos − despesas','hl')}
     </div>
   </div>
@@ -2847,11 +2847,11 @@ function blocoGanhos(ym,filtroTxt,G,IF,car){
   return h?bloco('💵 Ganhos do mês',filtroTxt+' · um card por serviço',h).replace('<div class="grid cards">','<div class="grid cards serv">'):'';
 }
 /* V172: card Multas no "Desde o início" (pagas em destaque, em aberto embaixo); só para quem vê Multas e tem multa lançada */
-function cardMultasDesde(incl,fora){
+function cardMultasDesde(incl){
   if(semMultasV()||!(S.tb_multas||[]).length)return'';
   const pg=sum(S.tb_multas.filter(r=>r.pagto),valorMulta),ab=S.tb_multas.filter(r=>!r.pagto),va=sum(ab,r=>+(r.vDesc??r.vOrig)||0),
     venc=ab.filter(r=>dataIso(r.venc)&&r.venc<hoje()).length;
-  return kpi('🚨 Multas',brl(pg)+' <span class="small muted">pagas</span>',incl+`<div class="sec">${ab.length?'Em aberto: <b>'+brl(va)+'</b> · '+fora+(venc?' · <b>'+(venc===1?'1 vencida':venc+' vencidas')+'</b>':''):'Nenhuma em aberto'}</div><div style="margin-top:6px"><button type="button" class="lnk" data-mv="ir-multas">Ver multas ›</button></div>`,'hl');
+  return kpi('🚨 Multas',brl(pg)+' <span class="small muted">pagas</span>',incl+`<div class="sec">${ab.length?'Em aberto: <b>'+brl(va)+'</b>'+(venc?' · <b>'+(venc===1?'1 vencida':venc+' vencidas')+'</b>':''):'Nenhuma em aberto'}</div><div style="margin-top:6px"><button type="button" class="lnk" data-mv="ir-multas">Ver multas ›</button></div>`,'hl');
 }
 function bloco(t,sub,cards,acoes){return `<div class="card bloco"><div class="bh"><h2>${t}</h2><span class="small muted">${esc(sub)}</span>${acoes?`<span class="sp" style="flex:1"></span><span class="bacts">${acoes.map(([k,l])=>`<button class="btn sm" data-new="${k}">＋ ${l}</button>`).join('')}</span>`:''}</div><div class="grid cards">${cards}</div></div>`}
 // V128: sem aviso de lançamentos guardados: quem não vê uma funcionalidade não vê nenhuma referência a ela
@@ -8570,7 +8570,7 @@ function mvDesde(){
       ${kpi('🧾 Total gasto com o veículo',tot?brl(tot):'—',!tot?'Nenhum custo lançado':'do 1º lançamento ('+fmtBR(prim).slice(3)+') até hoje'+(cb?'<br>'+(en.r&&!en.c?'⚡ ':'⛽ ')+nomeEn(1)+' '+brl(cb)+' ('+Math.round(cb/tot*100)+'%)':''),'hl')}
       ${kpi('📅 Custo médio por mês',tot?brl(tot/nm):'—',!tot?'Nenhum custo lançado':'em '+nm+(nm===1?' mês':' meses')+' com lançamentos','hl')}
       ${kpi('📍 Custo por km',ck?brl(ck.v):'—',ck?'todo o período':'Precisa de 2 leituras de km nos custos','hl')}
-      ${cardMultasDesde('Já somadas em "Total gasto com o veículo"','não entra no total')}
+      ${cardMultasDesde('Já somadas em "Total gasto com o veículo"')}
     </div></div>`}
 function mvKpis(ym,painel){
   const M=mvMes(ym),dias=ym===mesAtual()?+hoje().slice(8,10):diasNoMes(ym),ck=mvCustoKm(mvVeics(),ym===mesAtual()?hoje():ym+'-'+String(diasNoMes(ym)).padStart(2,'0')),todos=todasDespesas().filter(mvFv),prim=todos.map(r=>r.data).sort()[0];
