@@ -7150,7 +7150,7 @@ function invAlerts(){
   if(ehMaster()&&recVe('parceiros')){const nc=PARC_CAND.filter(c=>c.status==='nova').length;
     if(nc)out.push({n:'a',tab:'parc',pf:'cand',t:nc===1?'1 candidatura de parceiro nova':nc+' candidaturas de parceiros novas',nota:'Veja em Admin › Parceiros › Candidaturas e responda por e-mail ou WhatsApp.'});
     PARC_CACHE.filter(p=>p.status==='ativo'&&p.fim&&p.fim>=parcHoje()).forEach(p=>{const d=parcDias(p.fim);if(d<=30)out.push({n:'a',tab:'parc',t:'Parceria com '+p.nome+' termina '+(d===0?'hoje':'em '+d+(d===1?' dia':' dias')),nota:'Fim em '+fmtBR(p.fim)+'. Renove o contrato ou deixe encerrar.'})})}
-  invCache.filter(invVivo).forEach(x=>{const a=invBdayAlerta(x);if(a)out.push(a)});
+  invCache.filter(x=>invVivo(x)&&!x.encerrado_em).forEach(x=>{const a=invBdayAlerta(x);if(a)out.push(a)});
   return out;
 }
 async function invRefreshBadge(avisa){
