@@ -2738,7 +2738,7 @@ function vPainel(){
   let cal=WD.map(w=>`<div class="wd">${w}</div>`).join('')+'<div></div>'.repeat(off);
   for(let i=1;i<=n;i++){const d=ym+'-'+pad(i),v=pd[d]||0,fut=d>hj;const cls=v>=meta?'ok':(v>0?'part':'');
     const calTx=v?fmtBR(d)+': '+brl(v)+(()=>{const c=legJunta(...[['corridas',pa[d],'Uber+99 '],['carona',pcr[d],'viagens e caronas '],['ifood',pif[d],'Entregas ']].map(([k,x,rot])=>(x||0)>0?legParte(k,x,rot):null));return c?' ('+c+')':''})():'';
-    cal+=`<div class="d ${cls}${d===hj?' today':''}${fut?' fut':''}"${v?` data-caldia="${esc(calTx)}" role="button" tabindex="0" aria-label="${esc(calTx)}"`:''} title="${fmtBR(d)}${v?': '+brl(v)+' ('+legJunta(legParte('corridas',pa[d]||0,'Uber+99 '),legParte('carona',pcr[d]||0,'viagens e caronas '),legParte('ifood',pif[d]||0,'Entregas '))+')':''}"><span class="n">${i}</span>${v?`<span class="x">${v>=meta?'✓ ':'△ '}${Math.round(v)}</span>`:''}</div>`}
+    cal+=`<div class="d ${cls}${d===hj?' today':''}${fut?' fut':''}"${v?` data-caldia="${esc(calTx)}" role="button" tabindex="0" aria-label="${esc(calTx)}"`:''} title="${fmtBR(d)}${!v&&semRodar(d)?': folga':''}${v?': '+brl(v)+' ('+legJunta(legParte('corridas',pa[d]||0,'Uber+99 '),legParte('carona',pcr[d]||0,'viagens e caronas '),legParte('ifood',pif[d]||0,'Entregas '))+')':''}"><span class="n">${i}</span>${v?`<span class="x">${v>=meta?'✓ ':'△ '}${Math.round(v)}</span>`:semRodar(d)?'<span class="x">folga</span>':''}</div>`}
   // custos por categoria
   const pc={};cus.forEach(r=>pc[r.cat]=(pc[r.cat]||0)+(+r.valor||0));const pcs=Object.entries(pc).sort((a,b)=>b[1]-a[1]);const mxc=Math.max(1,...pcs.map(x=>x[1]));
   // histórico 6 meses
@@ -2785,7 +2785,7 @@ function vPainel(){
       if(bikeComumV()&&!cb)return '';
       return `<div class="par">${kComb}${kpiComb('Ganhos × '+nomeEn(),'o total do mês ('+[...(uberOn()?['Corridas']:[]),...(ifoodOn()?['Entregas']:[]),...(caronaOn()?['viagens e caronas']:[])].join(' + ')+')',G.valor+vCar+vIf,cb,partes,'',ym)}</div>`})()}`)}
   <div class="grid two" style="margin-bottom:12px">
-    <div class="card"><h2>Meta diária no mês</h2><div class="cal">${cal}</div>
+    <div class="card"><h2>Dia a dia do mês</h2><div class="cal">${cal}</div>
       <div class="legend"><span><i style="background:var(--blue)"></i>✓ meta batida</span><span><i style="background:var(--amberSoft);border:1px solid var(--amber)"></i>△ abaixo da meta</span><span><i style="background:#f6f8fb;border:1px solid var(--line)"></i>sem lançamento</span></div><div class="small muted" style="margin-top:4px">Valor do dia = ${[...(uberOn()?['Corridas']:[]),...(ifoodOn()?['Entregas']:[]),...(caronaOn()?['Viagens e caronas']:[])].join(' + ')}.</div></div>
     <div class="card"><h2>Custos por categoria</h2>${pcs.length?`<div class="hbars">${pcs.filter(x=>x[1]>=0.005).map(([c,v])=>`<div class="it"><span>${esc(c)}</span><span class="tr"><i style="width:${v/mxc*100}%"></i></span><span class="r num" style="text-align:right">${brl(v)}</span></div>`).join('')}</div>`:'<div class="empty">Sem custos no mês.</div>'}
       ${(()=>{const p=proximasManut();return p.length?`<h3 style="margin-top:16px">Próximas manutenções</h3>${p.map(x=>`<div class="small" style="margin:4px 0">${x.badge} <b>${esc(x.veiculo)}</b> · ${esc(x.desc)} · em ${x.prox.toLocaleString('pt-BR')} km <span class="muted">(último km informado: ${x.ult.toLocaleString('pt-BR')})</span></div>`).join('')}`:''})()}
@@ -4468,7 +4468,7 @@ const abaOff=k=>recOff(k)||!abaPerf(k);
 const legPerf=(k)=>usoCat(k);
 const legParte=(k,v,rot)=>{const on=k==='ifood'?ifoodOn():k==='carona'?caronaOn():true;return on&&legPerf(k,v)?rot+brl(v):null};
 const legJunta=(...p)=>p.filter(Boolean).join(' · ');
-/* V156: toque/clique (ou Enter/Espaço) num dia do calendário "Meta diária no mês" mostra o valor exato do dia e a composição */
+/* V156: toque/clique (ou Enter/Espaço) num dia do calendário "Dia a dia do mês" mostra o valor exato do dia e a composição */
 function calDia(tx){document.querySelectorAll('.toast.calDia').forEach(x=>x.remove());const t=toast(tx,5000);t.classList.add('calDia')}
 /* V157: prévia do repasse semanal por plataforma. É só uma estimativa feita com o diário: não grava nada, não soma na meta e não muda o Carnê-Leão.
    Ciclo semanal por plataforma em cfg().ciclosRep = {Uber:{ini:1,dep:1}}: ini = dia da semana em que o período começa (0=dom … 6=sáb); dep = dia da semana em que o dinheiro cai (o primeiro depois do fim do período).
