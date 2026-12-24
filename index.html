@@ -1363,7 +1363,10 @@ async function alexGrava(op,row,patch){
   if(r&&r.error)throw r.error}
 async function alexAplica(op,row,patch){await alexGrava(op,row,patch);
   if(op==='ins')ALEX.push(row);else if(op==='upd')Object.assign(row,patch);else ALEX=ALEX.filter(x=>x.id!==row.id)}
-async function alexFontes(){try{await invLoadCache(true);await excAdminCache(true);try{await admContagens()}catch(e){}return true}catch(e){return false}}
+async function alexFontes(){try{await invLoadCache(true);await excAdminCache(true);try{await admContagens()}catch(e){}
+  // releitura sem engolir erro: se alguma fonte falhar, nada é marcado como executado
+  EXC_CACHE=await excListar();CORR_CACHE=await corrListar();SEN_CACHE=await senListar();APO_CACHE=await apoListar();if(ehMaster())REC_TODOS=await recTodos();
+  return true}catch(e){return false}}
 const alexId=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);
 async function alexSync(forca){
   if(!alexAtivo()||!CARGA_OK||ALEX_BUSY)return;
@@ -1383,8 +1386,8 @@ async function alexSync(forca){
     [...ALEX_AUS.keys()].forEach(k=>{if(!ativos.has(k)||cur.has(k))ALEX_AUS.delete(k)});
     if(forca){
       const cand=[];sumiu.forEach(k=>{const e=ALEX_AUS.get(k)||{n:0,em:agora};e.n++;ALEX_AUS.set(k,e);if(e.n>=2)cand.push(k)});
-      // trava de segurança: se "quase tudo" sumiu de uma vez, provavelmente foi falha de leitura, não alertas cumpridos
-      if(cand.length&&cand.length<=Math.max(3,Math.floor(ativos.size*.6))){
+      // a proteção contra falha de leitura é o alexFontes acima (e as duas conferências seguidas); muitos podem sumir de uma vez
+      if(cand.length){
         for(const k of cand){const row=ativos.get(k),e=ALEX_AUS.get(k);try{await alexAplica('upd',row,{executado_em:e.em,motivo:alexMotivo(row)});mudou=true}catch(x){}ALEX_AUS.delete(k)}}
       const l90=Date.now()-ALEX_RET_EXEC*864e5,l30=Date.now()-ALEX_RET_EXCL*864e5;
       for(const r of [...ALEX]){if((r.excluido_em&&new Date(r.excluido_em).getTime()<l30)||(r.executado_em&&new Date(r.executado_em).getTime()<l90)){try{await alexAplica('del',r);mudou=true}catch(x){}}}
