@@ -2761,8 +2761,8 @@ function vPainel(){
     <div class="grid cards">
       ${kpi('💰 Total ganho',brl(T.ganho),legJunta(legParte('corridas',T.apps,'Corridas '),legParte('ifood',T.ifd,'Entregas '),legParte('carona',T.car,'Viagens e caronas ')),'hl')}
       ${kpi('🧾 Despesas do trabalho',`<span class="neg">${brl(T.desp)}</span>`,(T.mul?'Custos do veículo e multas pagas':'Custos do veículo')+(T.fora?'<div style="margin-top:6px">Aqui entra só o custo do trabalho. Os '+brl(T.fora)+' que você marcou como pessoal ou família não entram no lucro.</div>':''),'hl')}
+      ${cardMultasDesde('Já somadas em "Despesas do trabalho"','não entra no lucro')}
       ${kpi(T.lucro>=0?'📈 Lucro até hoje':'📉 Prejuízo até hoje',`<span class="${T.lucro>=0?'pos':'neg'}">${brl(T.lucro)}</span>`,T.ganho?'Ganhos − despesas · margem '+Math.round(T.lucro/T.ganho*100)+'%':'Ganhos − despesas','hl')}
-      ${cardMultasDesde('Já incluídas nas despesas','não entra no lucro')}
     </div>
   </div>
   <div class="toolbar">${monthPicker(mesIni())}${veicPicker()}</div>${mesNota()}
@@ -8570,7 +8570,7 @@ function mvDesde(){
       ${kpi('🧾 Total gasto com o veículo',tot?brl(tot):'—',!tot?'Nenhum custo lançado':'do 1º lançamento ('+fmtBR(prim).slice(3)+') até hoje'+(cb?'<br>'+(en.r&&!en.c?'⚡ ':'⛽ ')+nomeEn(1)+' '+brl(cb)+' ('+Math.round(cb/tot*100)+'%)':''),'hl')}
       ${kpi('📅 Custo médio por mês',tot?brl(tot/nm):'—',!tot?'Nenhum custo lançado':'em '+nm+(nm===1?' mês':' meses')+' com lançamentos','hl')}
       ${kpi('📍 Custo por km',ck?brl(ck.v):'—',ck?'todo o período':'Precisa de 2 leituras de km nos custos','hl')}
-      ${cardMultasDesde('Já incluídas no total gasto','não entra no total')}
+      ${cardMultasDesde('Já somadas em "Total gasto com o veículo"','não entra no total')}
     </div></div>`}
 function mvKpis(ym,painel){
   const M=mvMes(ym),dias=ym===mesAtual()?+hoje().slice(8,10):diasNoMes(ym),ck=mvCustoKm(mvVeics(),ym===mesAtual()?hoje():ym+'-'+String(diasNoMes(ym)).padStart(2,'0')),todos=todasDespesas().filter(mvFv),prim=todos.map(r=>r.data).sort()[0];
