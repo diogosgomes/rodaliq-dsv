@@ -6238,19 +6238,20 @@ function blMenu(box,x){
   document.addEventListener('keydown',tecla,true);pg.addEventListener('scroll',rola);window.addEventListener('resize',rola);
   fundo.onclick=e=>{const o=e.target.closest('button[data-k]');if(o){fecha();blMuda(box,x,o.dataset.k)}else if(e.target===fundo)fecha(true)};
   (ops.find(o=>o.dataset.k===x.classe)||ops[0]).focus({preventScroll:true})}
-function blPedeMotivo(x){return new Promise(res=>{const ov=document.createElement('div');ov.className='ov';
-  ov.innerHTML=`<div class="modal" style="max-width:420px"><h2>Descartar este item?</h2><p><b>${esc(x.titulo)}</b><br>Ele vai para Descartados. Nada é apagado.</p><label class="small" for="blMot"><b>Motivo (opcional)</b></label><textarea class="inp" id="blMot" rows="2" maxlength="500" placeholder="ex.: ficou obsoleta" style="display:block;width:100%;box-sizing:border-box;margin-top:4px"></textarea><div class="mfoot"><button type="button" class="btn sec" id="blDn">Cancelar</button><button type="button" class="btn" id="blDs">Descartar</button></div></div>`;
-  document.body.appendChild(ov);const fim=v=>{ov.remove();res(v)};
+/* Janela com um campo opcional (usada em Concluir e Descartar). Devolve null se desistir */
+function blPede(x,titulo,texto,rotulo,campo,botao){return new Promise(res=>{const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML=`<div class="modal" style="max-width:420px"><h2>${titulo}</h2><p><b>${esc(x.titulo)}</b><br>${texto}</p><label class="small" for="blCp"><b>${rotulo}</b></label>${campo}<div class="mfoot"><button type="button" class="btn sec" id="blDn">Cancelar</button><button type="button" class="btn" id="blDs">${botao}</button></div></div>`;
+  document.body.appendChild(ov);const cp=ov.querySelector('#blCp'),fim=v=>{ov.remove();res(v)};
   ov.__fechar=()=>fechaComPerda(ov,()=>fim(null));marcaPerda(ov);
-  ov.querySelector('#blDn').onclick=()=>ov.__fechar();ov.querySelector('#blDs').onclick=()=>fim(ov.querySelector('#blMot').value.trim());
+  ov.querySelector('#blDn').onclick=()=>ov.__fechar();ov.querySelector('#blDs').onclick=()=>fim(cp.value.trim());
   ov.addEventListener('mousedown',e=>{if(e.target===ov)ov.__fechar()})})}
 async function blAcao(box,a,id){
   if(a==='aba'||a==='novo'){if(blSujo()&&!(await pedePerda()))return;BL.snap=null;
     if(a==='aba'){BL.aba=id;BL.form=null}else BL.form={id:'',titulo:'',obs:'',versao:'',classe:'could'};blDesenha(box);return}
   const x=BL.itens.find(i=>i.id===id);if(!x)return;
   if(a==='edit'){BL.form=Object.assign({},x);blDesenha(box);box.querySelector('#blForm').scrollIntoView({block:'nearest'});return}
-  if(a==='fim'){if(!(await confirma(`<b>${esc(x.titulo)}</b><br>Ele vai para Concluído. Dá para reabrir depois.`,'Concluir',{titulo:'Concluir este item?'})))return;blGrava(box,[Object.assign({},x,{concluido_em:new Date().toISOString()})],'Movido para Concluído');return}
-  if(a==='desc'){const motivo=await blPedeMotivo(x);if(motivo===null)return;blGrava(box,[Object.assign({},x,{descartado_em:new Date().toISOString(),motivo})],'Movido para Descartados');return}
+  if(a==='fim'){const versao=await blPede(x,'Concluir este item?','Ele vai para Concluído. Dá para reabrir depois.','Versão (opcional)',`<input class="inp" id="blCp" maxlength="20" placeholder="ex.: V170" autocomplete="off" value="${esc(x.versao)}" style="display:block;width:100%;box-sizing:border-box;margin-top:4px">`,'Concluir');if(versao===null)return;blGrava(box,[Object.assign({},x,{concluido_em:new Date().toISOString(),versao})],'Movido para Concluído');return}
+  if(a==='desc'){const motivo=await blPede(x,'Descartar este item?','Ele vai para Descartados. Nada é apagado.','Motivo (opcional)','<textarea class="inp" id="blCp" rows="2" maxlength="500" placeholder="ex.: ficou obsoleta" style="display:block;width:100%;box-sizing:border-box;margin-top:4px"></textarea>','Descartar');if(motivo===null)return;blGrava(box,[Object.assign({},x,{descartado_em:new Date().toISOString(),motivo})],'Movido para Descartados');return}
   if(a==='reativa'){blGrava(box,[Object.assign({},x,{descartado_em:null,motivo:'',concluido_em:null,decidido_em:null,classe:'could',ordem:blFim('could')})],'Reativado como Could have');return}
   if(a==='reabre'){const l=Object.assign({},x,{concluido_em:null});if(l.classe!=='wont')l.ordem=blFim(l.classe);blGrava(box,[l],'Item reaberto');return}
   if(a==='cls'){blMenu(box,x);return}
