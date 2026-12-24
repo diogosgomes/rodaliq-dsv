@@ -8285,7 +8285,7 @@ function guiaEntregas(){
   const bike=()=>ehBikeV(cfg().veiculoPadrao),PES=!usoTrab();
   const TX={
     veic:()=>(PES?'Cadastre o seu veículo. É com ele que o Rodaliq calcula quanto você gasta por mês, por dia e por km.':`Cadastre ${bike()?'a sua bicicleta (comum ou elétrica)':'o seu veículo (moto ou bicicleta)'}. É com ele que o Rodaliq separa os seus custos e ganhos.`)+' Se esquecer de cadastrar, o botão ＋ Novo veículo, ao lado do campo Veículo nos lançamentos, cadastra na hora e você volta ao lançamento sem perder o que digitou.',
-    meta:()=>'Defina quanto você quer ganhar por dia e em quais dias da semana. A meta do Painel soma as entregas com os outros ganhos.',
+    meta:()=>'Defina quanto você quer ganhar no mês e em quais dias da semana. A meta do Painel soma as entregas com os outros ganhos.',
     dia:()=>'Feche o seu primeiro dia de corridas com a quilometragem rodada.',
     ifd:()=>'Lance o ganho do seu primeiro dia de entregas (iFood ou 99Food): plataforma, valor do dia, número de entregas e tempo online. Se ainda não trabalhou hoje, pode lançar um dia anterior.',
     ift:()=>'Parte do ganho das entregas conta como tributável no Carnê-Leão. O padrão é 10% e não pode ser menor que 10%. Altere só conforme a orientação do seu Contador; se não tiver orientação, mantenha 10%.',
@@ -8301,7 +8301,7 @@ function guiaEntregas(){
   const eRes=t=>`<div style="margin-top:6px;background:var(--blueSoft,#eef4ff);border-radius:8px;padding:6px 9px;font-size:12.5px;font-weight:600">${t}</div>`;
   const EXM={
     veic:()=>PES?eIn('Nome do veículo','Meu carro')+eIn('Tipo · Combustível','Carro · Flex'):bike()?eIn('Nome do veículo','Minha bike')+eIn('Tipo','Bicicleta elétrica'):eIn('Nome do veículo','Minha moto')+eIn('Tipo · Combustível','Moto · Gasolina'),
-    meta:()=>eIn('Meta de ganho por dia','R$ 150,00')+eCh(['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'],[0,1,2,3,4,5]),
+    meta:()=>eIn('Meta do mês','R$ 4.500,00')+eCh(['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'],[0,1,2,3,4,5]),
     dia:()=>eIn('Corridas do dia','14 corridas · R$ 280,00')+eIn('Km rodados','120'),
     ifd:()=>eIn('Ganho do dia (iFood ou 99Food)','R$ 180,00')+eIn('Entregas · Tempo online','16 entregas · 06:30'),
     ift:()=>eIn('% de Tributação das entregas','10 (padrão)'),
