@@ -2760,7 +2760,7 @@ function vPainel(){
     <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">Desde o início</h2><span class="small muted">tudo o que já foi lançado${T.desde?' desde '+fmtBR(T.desde):''} · não muda com o mês nem com o filtro de veículo</span></div>
     <div class="grid cards">
       ${kpi('💰 Total ganho',brl(T.ganho),legJunta(legParte('corridas',T.apps,'Corridas '),legParte('ifood',T.ifd,'Entregas '),legParte('carona',T.car,'Viagens e caronas ')),'hl')}
-      ${kpi('🧾 Despesas do trabalho',`<span class="neg">${brl(T.desp)}</span>`,'Custos do veículo '+brl(T.cus)+(T.mul?' · multas pagas '+brl(T.mul):'')+(T.fora?'<div style="margin-top:6px">Aqui entra só o custo do trabalho. Os '+brl(T.fora)+' que você marcou como pessoal ou família não entram no lucro.</div>':''),'hl')}
+      ${kpi('🧾 Despesas do trabalho',`<span class="neg">${brl(T.desp)}</span>`,(T.mul?'Custos do veículo e multas pagas':'Custos do veículo')+(T.fora?'<div style="margin-top:6px">Aqui entra só o custo do trabalho. Os '+brl(T.fora)+' que você marcou como pessoal ou família não entram no lucro.</div>':''),'hl')}
       ${kpi(T.lucro>=0?'📈 Lucro até hoje':'📉 Prejuízo até hoje',`<span class="${T.lucro>=0?'pos':'neg'}">${brl(T.lucro)}</span>`,T.ganho?'Ganhos − despesas · margem '+Math.round(T.lucro/T.ganho*100)+'%':'Ganhos − despesas','hl')}
       ${cardMultasDesde('Já incluídas nas despesas','não entra no lucro')}
     </div>
