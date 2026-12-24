@@ -6218,7 +6218,7 @@ async function blAcao(box,a,id){
     if(a==='aba'){BL.aba=id;BL.form=null}else BL.form={id:'',titulo:'',obs:'',versao:'',classe:'could'};blDesenha(box);return}
   const x=BL.itens.find(i=>i.id===id);if(!x)return;
   if(a==='edit'){BL.form=Object.assign({},x);blDesenha(box);box.querySelector('#blForm').scrollIntoView({block:'nearest'});return}
-  if(a==='fim'){blGrava(box,[Object.assign({},x,{concluido_em:new Date().toISOString()})],'Movido para Concluído');return}
+  if(a==='fim'){if(!(await confirma(`<b>${esc(x.titulo)}</b><br>Ele vai para Concluído. Dá para reabrir depois.`,'Concluir',{titulo:'Concluir este item?'})))return;blGrava(box,[Object.assign({},x,{concluido_em:new Date().toISOString()})],'Movido para Concluído');return}
   if(a==='reabre'){const l=Object.assign({},x,{concluido_em:null});if(l.classe!=='wont')l.ordem=blFim(l.classe);blGrava(box,[l],'Item reaberto');return}
   if(a==='volta'){blGrava(box,[Object.assign({},x,{classe:'could',ordem:blFim('could'),decidido_em:null})],'Voltou ao backlog como Could have');return}
   if(a==='sobe'||a==='desce'){const L=blFila(x.classe),i=L.findIndex(y=>y.id===id),j=a==='sobe'?i-1:i+1;if(j<0||j>=L.length)return;
