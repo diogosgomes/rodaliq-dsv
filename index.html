@@ -4481,7 +4481,7 @@ async function senAdminRender(box){
 /* ---------- V55: 🤝 Apoiadores — contribuição voluntária. Não trava nada e não existe cobrança ---------- */
 // V56: ajustes guardados no banco (tb_ajustes), para mudar sem subir versão nova
 const AJU_PADRAO={ativo:true,nivel:'todos',pix:'contato@rodaliq.com.br',valores:[10,25,50],sugerido:25,aviso:true,dias:30,apDias:30,rec:{agenda:'supremo',ifood:'todos',carona:'supremo',pessoal:'todos',impostos:'supremo',parceiros:'supremo',relatorios:'supremo',reservas:'supremo',rodacalc:'supremo',agimp:'supremo',foto:'supremo',imprimir:'supremo',tkdet:'supremo'},msg60:null,auto:{geral:'on',correcao:'manual'}};
-const MSG_APOIO='O Rodaliq é gratuito e vai continuar sendo. Se ele te ajuda, você pode contribuir com o que achar justo: a ajuda contribui para amenizar alguns custos como domínio, servidores e as melhorias. Seu acesso ao Rodaliq não está condicionado a sua colaboração!';
+const MSG_APOIO='O Rodaliq é gratuito e vai continuar sendo. Se ele te ajuda, você pode contribuir com o que achar justo: a ajuda contribui para amenizar alguns custos e manter o app no ar. Seu acesso ao Rodaliq não está condicionado a sua colaboração!';
 const REC_NOMES={agenda:'🗓 Agenda do Motorista',ifood:'🛵 Entregas (iFood, 99Food, Keeta, Rappi…)',carona:'🧑‍🤝‍🧑 Viagens e caronas',pessoal:'🚗 Uso pessoal e família (Meu veículo)',reservas:'📅 Despesas programadas',impostos:'🧾 Impostos (Carnê-Leão)',parceiros:'🤝 Parceiros do Rodaliq',relatorios:'📑 Relatórios',rodacalc:'🧮 RodaCalc por KM',agimp:'🗑 Remover importação da agenda',foto:'📷 Foto de perfil',imprimir:'🖨 Imprimir / salvar em PDF',tkdet:'⛽ Detalhamento do ciclo fechado (Lucro por tanque)'};
 // V96: cada recurso tem 4 níveis, cada um incluindo os de cima — master, equipe (admins e colaboradores), apoiadores ou todos
 const REC_NIVEIS={supremo:'Só admin supremo',master:'Admin supremo e admin master',equipe:'Admins e colaboradores',apoiadores:'Apoiadores',todos:'Todos os usuários'};
@@ -4828,8 +4828,8 @@ function apoAviso(){
 function donoNivel(){if(!APO_ULT)return 0;const d=excDiasDesde(APO_ULT);return d>=60?0:Math.max(0.04,0.85*(1-d/60))}
 function donoAtualiza(){const b=document.getElementById('donoBtn');if(!b)return;b.classList.toggle('hidden',!apoVe()||!CAD&&false);
   const n=donoNivel(),ag=document.getElementById('donoAgua');if(ag)ag.setAttribute('transform','translate(0 '+(48-44*n).toFixed(1)+')');
-  const st=APO_ULT?(n>0?'Seu copo está com '+Math.round(n/0.85*100)+'% da última contribuição confirmada.':'Seu copo esvaziou: faz mais de 60 dias da última contribuição.'):'Seu copo está vazio: nenhuma contribuição confirmada ainda.';
-  b.title=MSG_APOIO+'\n\n'+st;b.setAttribute('aria-label','Ajude a manter o Rodaliq. '+st)}
+  const st=APO_ULT?(n>0?'Seu copo está com '+Math.round(n/0.85*100)+'% da última contribuição confirmada.':'Seu copo esvaziou: faz mais de 60 dias da última contribuição.'):'';
+  b.title=MSG_APOIO+(st?'\n\n'+st:'');b.setAttribute('aria-label',('Ajude a manter o Rodaliq. '+st).trim())}
 const apoBRL=v=>brl(v); // mesmo formato do resto do app: R$ 13.829,33
 async function apoListar(){
   if(!invProd())return (await DB.collection('apoios').get()).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.criado_em).localeCompare(String(a.criado_em)));
@@ -4985,7 +4985,7 @@ function apoAlerts(){if(!invIsAdmin)return [];
     t:`${apoNome(x)} sinalizou uma contribuição de ${brl(x.valor)}`,
     nota:'Informada em '+admData(x.criado_em)}))}
 function apoTexto(x,nome){
-  return `Olá${nome?', '+nome:''}!\nEsperamos que você esteja bem!\n\nRecebemos a sua contribuição voluntária e agradecemos muito pelo apoio e confiança no projeto Rodaliq.\n\nRatificamos que o app continua gratuito para todo mundo, independente da possibilidade de contribuição voluntária ou não! A sua ajuda contribui para amenizar alguns custos para mantermos o App no ar, como domínio, servidores e as melhorias.${assina()}`}
+  return `Olá${nome?', '+nome:''}!\nEsperamos que você esteja bem!\n\nRecebemos a sua contribuição voluntária e agradecemos muito pelo apoio e confiança no projeto Rodaliq.\n\nRatificamos que o app continua gratuito para todo mundo, independente da possibilidade de contribuição voluntária ou não! A sua ajuda contribui para amenizar alguns custos para mantermos o App no ar.${assina()}`}
 // ---- V73: tela de quem escreve (⚙ Opções > ✉️ Falar com o Rodaliq) ----
 const recQuando=v=>{const d=new Date(v);return d.toLocaleDateString('pt-BR')+' · '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
 function recCtxHtml(c){if(!c)return '';
@@ -5060,7 +5060,7 @@ function formApoiar(){
   const VL=AJU.valores,SG=VL.includes(AJU.sugerido)?AJU.sugerido:VL[Math.min(1,VL.length-1)];
   const ov=document.createElement('div');ov.className='ov';let sel=SG;
   ov.innerHTML=`<div class="modal" style="max-width:440px"><h2>💚 Ajude a manter o Rodaliq</h2>
-    <p class="small">O Rodaliq é gratuito e vai continuar sendo. <b><i>Se ele te ajuda</i></b>, você pode contribuir com o que achar justo: a ajuda contribui para amenizar alguns custos como domínio, servidores e as melhorias. Seu acesso ao Rodaliq não está condicionado a sua colaboração!</p>
+    <p class="small">O Rodaliq é gratuito e vai continuar sendo. <b><i>Se ele te ajuda</i></b>, você pode contribuir com o que achar justo: a ajuda contribui para amenizar alguns custos e manter o app no ar. Seu acesso ao Rodaliq não está condicionado a sua colaboração!</p>
     <div class="apoV">${VL.map(v=>`<button type="button" class="chip${v===SG?' on':''}" data-av="${v}">${apoBRL(v)}${v===SG?'<br><span class="small">sugerido</span>':''}</button>`).join('')}
       <button type="button" class="chip" data-av="outro">Outro valor</button></div>
     <div class="field hidden" id="apoOutroW"><label for="apoOutro">Quanto você quer contribuir?</label><input class="inp num" id="apoOutro" inputmode="decimal" placeholder="Ex.: 15,00" autocomplete="off"></div>
@@ -5104,7 +5104,7 @@ async function reciboPDF(x,nome,btn){
     lin.forEach(([a,b])=>{d.setTextColor(91,100,120);d.text(pdfTxt(a),40,y);d.setTextColor(20,33,61);d.text(pdfTxt(String(b)),230,y);y+=20});
     y+=10;d.setDrawColor(227,231,239);d.line(40,y,W-40,y);y+=22;
     d.setFontSize(9);d.setTextColor(91,100,120);
-    const t=pdfTxt('Contribuição voluntária ao projeto Rodaliq. O App é gratuito e vai continuar sendo! A sua ajuda contribui para amenizar alguns custos para mantermos o App no ar, como domínio, servidores e as melhorias. Seu acesso não está condicionado a sua colaboração! Este é um arquivo simples emitido por pessoa física, não é documento fiscal.');
+    const t=pdfTxt('Contribuição voluntária ao projeto Rodaliq. O App é gratuito e vai continuar sendo! A sua ajuda contribui para amenizar alguns custos para mantermos o App no ar. Seu acesso não está condicionado a sua colaboração! Este é um arquivo simples emitido por pessoa física, não é documento fiscal.');
     d.text(d.splitTextToSize(t,W-80),40,y);
     const dt=new Date(),sl=String(nm).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'')||'Contribuinte';
     const fn=pad(dt.getDate())+pad(dt.getMonth()+1)+String(dt.getFullYear()).slice(2)+'_'+pad(dt.getHours())+pad(dt.getMinutes())+'_Rodaliq_Contribuicao_Voluntaria_'+sl+'.pdf';
