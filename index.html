@@ -5058,7 +5058,8 @@ function formReportar(pai){
 function formApoiar(){
   rastro('aviso:doacao_apoiar');
   const VL=AJU.valores,SG=VL.includes(AJU.sugerido)?AJU.sugerido:VL[Math.min(1,VL.length-1)];
-  const ov=document.createElement('div');ov.className='ov';let sel=SG;
+  const pc=matchMedia('(min-width:641px)').matches; // computador: abre no alto à direita, como Meu perfil
+  const ov=document.createElement('div');ov.className='ov'+(pc?' painel':'');let sel=SG;if(pc)ov.addEventListener('mousedown',e=>{if(e.target===ov)ov.remove()});
   ov.innerHTML=`<div class="modal" style="max-width:440px"><h2>💚 Ajude a manter o Rodaliq</h2>
     <p class="small">O Rodaliq é gratuito e vai continuar sendo. <b><i>Se ele te ajuda</i></b>, você pode contribuir com o que achar justo: a ajuda contribui para amenizar alguns custos e manter o app no ar. Seu acesso ao Rodaliq não está condicionado a sua colaboração!</p>
     <div class="apoV">${VL.map(v=>`<button type="button" class="chip${v===SG?' on':''}" data-av="${v}">${apoBRL(v)}${v===SG?'<br><span class="small">sugerido</span>':''}</button>`).join('')}
