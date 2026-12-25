@@ -8813,8 +8813,8 @@ function mvViagensHtml0(){
 function formMvAjuste(){
   if(semVeiculo())return;
   const v0=(UI.mv&&VEICS().includes(UI.mv)?UI.mv:cfg().veiculoPadrao)||VEICS()[0]||'';
-  const f=openForm({titulo:'Depreciação do veículo',sub:'É quanto o veículo perde de valor a cada ano, mesmo parado. Informar é opcional. O Rodaliq usa esse valor <b>só</b> para estimar o desgaste das <b>viagens pessoais</b> (aba Meu veículo). Não muda o Painel nem o custo por km.<br><b>Exemplo:</b> veículo de R$ 60.000 que perde 10% ao ano → informe R$ 6.000.',
-    campos:[{k:'veiculo',l:'Veículo',t:'select',op:VEICS()},{k:'deprec',l:'Depreciação estimada por ano (R$)',t:'money',full:1,help:'Ex.: 10% de R$ 60.000 = R$ 6.000 por ano.'}],
+  const f=openForm({titulo:'Depreciação do veículo',sub:'É quanto o veículo perde de valor a cada ano, mesmo parado. Informar é opcional. O Rodaliq usa esse valor <b>só</b> para estimar o desgaste das <b>viagens pessoais</b> (aba Meu veículo). Não muda o Painel nem o custo por km.<br><b>Exemplo:</b> '+(bikeComumV()?'bicicleta de R$ 2.000 que perde 10% ao ano → informe R$ 200.':'veículo de R$ 60.000 que perde 10% ao ano → informe R$ 6.000.'),
+    campos:[{k:'veiculo',l:'Veículo',t:'select',op:VEICS()},{k:'deprec',l:'Depreciação estimada por ano (R$)',t:'money',full:1,help:bikeComumV()?'Ex.: 10% de R$ 2.000 = R$ 200 por ano.':'Ex.: 10% de R$ 60.000 = R$ 6.000 por ano.'}],
     val:{veiculo:v0,deprec:((cfg().mvAjuste||{})[v0]||{}).deprec||null},
     onSave:o=>{const m=cfg().mvAjuste||(cfg().mvAjuste={});m[o.veiculo]={deprec:o.deprec||0};salvar('tb_config');render()}});
   f.g('veiculo').addEventListener('change',()=>{const d=((cfg().mvAjuste||{})[f.g('veiculo').value]||{}).deprec;f.g('deprec').value=d?brl(d,1):''})}
