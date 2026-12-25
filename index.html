@@ -195,6 +195,22 @@ html[data-tema="escuro"] .vhRw{background:transparent}html[data-tema="escuro"] .
 .tbl td.r,.tbl th.r{text-align:right}
 .tbl tr.tot td{font-weight:700;background:#f8fafd}
 .tblwrap{overflow-x:auto}
+@media(max-width:640px){
+.impTbl,.impTbl tbody{display:block;width:100%}
+.impTbl tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.impTbl tr:first-child{display:none}
+.impTbl td{display:block;border:0;padding:0;text-align:left!important;min-width:0}
+.impTbl td:empty{display:none}
+.impTbl td[data-l]::before{content:attr(data-l);display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;color:var(--muted)}
+.impTbl td.iM{order:-2;font-size:16px}
+.impTbl td.iSt{order:-1;justify-self:end}
+.impTbl td.iRec{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.impTbl td.iRec>div{flex-basis:100%;margin-top:4px}
+.impTbl td.iBt{grid-column:1/-1;display:flex;justify-content:flex-end;gap:6px}
+.impTbl tr.vazG,.impTbl tr.vazG td{display:block}
+.impTbl tr.tot{background:rgba(127,150,200,.10)}.impTbl tr.tot td{background:transparent!important}
+}
+
 .mgroup{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:10px;overflow:hidden}
 body{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .mhead{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;user-select:none}
@@ -3230,10 +3246,10 @@ function vImpostos(){
   <div class="card" style="margin-bottom:12px"><h2>Opções do Carnê-Leão</h2>
     <div class="field"><label style="display:flex;gap:8px;align-items:center;font-weight:500;color:var(--ink)"><input type="checkbox" id="impDs"${cfg().descontoSimplificado?' checked':''}> Usar desconto simplificado mensal (R$ ${brl(IR.descSimpl,1)})</label><span class="small muted">Vale para todos os rendimentos do Carnê-Leão. Desmarcado, a dedução é só o INSS pago.</span></div>
     <div class="small" style="margin-top:10px"><b>O que entra na base:</b> ${uberOn()?'Corridas (sempre)':''}${caronaOn()?(uberOn()?' · ':'')+'Viagens e caronas: '+(caronaNoImposto()?'<b>entra</b>':'<b>fora</b>')+' <button class="lnk" data-irtab="carona">alterar na aba Viagens e caronas</button>':''}${ifoodOn()?((uberOn()||caronaOn())?' · ':'')+'Entregas: '+(ifoodCarneOn()?'<b>entra a '+ifoodTrib()+'%</b>':'<b>fora</b>')+' <button class="lnk" data-irtab="ifood">alterar na aba Entregas</button>':''}</div></div>
-  <div class="card" style="margin-bottom:12px"><h2>Carnê-Leão ${ano}</h2><div class="tblwrap"><table class="tbl num">
+  <div class="card" style="margin-bottom:12px"><h2>Carnê-Leão ${ano}</h2><div class="tblwrap"><table class="tbl num impTbl">
     <tr><th>Mês</th><th class="r">Recebido</th><th class="r">Tributável</th><th class="r">Dedução</th><th class="r">Base</th><th class="r">IR tabela</th><th class="r">Redução</th><th class="r">DARF</th><th>Situação</th><th>Vencimento</th><th>Pago</th><th></th></tr>
-    ${impLinhas(L,l=>`<tr><td><b>${mesCurto(l.ym)}</b></td><td class="r">${brl(l.bruto,1)}${l.bruto?`<div class="small muted">apps ${brl(l.apps,1)}${l.temExtrato?'':(l.sug?' ('+l.fonteSug+')':'')}${caronaOn()?(l.carBase?' · viagens e caronas '+brl(l.carBase,1):(l.car?' · viagens e caronas fora da base':'')):''}${ifoodOn()&&l.ifB?' · entregas '+brl(l.ifB,1)+' ('+l.ifP+'% trib.)':''}</div>`:''}${l.reg.obs?`<div class="small muted" title="${esc(l.reg.obs)}">ℹ ${esc(l.reg.obs.length>28?l.reg.obs.slice(0,28)+'…':l.reg.obs)}</div>`:''}</td><td class="r">${brl(l.trib,1)}</td><td class="r">${brl(l.ded,1)}</td><td class="r">${brl(l.base,1)}</td><td class="r">${brl(l.irT,1)}</td><td class="r">${l.red?'−'+brl(l.red,1):'—'}</td><td class="r"><b>${brl(l.darf,1)}</b></td><td>${l.st}</td><td>${fmtD(l.venc)}</td><td>${l.reg.pago?`<span class="tag b">✓ ${l.reg.valorPago?brl(l.reg.valorPago):'sim'}</span>`:'—'}</td><td><button class="ib" data-carne="${l.ym}" aria-label="Editar mês" title="Editar">✎</button>${l.reg.pago?'':`<button class="ib" data-cpg="${l.ym}" aria-label="Marcar DARF como pago" title="Paguei o DARF deste mês">✔️</button>`}${Object.keys(l.reg||{}).length?`<button class="ib" data-cex="${l.ym}" aria-label="Excluir dados do mês" title="Excluir">🗑</button>`:''}</td></tr>`)}
-    <tr class="tot"><td>Total</td><td class="r">${brl(tot('bruto'),1)}</td><td class="r">${brl(tot('trib'),1)}</td><td></td><td></td><td class="r">${brl(tot('irT'),1)}</td><td class="r">${tot('red')?'−'+brl(tot('red'),1):'—'}</td><td class="r">${brl(tot('darf'),1)}</td><td colspan="4"></td></tr>
+    ${impLinhas(L,l=>`<tr><td class="iM"><b>${mesCurto(l.ym)}</b></td><td class="r iRec" data-l="Recebido">${brl(l.bruto,1)}${l.bruto?`<div class="small muted">apps ${brl(l.apps,1)}${l.temExtrato?'':(l.sug?' ('+l.fonteSug+')':'')}${caronaOn()?(l.carBase?' · viagens e caronas '+brl(l.carBase,1):(l.car?' · viagens e caronas fora da base':'')):''}${ifoodOn()&&l.ifB?' · entregas '+brl(l.ifB,1)+' ('+l.ifP+'% trib.)':''}</div>`:''}${l.reg.obs?`<div class="small muted" title="${esc(l.reg.obs)}">ℹ ${esc(l.reg.obs.length>28?l.reg.obs.slice(0,28)+'…':l.reg.obs)}</div>`:''}</td><td class="r" data-l="Tributável">${brl(l.trib,1)}</td><td class="r" data-l="Dedução">${brl(l.ded,1)}</td><td class="r" data-l="Base">${brl(l.base,1)}</td><td class="r" data-l="IR tabela">${brl(l.irT,1)}</td><td class="r" data-l="Redução">${l.red?'−'+brl(l.red,1):'—'}</td><td class="r" data-l="DARF"><b>${brl(l.darf,1)}</b></td><td class="iSt">${l.st}</td><td data-l="Vencimento">${fmtD(l.venc)}</td><td data-l="Pago">${l.reg.pago?`<span class="tag b">✓ ${l.reg.valorPago?brl(l.reg.valorPago):'sim'}</span>`:'—'}</td><td class="iBt"><button class="ib" data-carne="${l.ym}" aria-label="Editar mês" title="Editar">✎</button>${l.reg.pago?'':`<button class="ib" data-cpg="${l.ym}" aria-label="Marcar DARF como pago" title="Paguei o DARF deste mês">✔️</button>`}${Object.keys(l.reg||{}).length?`<button class="ib" data-cex="${l.ym}" aria-label="Excluir dados do mês" title="Excluir">🗑</button>`:''}</td></tr>`)}
+    <tr class="tot"><td class="iM">Total</td><td class="r iRec" data-l="Recebido">${brl(tot('bruto'),1)}</td><td class="r" data-l="Tributável">${brl(tot('trib'),1)}</td><td></td><td></td><td class="r" data-l="IR tabela">${brl(tot('irT'),1)}</td><td class="r" data-l="Redução">${tot('red')?'−'+brl(tot('red'),1):'—'}</td><td class="r" data-l="DARF">${brl(tot('darf'),1)}</td><td colspan="4"></td></tr>
   </table></div></div>
   <div class="grid two">
     <div class="card"><h2>Simulador do mês</h2>
