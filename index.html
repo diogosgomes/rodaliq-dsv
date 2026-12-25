@@ -8282,7 +8282,7 @@ function formCnh(opt){opt=opt||{};const OB=!!opt.obrig; // OB = primeira entrada
   const ear=n.inf?(n.ear||''):(c.ear?'sim':'');
   const cat0=c.categoria||P.cnh_categoria||'';
   const veic0=n.inf?n.veic:[];
-  const ov=document.createElement('div');ov.className='ov';document.body.appendChild(ov);
+  const ov=document.createElement('div');ov.className='ov'+(!OB&&matchMedia('(min-width:641px)').matches?' painel':'');document.body.appendChild(ov); // computador: abre no alto à direita, como Meus dados e Trocar senha
   const R=(nm,v,t,ck)=>`<label><input type="radio" name="${nm}" value="${v}"${ck?' checked':''}> ${t}</label>`;
   const trab0=usoTrabDe(us0);
   ov.innerHTML=`<div class="modal" style="max-width:480px"><h2>${OB?'🚗 Complete o seu perfil':'🚗 Meu perfil'}</h2>
