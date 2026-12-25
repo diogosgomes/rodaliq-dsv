@@ -1250,12 +1250,12 @@ function diasUteis(de,ate){let n=0;const d=new Date(de+'T12:00:00'),f=new Date(a
 // CNH: ciclo semanal a partir de 30 dias (30, 23, 16 e 9 dias antes)
 function cnhInfo(){const c=cfg().cnh;if(!c||!c.validade)return null;const d=diasEntre(hoje(),c.validade);
   if(d<0)return{d,vencida:1,chave:null};if(d>30)return{d,fora:1};const ciclo=[9,16,23,30].find(x=>d<=x);return{d,chave:c.validade+'|'+ciclo}}
-function pontosCnh(ign,extra,quem){const c=cfg().cnh||{},tit=(c.titular||cfg().condutores[0]||'').trim().toLowerCase(),lim12=isoOf(new Date(new Date().setFullYear(new Date().getFullYear()-1)));
+function pontosCnh(ign,extra,quem){const c=cfg().cnh||{},tit=(c.titular||cfg().condutores[0]||NOME_USR||'').trim().toLowerCase(),lim12=isoOf(new Date(new Date().setFullYear(new Date().getFullYear()-1)));
   const q=quem==null?'':String(quem).trim().toLowerCase(),outro=!!q&&!!tit&&q!==tit; // V135: outro condutor = regra geral pelas gravíssimas dele, sem presumir EAR
   const ms=[...S.tb_multas.filter(r=>r.id!==ign),...(extra?[extra]:[])].filter(r=>r.ocorr&&r.ocorr>lim12&&+r.pontos>0&&(outro?(r.infrator||'').trim().toLowerCase()===q:(!r.infrator||!tit||r.infrator.trim().toLowerCase()===tit)));
   const pts=ms.reduce((a,r)=>a+(+r.pontos||0),0),grav=ms.filter(r=>+r.pontos===7).length;
   const earV=PERFIL_MOT&&PERFIL_MOT.cnh_ear?PERFIL_MOT.cnh_ear==='sim':!!c.ear; // V122: o EAR vem do perfil (pré-preenchido pelo convite) ou da CNH salva
-  const lim=(earV&&!outro)?40:grav>=2?20:grav===1?30:40;return{pts,lim,grav,ear:earV&&!outro,outro,temCnh:outro||!!c.validade}}
+  const lim=(earV&&!outro)?40:grav>=2?20:grav===1?30:40;return{pts,lim,grav,ear:earV&&!outro,outro,temCnh:outro||!!c.validade||!!c.categoria||!!(PERFIL_MOT&&(PERFIL_MOT.cnh_categoria||(PERFIL_MOT.cnh_ear&&PERFIL_MOT.cnh_ear!=='sem_cnh')))}}
 // V47: lembrete de backup — aparece 30 dias depois do último backup (ou, se nunca exportou, 30 dias depois do cadastro); some ao exportar e volta 30 dias depois
 const BK_DIAS=30;let CARGA_OK=false; // só avisa depois de ler os dados com sucesso (falha na leitura = sem alerta, para não avisar errado)
 function ultimoBackup(){let u=cfg().backupEm||'';
@@ -3104,8 +3104,8 @@ function statusMulta(r){
 }
 // V135: card de pontos por condutor. Titular: limite pelo perfil (EAR) e pelas gravíssimas. Outro condutor: regra geral, sem presumir EAR.
 function cardPontos(c,o,dias){
-  const cn=cfg().cnh||{},tit=(cn.titular||cfg().condutores[0]||'').trim().toLowerCase(),ehTit=c==='—'||!tit||c.trim().toLowerCase()===tit;
-  const earConh=!!(PERFIL_MOT&&PERFIL_MOT.cnh_ear)||!!cn.validade||!!cn.ear,earV=PERFIL_MOT&&PERFIL_MOT.cnh_ear?PERFIL_MOT.cnh_ear==='sim':!!cn.ear;
+  const cn=cfg().cnh||{},tit=(cn.titular||cfg().condutores[0]||NOME_USR||'').trim().toLowerCase(),ehTit=c==='—'||!tit||c.trim().toLowerCase()===tit;
+  const earConh=!!(PERFIL_MOT&&(PERFIL_MOT.cnh_ear||PERFIL_MOT.cnh_categoria))||!!cn.categoria||!!cn.validade||!!cn.ear,earV=PERFIL_MOT&&PERFIL_MOT.cnh_ear?PERFIL_MOT.cnh_ear==='sim':!!cn.ear;
   const exp=`Próxima expiração: ${o.prox.p} pts em ${fmtBR(o.prox.exp)} (${dias(o.prox.exp)} dias)`;
   const grv=o.g?`${o.g} gravíssima${o.g===1?'':'s'}`:'sem gravíssima';
   let lim=null,why='';
