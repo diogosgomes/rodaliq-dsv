@@ -4071,7 +4071,7 @@ function formExcluirConta(){
     <p class="small">Seu acesso será desativado. Seus dados ficam guardados por ${EXC_DIAS} dias (dá para voltar atrás) e depois são apagados de vez.</p>
     <div class="note am small">💾 Antes, exporte um backup dos seus dados. <button type="button" class="lnk" id="exBk">Exportar backup</button></div>
     <p style="margin:12px 0 4px"><b>Por que você quer sair?</b></p>
-    <div class="exMot">${EXC_MOTIVOS.map((m,i)=>`<label><input type="radio" name="exM" value="${i}"> ${esc(m)}</label>`).join('')}</div>
+    <div class="exMot">${EXC_MOTIVOS.map((m,i)=>i===0&&!usoTrab()?'':`<label><input type="radio" name="exM" value="${i}"> ${esc(m)}</label>`).join('')}</div>
     <label class="small" style="display:block;margin-top:10px"><b>Quer contar mais? (opcional)</b><textarea class="inp" id="exCom" rows="3" maxlength="500" placeholder="O que podemos melhorar" style="margin-top:4px"></textarea></label>
     <label class="exChk small"><input type="checkbox" id="exOk"> Entendo que, após ${EXC_DIAS} dias da desativação, meus dados serão apagados e não poderão ser recuperados.</label>
     <div class="err" id="exErr"></div>
