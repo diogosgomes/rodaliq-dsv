@@ -8842,20 +8842,23 @@ function mvLembretesHtml(max){const h0=mvLembretesHtml0(max);if(max)return h0;
 function mvLembretesHtml0(max){
   const L=mvLembretes(),M=max?L.slice(0,max):L;
   let h=`<div class="card"${max?'':' id="mvLemb" style="scroll-margin-top:72px"'}><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h2 style="margin:0">Lembretes</h2><span style="flex:1"></span>${max?'':'<button class="btn sm" data-mv="novo-lembrete">＋ Lembrete</button>'}</div>`;
-  if(!M.length)return h+`<div class="small muted">Nada vencendo por agora. Crie lembretes de IPVA, seguro, revisão ou o que quiser. ${recVe('reservas')?'As despesas programadas, a CNH':'A CNH'} e a troca de óleo e revisão por km aparecem aqui sozinhas.</div></div>`;
+  if(!M.length)return h+`<div class="small muted">Nada vencendo por agora. ${bikeComumV()?'Crie lembretes de seguro, revisão ou o que quiser.':`Crie lembretes de IPVA, seguro, revisão ou o que quiser. ${recVe('reservas')?'As despesas programadas, a CNH':'A CNH'} e a troca de óleo e revisão por km aparecem aqui sozinhas.`}</div></div>`;
   if(!max&&M.some(l=>l.id))h+=`<div class="small muted" style="margin:0 0 8px">${'<b>Lançar</b> registra o pagamento na aba Custos e reagenda o lembrete (se repete todo ano) ou o retira da lista.'}</div>`;
   h+=M.map(mvLembreteLinha).join('');
   return h+(max&&L.length>max?`<div class="small muted" style="margin-top:6px">Mais ${L.length-max} em <button class="lnk" data-mv="ir-lemb">${esc(mvNome())}</button>.</div>`:'')+'</div>'}
 function formLembrete(r){
   r=r||{nome:'',data:'',veiculo:'',anual:false};
-  openForm({titulo:r.id?'Editar lembrete':'Novo lembrete',sub:'O Rodaliq avisa quando o prazo chegar.',
-    campos:[{k:'nome',l:'O que lembrar?',t:'text',req:1,full:1,ph:'Ex.: IPVA, seguro, revisão dos 20 mil km'},{k:'data',l:'Data',t:'date',req:1,allowFuture:1},{k:'veiculo',l:'Veículo (opcional)',t:'select',op:['',...VEICS()]},
-      {k:'categ',l:'Categoria (opcional)',t:'select',op:['',...CATS_FORM.filter(c=>c!=='Alimentação')],help:'Será a categoria do custo quando você lançar este lembrete como gasto (botão Lançar, na lista de lembretes).'},
+  // bicicleta: as categorias do lembrete são as mesmas de Custos; carro e moto seguem a lista geral
+  const catsLemb=v=>{const n=v||(bikeComumV()?cfg().veiculoPadrao:'');if(ehBikeV(n))return catsCusto(n,r.categ);const l=CATS_FORM.filter(c=>c!=='Alimentação');return r.categ&&!l.includes(r.categ)?[...l,r.categ]:l};
+  const f=openForm({titulo:r.id?'Editar lembrete':'Novo lembrete',sub:'O Rodaliq avisa quando o prazo chegar.',
+    campos:[{k:'nome',l:'O que lembrar?',t:'text',req:1,full:1,ph:bikeComumV()?'Ex.: seguro, revisão da bicicleta':'Ex.: IPVA, seguro, revisão dos 20 mil km'},{k:'data',l:'Data',t:'date',req:1,allowFuture:1},{k:'veiculo',l:'Veículo (opcional)',t:'select',op:['',...VEICS()]},
+      {k:'categ',l:'Categoria (opcional)',t:'select',op:['',...catsLemb(r.veiculo)],help:'Será a categoria do custo quando você lançar este lembrete como gasto (botão Lançar, na lista de lembretes).'},
       {k:'anual',l:'Repetir',t:'check',txt:'Repetir todo ano',full:1}],
     val:r,onSave:o=>{const nome=String(o.nome||'').trim();if(!nome)return 'Diga o que lembrar.';if(!o.data)return 'Informe a data.';
       const l=cfg().lembretes||(cfg().lembretes=[]),reg={id:r.id||uid('lb'),nome,data:o.data,veiculo:o.veiculo||'',categ:o.categ||'',anual:!!o.anual},i=l.findIndex(x=>x.id===reg.id);if(i>=0)l[i]=reg;else l.push(reg);
       mvBlocoSet('lembretes',1);rastro('salvou:meuveiculo');salvar('tb_config');render()},
-    onDel:r.id?()=>{cfg().lembretes=mvLembretesCad().filter(x=>x.id!==r.id);salvar('tb_config');render()}:null})}
+    onDel:r.id?()=>{cfg().lembretes=mvLembretesCad().filter(x=>x.id!==r.id);salvar('tb_config');render()}:null});
+  f.g('veiculo').addEventListener('change',()=>{const s=f.g('categ'),cur=s.value,l=catsLemb(f.g('veiculo').value);s.innerHTML=['',...l].map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');s.value=l.includes(cur)?cur:''})}
 // V165: "Lançar" no lembrete cadastrado: abre o custo já preenchido; ao salvar, o lembrete anual vai para o ano seguinte e o que não repete é encerrado
 function mvLembProx(l){const d=mvProximaData(l);return (+d.slice(0,4)+1)+d.slice(4)}
 function mvLancarLembrete(id){const l=mvLembretesCad().find(y=>y.id===id);if(!l)return;
