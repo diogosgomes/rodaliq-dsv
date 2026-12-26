@@ -2231,7 +2231,7 @@ function calcKm(inp,depois){
   ov.addEventListener('mousedown',e=>{if(e.target===ov)ov.remove()});
   setTimeout(()=>t.focus(),50);
 }
-function confirma(msg,ok='Confirmar',op={}){return new Promise(res=>{const ov=document.createElement('div');ov.className='ov';ov.innerHTML=`<div class="modal" style="max-width:420px"><h2>${op.titulo||'Confirmação'}</h2><p>${msg}</p><div class="mfoot"><button class="btn sec" id="cN">${op.voltar||'Cancelar'}</button><button class="btn${op.perigo?' warn':''}" id="cS">${ok}</button></div></div>`;document.body.appendChild(ov);ov.querySelector('#cN').onclick=()=>{ov.remove();res(false)};ov.querySelector('#cS').onclick=()=>{ov.remove();res(true)}})}
+function confirma(msg,ok='Confirmar',op={}){return new Promise(res=>{const ov=document.createElement('div');ov.className='ov';ov.style.zIndex='90';ov.innerHTML=`<div class="modal" style="max-width:420px"><h2>${op.titulo||'Confirmação'}</h2><p>${msg}</p><div class="mfoot"><button class="btn sec" id="cN">${op.voltar||'Cancelar'}</button><button class="btn${op.perigo?' warn':''}" id="cS">${ok}</button></div></div>`;document.body.appendChild(ov);ov.querySelector('#cN').onclick=()=>{ov.remove();res(false)};ov.querySelector('#cS').onclick=()=>{ov.remove();res(true)}})}
 /* V120: avisos push no aparelho do administrador principal */
 const PUSH_PUB='BOAVObkqFp0E9de_I7KOLkZNhcbmtK6UEnOaN26St85L6t0cJcpQRC3PMZVBKuqc3aaRlDBxP14iLnfbRAq4USk';
 const pushB64=b=>{const p='='.repeat((4-b.length%4)%4),r=(b+p).replace(/-/g,'+').replace(/_/g,'/'),x=atob(r);return Uint8Array.from([...x].map(c=>c.charCodeAt(0)))};
@@ -7603,7 +7603,7 @@ const navSerial=el=>[...el.querySelectorAll('input,select,textarea')].filter(i=>
 function marcaPerda(ov){ov.__perda=true;setTimeout(()=>{ov.__snap=navSerial(ov)},60)}
 const sujo=ov=>!!(ov&&ov.__perda&&ov.__snap!=null&&navSerial(ov)!==ov.__snap);
 function pedePerda(txt,bt){return new Promise(res=>{
-  const d=document.createElement('div');d.className='ov';d.id='perdaDlg';d.style.zIndex='80';
+  const d=document.createElement('div');d.className='ov';d.id='perdaDlg';d.style.zIndex='90';
   d.innerHTML=`<div class="modal" style="max-width:400px"><h2>Você vai perder o que digitou.</h2><p class="small muted">${txt||'Se voltar agora, o que foi digitado neste formulário não será salvo.'}</p><div class="mfoot"><button class="btn sec" id="pdV">${bt||'Voltar sem salvar'}</button><button class="btn" id="pdC">Continuar editando</button></div></div>`;
   document.body.appendChild(d);const fim=v=>{d.remove();res(v)};d.__resolve=fim;
   d.querySelector('#pdC').onclick=()=>fim(false);d.querySelector('#pdV').onclick=()=>fim(true);
