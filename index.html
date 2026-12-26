@@ -2115,11 +2115,19 @@ const antesDesde=(data,veic,ant)=>{const d=desdeV(veic);if(!d||!data||data>=d)re
 function notaDesde(inp,veic){if(!inp)return;const d=desdeV(veic),base=inp.closest('.kmRow')||inp;let n=base.parentNode.querySelector(':scope>.desdeNota');
   if(!n){n=document.createElement('span');n.className='small muted desdeNota';n.style.marginTop='2px';base.parentNode.insertBefore(n,base.nextSibling)}
   inp.setAttribute('min',d);n.textContent=d?`${veic}: a partir de ${fmtBR(d)}.`:'';n.style.display=d?'block':'none'}
-// quantos registros do veículo ficam antes de uma nova data "Desde" (só para avisar; nada é apagado)
-function contaAntes(nome,d){let n=0;[['tb_corridas','data'],['tb_repasses','data'],['tb_carona','data'],['tb_custos','data'],['tb_multas','ocorr']].forEach(([tb,k])=>(S[tb]||[]).forEach(r=>{if(r.veiculo===nome&&r[k]&&r[k]<d)n++}));
-  (cfg().viagens||[]).forEach(v=>{if(v.veiculo===nome&&v.data&&v.data<d&&!(v.custoIds&&v.custoIds.length))n++});
-  (cfg().trajetos||[]).forEach(t=>{const de=(mvTrajVers(t)[0]||{}).de||t.desde;if(t.veiculo===nome&&de&&de<d)n++});return n}
-const msgFicamAntes=(n,nome,d)=>`${n===1?'Há 1 lançamento':'Há '+n+' lançamentos'} do ${nome} antes de ${fmtBR(d)}. ${n===1?'Ele continua salvo':'Eles continuam salvos'}. Se a data está certa, toque em Salvar de novo.`;
+// registros do veículo antes de uma nova data "Desde" (só para avisar; nada é apagado). Quem não vê a funcionalidade não vê referência a ela.
+function listaAntes(nome,d){const L=[],add=(data,tipo,valor)=>L.push({data,tipo,valor}),meu=(r,k)=>r.veiculo===nome&&r[k]&&r[k]<d,
+    plat=r=>r.plataforma===OUTROS?(r.outra||OUTROS):r.plataforma,com=(t,x)=>x?`${t} (${x})`:t;
+  corVis().filter(r=>meu(r,'data')).forEach(r=>add(r.data,com('Ganho',plat(r)),r.valor));
+  repVis().filter(r=>meu(r,'data')).forEach(r=>add(r.data,com('Repasse',plat(r)),r.valor));
+  carVis().filter(r=>meu(r,'data')).forEach(r=>add(r.data,com('Viagem ou carona',r.sentido),r.valor));
+  (S.tb_custos||[]).filter(r=>meu(r,'data')).forEach(r=>add(r.data,com('Custo',catRot(r.cat)),r.valor));
+  if(!semMultasV()&&!abaOff('multas'))(S.tb_multas||[]).filter(r=>meu(r,'ocorr')).forEach(r=>add(r.ocorr,com('Multa',r.motivo),r.vPago||r.vOrig));
+  if(nivelVe('pessoal')){(cfg().viagens||[]).filter(v=>meu(v,'data')&&!(v.custoIds&&v.custoIds.length)).forEach(v=>add(v.data,com('Viagem',v.nome),null));
+    (cfg().trajetos||[]).forEach(t=>{const de=(mvTrajVers(t)[0]||{}).de||t.desde;if(t.veiculo===nome&&de&&de<d)add(de,com('Trajeto',t.nome),null)})}
+  return L.sort((a,b)=>b.data.localeCompare(a.data))}
+const htmlFicamAntes=(L,nome,d,botao='Salvar')=>`<div>${L.length===1?'Há 1 lançamento':'Há '+L.length+' lançamentos'} do ${esc(nome)} antes de ${fmtBR(d)}. ${L.length===1?'Ele continua salvo':'Eles continuam salvos'}. Se a data está certa, toque em ${botao} de novo.</div>`+
+  `<ul class="listaAntes" style="margin:6px 0 0;padding:0;list-style:none;color:var(--ink)">${L.slice(0,5).map(x=>`<li style="padding:2px 0">${fmtBR(x.data)} · ${esc(x.tipo)}${+x.valor>0?' · '+brl(x.valor):''}</li>`).join('')}${L.length>5?`<li style="padding:2px 0">e mais ${L.length-5}</li>`:''}</ul>`;
 function openForm({titulo,sub,subNota,campos,val={},onSave,onDel}){
   const ov=document.createElement('div');ov.className='ov';
   const h=campos.map(c=>{
@@ -3928,8 +3936,8 @@ function formVeic(opt){opt=opt||{};
     ov.querySelector('#vCan').onclick=()=>ov.__fechar();if(ov.querySelector('#vAdd'))ov.querySelector('#vAdd').onclick=()=>{ler();const vz=tmp.findIndex(v=>!(v.nome||'').trim());if(vz>=0){toast('Preencha o veículo em branco antes de adicionar outro.');const el=ov.querySelector(`[data-vi="${vz}"][data-vk="nome"]`);if(el){el.dataset.sk='1';el.scrollIntoView({block:'center'});el.focus()}return}tmp.push({nome:'',desc:'',desde:'',ativo:true,kmAtual:'',_k0:'',tipo:'carro',marca:'',modelo:'',motor:'flex'});draw()};
     ov.querySelector('#vOk').onclick=()=>{ler();const nomes=tmp.map(v=>v.nome.trim());if(nomes.some(n=>!n)||new Set(nomes).size!==nomes.length){toast(opt.novo?(nomes.some(n=>!n)?'Informe o nome do veículo.':'Já existe um veículo com esse nome (mesmo inativo). Use outro nome.'):'Nomes vazios ou repetidos.');return}
       {const fx=tmp.findIndex(v=>v.desde&&v.desde>hoje());if(fx>=0){toast('Essa data ainda não chegou. Confira o ano.');const el=ov.querySelector(`[data-vi="${fx}"][data-vk="desde"]`);if(el){const dt=el.closest('details');if(dt)dt.open=true;el.scrollIntoView({block:'center'});el.focus()}return}}
-      {const av=[];tmp.forEach((v,i)=>{const o=orig[i];if(!o||!v.desde||v.desde===o.desde||(o.desde&&v.desde<o.desde))return;const n=contaAntes(o.nome,v.desde);if(n)av.push(msgFicamAntes(n,v.nome.trim(),v.desde))});
-        const ch=av.join(' ');if(ch&&ov.__avDesde!==ch){ov.__avDesde=ch;let el=ov.querySelector('#vErr');if(!el){el=document.createElement('div');el.className='err';el.id='vErr';el.setAttribute('role','alert');ov.querySelector('.mfoot').before(el)}el.textContent=ch;el.scrollIntoView({block:'nearest'});return}}
+      {const av=[];tmp.forEach((v,i)=>{const o=orig[i];if(!o||!v.desde||v.desde===o.desde||(o.desde&&v.desde<o.desde))return;const L=listaAntes(o.nome,v.desde);if(L.length)av.push(htmlFicamAntes(L,v.nome.trim(),v.desde))});
+        const ch=av.join('');if(ch&&ov.__avDesde!==ch){ov.__avDesde=ch;let el=ov.querySelector('#vErr');if(!el){el=document.createElement('div');el.className='err';el.id='vErr';el.setAttribute('role','alert');ov.querySelector('.mfoot').before(el)}el.innerHTML=ch;el.scrollIntoView({block:'nearest'});return}}
       orig.forEach((o,i)=>{const n=tmp[i]&&tmp[i].nome;if(n&&n!==o.nome)['tb_corridas','tb_repasses','tb_carona','tb_custos','tb_multas'].forEach(tb=>{let mud=false;S[tb].forEach(r=>{if(r.veiculo===o.nome){r.veiculo=n;mud=true}});if(mud)salvar(tb)})});
       tmp.forEach(v=>{if(v.pendente&&(v.desc||'').trim()!==VEIC_PEND)delete v.pendente;const k=Math.round(parseBRL(v.kmAtual))||0;if(k>0&&String(v.kmAtual)!==String(v._k0)){v.kmRef=k;v.kmRefData=hoje()}delete v.kmAtual;delete v._k0;v.tipo=v.tipo||'carro';v.marca=(v.marca||'').trim();v.modelo=(v.modelo||'').trim();v.motor=v.motor||'flex'});cfg().veiculos=tmp;cfg().ok_veic=true;if(!nomes.includes(cfg().veiculoPadrao))cfg().veiculoPadrao=nomes[0];salvar('tb_config');audit('Edição','Veículos',nomes.join(', '));ov.remove();render();toast('Veículos salvos');if(opt.aoSalvar)opt.aoSalvar(nomes)}};
   const orig=JSON.parse(JSON.stringify(cfg().veiculos));let tmp=JSON.parse(JSON.stringify(orig));if(!tmp.length||opt.novo)tmp.push({nome:'',desc:'',desde:'',ativo:true,tipo:(!tmp.length&&tipoPerfilVeic())||'carro',marca:'',modelo:'',motor:(!tmp.length&&tipoPerfilVeic()==='bicicleta')?'semmotor':'flex'});tmp.forEach(v=>{const e=v.nome?kmVeiculo(v.nome):null;v._k0=v.kmAtual=e?fmtNum(e.km):''});
@@ -7878,7 +7886,7 @@ function primeiroAcesso(auto,ini){
       const ex=c.veiculos.find(x=>x.nome.toLowerCase()===n.toLowerCase());
       const ti=ov.querySelector('#obT').value||'carro';let mo=ov.querySelector('#obE').value||'flex';if(ti==='bicicleta'&&!['semmotor','eletrico'].includes(mo))mo='semmotor';else if(ti!=='bicicleta'&&mo==='semmotor')mo='flex';
       const ds=ov.querySelector('#obDs').value;if(ds&&ds>hoje()){err.textContent='Essa data ainda não chegou. Confira o ano.';return false}
-      if(ex&&ds&&ds!==ex.desde&&(!ex.desde||ds>ex.desde)){const q=contaAntes(ex.nome,ds),ch=ex.nome+ds+q;if(q&&ov.__avDesde!==ch){ov.__avDesde=ch;err.textContent=msgFicamAntes(q,ex.nome,ds).replace('toque em Salvar de novo','toque em Salvar e continuar de novo');return false}}
+      if(ex&&ds&&ds!==ex.desde&&(!ex.desde||ds>ex.desde)){const L=listaAntes(ex.nome,ds),ch=ex.nome+ds+L.length;if(L.length&&ov.__avDesde!==ch){ov.__avDesde=ch;err.innerHTML=htmlFicamAntes(L,ex.nome,ds,'Salvar e continuar');return false}}
       const ma=ov.querySelector('#obMa').value.trim(),md=ov.querySelector('#obMo').value.trim(),ab=ov.querySelector('#obA'),ki=ov.querySelector('#obK'),kw=ov.querySelector('#obKw'),k=kw&&kw.style.display==='none'?0:(Math.round(parseBRL(ki.value))||0);
       const aplica=o=>{if(o.pendente&&(d||o.desc||'').trim()!==VEIC_PEND)delete o.pendente;o.desc=d||o.desc||'';o.ativo=true;o.tipo=ti;o.marca=ma;o.modelo=md;o.motor=mo;if(ds)o.desde=ds;if(ab)o.abastece=ab.value==='inicio'?'inicio':'fim';if(k>0&&String(ki.value)!==String(ki.dataset.k0)){o.kmRef=k;o.kmRefData=hoje()}};
       if(ex){aplica(ex)}else{const nv={nome:n,desc:d,desde:'',ativo:true,tipo:'carro',motor:mo};aplica(nv);if(contaVazia()&&c.veiculos.length===1)c.veiculos[0]=nv;else c.veiculos.push(nv)}
