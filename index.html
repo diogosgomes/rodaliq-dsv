@@ -2285,7 +2285,10 @@ function pedeFone(){return new Promise(res=>{const ov=document.createElement('di
 function abreZap(fone,txt){const f=String(fone||'').replace(/\D/g,'');
   const go=d=>{if(d)window.open('https://wa.me/'+d+'?text='+encodeURIComponent(txt),'_blank','noopener')};
   if(f)go(f);else pedeFone().then(go)}
-function upsert(tb,rec){const a=S[tb];const i=a.findIndex(x=>x.id===rec.id);const novo=i<0;if(novo)a.push(rec);else a[i]=rec;salvar(tb);audit(novo?'Inclusão':'Edição',NOME_TB[tb],resumoReg(tb,rec));render()}
+// leitura de hodômetro lançada (ou alterada) com data igual ou posterior ao km digitado em Veículos passa a valer no lugar dele
+function kmSupera(rec,ant){if(!(+rec.km>0)||!rec.veiculo||!rec.data)return;if(ant&&+ant.km===+rec.km&&ant.data===rec.data&&ant.veiculo===rec.veiculo)return;
+  const v=cfg().veiculos.find(y=>y.nome===rec.veiculo);if(v&&+v.kmRef>0&&v.kmRefData&&rec.data>=v.kmRefData){delete v.kmRef;delete v.kmRefData;salvar('tb_config')}}
+function upsert(tb,rec){const a=S[tb];const i=a.findIndex(x=>x.id===rec.id);const novo=i<0;if(tb==='tb_custos')kmSupera(rec,novo?null:a[i]);if(novo)a.push(rec);else a[i]=rec;salvar(tb);audit(novo?'Inclusão':'Edição',NOME_TB[tb],resumoReg(tb,rec));render()}
 function remover(tb,id){const r=S[tb].find(x=>x.id===id);S[tb]=S[tb].filter(x=>x.id!==id);salvar(tb);if(r)audit('Exclusão',NOME_TB[tb],resumoReg(tb,r));render()}
 
 /* ---------- formulários por tabela ---------- */
@@ -2596,7 +2599,7 @@ function formCusto(r){
   // V131: bloco do km em destaque (Combustível/Recarga): odômetro ou km do trecho, e tanque completo
   const Wk=k=>f.ov.querySelector('[data-w='+k+']'),kb=document.createElement('div');kb.id='kmBox';kb.className='kmBox';
   Wk('kmModo').parentNode.insertBefore(kb,Wk('kmModo'));const kt=document.createElement('div');kt.className='small kmTx';kt.id='kmTx';kb.appendChild(kt);['kmModo','km','kmT','cheio'].forEach(k=>kb.appendChild(Wk(k)));
-  const ultKm=(v,d)=>{let b=null;S.tb_custos.forEach(x=>{if(x.id===r.id||x.veiculo!==v||!(+x.km>0)||!x.data||x.data>d)return;if(!b||x.data>b.d||(x.data===b.d&&+x.km>b.km))b={d:x.data,km:+x.km}});return b};
+  const ultKm=(v,d)=>{let b=null;S.tb_custos.forEach(x=>{if(x.id===r.id||x.veiculo!==v||!(+x.km>0)||!x.data||x.data>d)return;if(!b||x.data>b.d||(x.data===b.d&&+x.km>b.km))b={d:x.data,km:+x.km}});const vk=cfg().veiculos.find(y=>y.nome===v);if(vk&&+vk.kmRef>0&&vk.kmRefData&&vk.kmRefData<=d&&(!b||vk.kmRefData>=b.d))b={d:vk.kmRefData,km:+vk.kmRef};return b};
   const kmUi=()=>{const cb=f.g('cat').value==='Combustível',tr=cb&&f.g('kmModo').value!=='Odômetro';kb.classList.toggle('hidden',!CATS_KM_FORM.includes(f.g('cat').value));
     Wk('kmModo').classList.toggle('hidden',!cb);Wk('km').classList.toggle('hidden',tr);Wk('kmT').classList.toggle('hidden',!tr);Wk('cheio').classList.toggle('hidden',!cb);
     const vz=cb&&!(tr?f.g('kmT').value.trim():f.g('km').value.trim());kb.classList.toggle('dest',cb);
@@ -2924,6 +2927,9 @@ function kmAvLanc(o,ign){
           b=L.filter(x=>+x.km>0&&x.data>o.data&&+x.km<km).sort((p,q)=>p.data<q.data?-1:1)[0];
     if(a)msg='o hodômetro informado ('+fmtNum(km)+' km) é menor que o de '+fmtBR(a.data)+' ('+fmtNum(+a.km)+' km), de data anterior. Confira o km e a data.';
     else if(b)msg='o hodômetro informado ('+fmtNum(km)+' km) é maior que o de '+fmtBR(b.data)+' ('+fmtNum(+b.km)+' km), de data posterior. Confira o km e a data.';
+    const vk=cfg().veiculos.find(y=>y.nome===o.veiculo),ant=ign?S.tb_custos.find(x=>x.id===ign):null;
+    if(!msg&&vk&&+vk.kmRef>km&&vk.kmRefData&&o.data>=vk.kmRefData&&!(ant&&+ant.km===km&&ant.data===o.data&&ant.veiculo===o.veiculo))
+      msg='o hodômetro informado ('+fmtNum(km)+' km) é menor que o do veículo ('+fmtNum(+vk.kmRef)+' km, de '+fmtBR(vk.kmRefData)+'). Confira o km.';
   }
   if(!msg)return '';
   UI.__kmAv=key;return 'Atenção: '+msg+' Se estiver certo, toque em Salvar de novo.';
