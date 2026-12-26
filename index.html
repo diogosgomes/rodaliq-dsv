@@ -8696,9 +8696,9 @@ const tjFreq=d=>{const x=TJ_DIAS.find(y=>y[1]===+d);return x?(x[0]==='Todo dia'?
 const mvTrajVers=t=>(t.hist&&t.hist.length?t.hist:[{de:t.desde||'',km:t.km,ida:t.ida,volta:t.volta,dias:t.dias}]).slice().sort((a,b)=>String(a.de).localeCompare(String(b.de)));
 const mvUltDia=ym=>ym+'-'+String(new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate()).padStart(2,'0');
 function mvTrajMes(t,ym){const V=mvTrajVers(t),fim=mvUltDia(ym),ini=ym+'-01',D=+fim.slice(8),ate=t.ate||'';let i=-1;V.forEach((x,k)=>{if(!x.de||x.de<=fim)i=k});if(i<0)return null;if(ate&&ate<ini)return null;
-  const c=mvCustoKm([t.veiculo]);let mes=0;
-  for(let k=0;k<=i;k++){const s=(k===0||V[k].de<=ini)?1:+V[k].de.slice(8),e=k<i?(V[k+1].de<=ini?0:+V[k+1].de.slice(8)-1):(ate&&ate<=fim?+ate.slice(8):D),n=Math.max(0,e-s+1);mes+=(+V[k].km||0)*(+V[k].dias||0)*n/D}
-  return{v:V[i],i,prev:i>0?V[i-1]:null,c:c?c.v:null,mes:c?c.v*mes:null}}
+  const c=mvCustoKm([t.veiculo]);let mes=0,fr=0;
+  for(let k=0;k<=i;k++){const s=(k===0||V[k].de<=ini)?1:+V[k].de.slice(8),e=k<i?(V[k+1].de<=ini?0:+V[k+1].de.slice(8)-1):(ate&&ate<=fim?+ate.slice(8):D),n=Math.max(0,e-s+1);mes+=(+V[k].km||0)*(+V[k].dias||0)*n/D;fr+=n/D}
+  return{v:V[i],i,prev:i>0?V[i-1]:null,c:c?c.v:null,mes:c?c.v*mes:null,fr}}
 function formTrajeto(r){
   if(!(r&&r.id)&&semVeiculo())return;
   r=r||{nome:'',veiculo:(UI.mv&&VEICS().includes(UI.mv)?UI.mv:cfg().veiculoPadrao)||VEICS()[0]||'',dias:22};
@@ -8770,7 +8770,7 @@ function formTrajeto(r){
     volEl.querySelector('#tjVolta').addEventListener('change',e=>{volta=e.target.checked;calc()});
     fg.addEventListener('input',calc);fg.addEventListener('change',calc);draw()}catch(e){console.error(e)}}
 function mvTrajetosHtml(ym){ym=ym||UI.mes;const L=mvTrajetos().filter(t=>mvFv(t)),tot=sum(L.map(t=>mvTrajMes(t,ym)).filter(m=>m&&m.mes!=null),m=>m.mes);
-  return mvColapsa('trajetos',mvTrajetosHtml0(ym),L.length?L.length+(tot>0?' · '+brl(tot)+'/mês':''):'nenhum ainda')}
+  return mvColapsa('trajetos',mvTrajetosHtml0(ym),L.length?L.filter(t=>mvTrajMes(t,ym)).length+(tot>0?' · '+brl(tot)+'/mês':''):'nenhum ainda')}
 // "desde" na lista: início do trajeto e, se a rotina já mudou e o mês mostra a atual, o início dela
 const tjDesdeLinha=(t,m)=>{const V=mvTrajVers(t),d0=V[0].de||t.desde||'';if(!d0)return '';const atual=m.i>0&&m.i===V.length-1&&!(t.ate&&t.ate<hoje());
   return `<br><span class="small muted tjDesdeL">Desde ${atual?fmtBR(d0)+' · rotina atual desde <b>'+fmtBR(m.v.de)+'</b>':'<b>'+fmtBR(d0)+'</b>'}</span>`};
@@ -8786,7 +8786,7 @@ function mvTrajetosHtml0(ym){
       if(mud.length)faixa=`<div class="small" style="flex:0 0 100%;box-sizing:border-box;margin:0;padding:8px 10px;border-radius:10px;background:#e8f6ee;color:#14532d">Desde ${fmtBR(v.de)}: ${mud.join(' · ')}${dif?` · ${brl(Math.abs(dif))} ${dif<0?'a menos':'a mais'} por mês`:''}</div>`}
     h+=`<div class="row"><div class="main"><b>${esc(t.nome)}</b><br><span class="small muted">${fmtNum(v.km)} km por dia · ${tjFreq(v.dias)} · ${esc(t.veiculo)}${t.ate?(t.ate<hoje()?' · <b>encerrado em '+fmtBR(t.ate)+'</b>':' · até '+fmtBR(t.ate)):''}</span>${tjDesdeLinha(t,m)}</div><div class="num" style="text-align:right"><b>${m.mes!=null?brl(m.mes)+'/mês':'—'}</b>${c?`<br><span class="small muted">${brl(c)} por km</span>`:`<br><span class="small muted">precisa do km do veículo</span>`}</div>${mvAcoes('trajeto',t.id,t.nome,1)}${faixa}</div>`});
   if(enc.length)h+=`<details class="mvEnc" style="margin-top:10px;border-top:1px solid var(--line)"><summary style="cursor:pointer;padding:10px 0;font-weight:700">Trajetos encerrados (${enc.length})<span class="small muted" style="display:block;font-weight:400">Não contam em ${mesNome(ym)}. Toque para ver.</span></summary>${enc.map(t=>{const V=mvTrajVers(t),u=V[V.length-1],i0=(V[0].de||t.desde||t.ate).slice(0,7),i1=t.ate.slice(0,7),ms=[];for(let y=+i0.slice(0,4),mm=+i0.slice(5,7);y*12+mm<=+i1.slice(0,4)*12+ +i1.slice(5,7)&&ms.length<240;mm++){if(mm>12){mm=1;y++}ms.push(y+'-'+String(mm).padStart(2,'0'))}
-      const vs=ms.map(x=>mvTrajMes(t,x)).filter(m=>m&&m.mes!=null),med=vs.length?sum(vs,m=>m.mes)/vs.length:null;
+      const vs=ms.map(x=>mvTrajMes(t,x)).filter(m=>m&&m.mes!=null),fr=sum(vs,m=>m.fr),med=fr>0?sum(vs,m=>m.mes)/fr:null;
       return `<div class="row"><div class="main"><b>${esc(t.nome)}</b> <span class="small" style="padding:2px 8px;border-radius:999px;background:var(--line,#e8ecf4);font-weight:600">encerrado em ${fmtBR(t.ate)}</span><br><span class="small muted">${V[0].de?fmtBR(V[0].de)+' a '+fmtBR(t.ate)+' · ':''}última rotina: ${fmtNum(u.km)} km por dia · ${tjFreq(u.dias)} · ${esc(t.veiculo)}</span></div><div class="num" style="text-align:right">${med!=null?`<b>≈ ${brl(med)}/mês</b><br><span class="small muted">média do período, estimada</span>`:'<span class="small muted">sem estimativa</span>'}</div>${mvAcoes('trajeto',t.id,t.nome,1,`<button type="button" class="btn sec sm" data-mv="reabrir-trajeto:${esc(t.id)}" aria-label="Reabrir o trajeto ${esc(t.nome)}">Reabrir</button>`)}</div>`}).join('')}</details>`;
   if(fora.length)h+=`<div class="small muted" style="margin-top:6px">Em ${mesNome(ym)} (antes do cadastro) ${fora.length===1?'o trajeto':'os trajetos'} <b>${fora.map(esc).join(', ')}</b> não ${fora.length===1?'aparece':'aparecem'}.</div>`;
   if(ym<mesAtual()&&fora.length+enc.length<L.length)h+=`<div class="small muted" style="margin-top:6px">O valor usa o custo por km atual e vem como estimativa.</div>`;
