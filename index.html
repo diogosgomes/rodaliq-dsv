@@ -8610,7 +8610,8 @@ const mvLimite12=()=>{const d=new Date();d.setFullYear(d.getFullYear()-1);return
 function mvCustoKm(veics,fim,todo){ // custo total por km nos 12 meses que terminam em "fim" (padrão: hoje); só conta leituras até "fim"
   fim=fim||hoje();const d=new Date(fim+'T12:00:00');d.setFullYear(d.getFullYear()-1);const lim=todo?'0000-00-00':isoOf(d);let c=0,k=0;
   veics.forEach(v=>{const L=mvLeituras(v).filter(x=>x.d<=fim);if(L.length<2||L[0].d===L[L.length-1].d)return;const ini=L[0].d>lim?L[0].d:lim,km=mvKmEntre(v,ini,fim);if(km<=0)return;
-    k+=km;c+=sum(todasDespesas().filter(r=>r.veiculo===v&&r.data>ini&&r.data<=fim),r=>r.valor)});
+    const ant=L.filter(x=>x.d<ini),de=ant.length?ant[ant.length-1].d:ini; // custos do mesmo período dos km
+    k+=km;c+=sum(todasDespesas().filter(r=>r.veiculo===v&&r.data>de&&r.data<=fim),r=>r.valor)});
   return k>0&&c>0?{v:c/k,km:k}:null}
 function mvDesgasteKm(v){ // desgaste por km = (manutenção dos últimos 12 meses + depreciação anual informada) ÷ km dos últimos 12 meses
   const lim=mvLimite12(),km=mvKmEntre(v,lim,hoje());if(!(km>0))return null;
@@ -8777,13 +8778,18 @@ function mvTrajetosHtml(ym){ym=ym||UI.mes;const L=mvTrajetos().filter(t=>mvFv(t)
 const tjDesdeLinha=(t,m)=>{const V=mvTrajVers(t),d0=V[0].de||t.desde||'';if(!d0)return '';const atual=m.i>0&&m.i===V.length-1&&!(t.ate&&t.ate<hoje());
   return `<br><span class="small muted tjDesdeL">Desde ${atual?fmtBR(d0)+' · rotina atual desde <b>'+fmtBR(m.v.de)+'</b>':'<b>'+fmtBR(d0)+'</b>'}</span>`};
 // o que falta para o trajeto ter custo: leituras do hodômetro lançadas nos custos do veículo
-const tjFaltaKm=veic=>'para ver o custo, informe o km do hodômetro em '+mvFaltaTxt(mvLeituras(veic).filter(x=>x.d<=hoje()));
-const mvFaltaTxt=L=>!L.length?'2 custos':L.length>1&&L[0].d===L[L.length-1].d?'um custo de outro dia':'mais 1 custo';
+const tjFaltaKm=veic=>'para ver o custo, '+mvFaltaFrase(mvLeituras(veic).filter(x=>x.d<=hoje()),hoje());
+function mvFaltaFrase(L,fim){ // por que ainda não há custo por km
+  const km=' o km do hodômetro em ';
+  if(L.length<2)return 'informe'+km+(L.length?'mais 1 custo':'2 custos');
+  if(L[0].d===L[L.length-1].d)return 'informe'+km+'um custo de outro dia';
+  const d=new Date(fim+'T12:00:00');d.setFullYear(d.getFullYear()-1);
+  if(L[L.length-1].d<isoOf(d))return 'informe'+km+'um custo novo';
+  return 'confira o km lançado nos custos: ele não aumentou'}
 function mvFaltaCartao(veics,ym){ // o que falta para o cartão "Custo por km" mostrar o valor
-  const fim=ym===mesAtual()?hoje():mvUltDia(ym),Ls=veics.map(v=>mvLeituras(v).filter(x=>x.d<=fim)),L=Ls.sort((a,b)=>b.length-a.length)[0]||[];
-  const poucas=L.length<2,mesmoDia=!poucas&&L[0].d===L[L.length-1].d;
-  if(ym!==mesAtual())return poucas?'Sem 2 custos com km até '+mesNome(ym).toLowerCase():'Sem 2 leituras de km até este mês';
-  return poucas||mesmoDia?'Informe o km do hodômetro em '+mvFaltaTxt(L):'Sem 2 leituras de km até este mês'}
+  const atual=ym===mesAtual(),fim=atual?hoje():mvUltDia(ym),Ls=veics.map(v=>mvLeituras(v).filter(x=>x.d<=fim)),L=Ls.sort((a,b)=>b.length-a.length)[0]||[];
+  if(!atual)return (L.length<2?'Sem 2 custos com km até ':'Sem km suficiente até ')+mesNome(ym).toLowerCase();
+  const t=mvFaltaFrase(L,fim);return t[0].toUpperCase()+t.slice(1)}
 function mvTrajetosHtml0(ym){
   ym=ym||UI.mes;const L=mvTrajetos().filter(t=>mvFv(t));
   let h=`<div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h2 style="margin:0">Trajetos da rotina</h2><span style="flex:1"></span><button class="btn sm" data-mv="novo-trajeto">＋ Trajeto</button></div><div class="small muted" style="margin-bottom:8px">Vale todo mês. Se a rotina mudar, edite e escolha “A rotina mudou”.</div>`;
