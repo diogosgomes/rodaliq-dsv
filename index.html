@@ -5099,7 +5099,7 @@ function formApoiar(){
     <p class="small">O Rodaliq é gratuito e vai continuar sendo. <b><i>Se ele te ajuda</i></b>, você pode contribuir com o que achar justo: a ajuda contribui para amenizar alguns custos e manter o app no ar. Seu acesso ao Rodaliq não está condicionado a sua colaboração!</p>
     <div class="apoV">${VL.map(v=>`<button type="button" class="chip${v===SG?' on':''}" data-av="${v}">${apoBRL(v)}${v===SG?'<br><span class="small">sugerido</span>':''}</button>`).join('')}
       <button type="button" class="chip" data-av="outro">Outro valor</button></div>
-    <div class="field hidden" id="apoOutroW"><label for="apoOutro">Quanto você quer contribuir?</label><input class="inp num" id="apoOutro" inputmode="decimal" placeholder="Ex.: 15,00" autocomplete="off"></div>
+    <div class="field hidden" id="apoOutroW"><label for="apoOutro">Quanto você quer contribuir?</label><input class="inp num" id="apoOutro" inputmode="decimal" placeholder="Ex.: ${Number(SG).toFixed(2).replace('.',',')}" autocomplete="off"></div>
     <div class="field"><label>Chave Pix</label><div class="apoPix"><code id="apoPix">${esc(AJU.pix)}</code><button type="button" class="btn sec sm" id="apoCop">Copiar</button></div></div>
     <p class="small muted" style="margin:6px 0 0">Faça o Pix pelo seu banco e depois avise aqui. Nenhum dado de pagamento passa pelo App Rodaliq.</p>
     <div class="err" id="apoErr"></div>
