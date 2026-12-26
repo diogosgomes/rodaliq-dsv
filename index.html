@@ -1163,7 +1163,7 @@ async function salvar(tb){
     while(pend[tb]){pend[tb]=false;
       try{await gravar(tb);tent=0}
       catch(e){if(++tent<=3&&!(e&&e.code)){await new Promise(r=>setTimeout(r,800*tent));pend[tb]=true;continue}
-        writing[tb]=null;setSync('⚠ erro ao salvar');toast('Não foi possível salvar ('+(e&&(e.message||e.code)||'erro')+').');return svFalhou(tb,e)}}
+        writing[tb]=null;setSync('⚠ erro ao salvar');console.warn('salvar',tb,e);if(!(await vigiaDesativacao(true)))toast('Não foi possível salvar. Tente de novo.');return svFalhou(tb,e)}}
     writing[tb]=null;setSync('Sincronizado ✓');svOk(tb)})();
   return writing[tb];
 }
@@ -1190,7 +1190,7 @@ async function carregar(){
     NOT.reads=Object.assign({lidas:[],ocultas:[],exclEm:{}},rr.data&&rr.data.dados||{});
     await carregarNotas();
     CARGA_OK=true;clearTimeout(t);setSync('Sincronizado ✓');
-  }catch(e){clearTimeout(t);setSync('⚠ erro ao carregar');toast('Erro ao carregar dados ('+(e&&(e.message||e.code)||'erro')+').')}
+  }catch(e){clearTimeout(t);setSync('⚠ erro ao carregar');console.warn('carregar',e);toast('Não foi possível carregar os dados. Recarregue a página.')}
 }
 const audRow=e=>{const o={seq:e.seq,ts:new Date(e.ts).toISOString(),acao:e.acao,area:e.area,resumo:e.resumo||'',usuario:e.usuario||''};if(e.extra)o.extra=e.extra;return o};
 async function carregarNotas(){const {data,error}=await DB.from('tb_release_notes').select('id,ts,titulo,texto,versao,importante,validade,so_admin_master').order('ts',{ascending:false});if(error)throw error;NOT.notes=(data||[]).map(n=>Object.assign({},n,{ts:new Date(n.ts).toISOString()}))}
@@ -1700,6 +1700,7 @@ async function iniciar(){
   try{DB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&!NAV_SAIU&&LOGADO){NAV_SAIU=true;try{sessionStorage.setItem('rq_fim','1')}catch(e){}location.reload()}})}catch(e){}
   // V168: confere a sessão ao voltar para a tela e a cada 1 minuto (aparelho desconectado por "Sair de todos" não fica até 1 hora aberto)
   const confere=async()=>{if(!LOGADO||NAV_SAIU||document.visibilityState!=='visible'||!navigator.onLine||!invProd())return;
+    vigiaDesativacao(true);
     try{const r=await DB.auth.getUser();if(r&&r.error&&(r.error.status===401||r.error.status===403))await DB.auth.signOut({scope:'local'});
       if(r&&r.error&&!temSessao()&&!NAV_SAIU){NAV_SAIU=true;sessionStorage.setItem('rq_fim','1');location.reload()}}catch(e){}};
   document.addEventListener('visibilitychange',confere);setInterval(confere,60000);
@@ -1718,7 +1719,7 @@ $('#fLogin').onsubmit=async e=>{
   if(error&&/captcha/i.test(error.message||'')){try{tsfRenova()}catch(e){}tk=await tsToken();({data,error}=await DB.auth.signInWithPassword({email:u,password:p,options:{captchaToken:tk}}))} // ajuste: uma segunda tentativa automática antes de mostrar o aviso
   $('#lBtn').disabled=false;
   if(error&&/not confirmed|email_not_confirmed/i.test((error.message||'')+' '+(error.code||''))){if(A)A.cancela();cadNaoConfirmado(u);return}
-  if(error){if(A)A.cancela();$('#lErr').textContent=/invalid/i.test(error.message)?'E-mail ou senha inválidos.':(/captcha/i.test(error.message)?'A verificação de segurança não concluiu. O e-mail e a senha continuam na tela: aguarde uns segundos e toque em Entrar de novo. Se persistir, recarregue a página ou tente por outra rede ou navegador.':'Não foi possível entrar ('+error.message+').');return}
+  if(error){if(A)A.cancela();$('#lErr').textContent=/invalid/i.test(error.message)?'E-mail ou senha inválidos.':(/captcha/i.test(error.message)?'A verificação de segurança não concluiu. O e-mail e a senha continuam na tela: aguarde uns segundos e toque em Entrar de novo. Se persistir, recarregue a página ou tente por outra rede ou navegador.':'Não foi possível entrar agora. Aguarde uns segundos e tente de novo.');console.warn('entrar',error);return}
   if(A)A.ok();
   UID=data.user.id;LOGADO=data.user.email;CAD=data.user.created_at?new Date(data.user.created_at).toISOString():null;$('#lPass').value='';$('#lErr').textContent='';entrar('Entrada');
 };
@@ -1731,7 +1732,7 @@ async function entrar(evento){
   // conta desativada: não carrega nem grava nada (o banco bloqueia leitura e gravação), só mostra o aviso
   try{EXC_MEU=await excMeu()}catch(e){EXC_MEU=null}
   if(EXC_MEU&&EXC_MEU.status==='desativado'){tabsOcultas();if(A)A.revela();telaDesativada();return}
-  await carregar();PF_CARGA=pfCarrega();try{await Promise.race([PF_CARGA,new Promise(r=>setTimeout(r,4000))])}catch(e){}try{render()}finally{tabsOcultas()}if(A)A.revela();bkaAtualiza();ouvirNovidades();invAdminInit();carregaPerfil();ajuCarregar();navInicia();checarExclusao().then(async bloq=>{if(bloq)return;await checarTrocaSenha();checarTermos().then(async()=>{try{await PF_CARGA;await pfAuto();await usoPergunta()}catch(e){}checarPrimeiroAcesso()})});
+  await carregar();PF_CARGA=pfCarrega();try{await Promise.race([PF_CARGA,new Promise(r=>setTimeout(r,4000))])}catch(e){}try{render()}finally{tabsOcultas()}DES_PRONTO=true;if(A)A.revela();bkaAtualiza();ouvirNovidades();invAdminInit();carregaPerfil();ajuCarregar();navInicia();checarExclusao().then(async bloq=>{if(bloq)return;await checarTrocaSenha();checarTermos().then(async()=>{try{await PF_CARGA;await pfAuto();await usoPergunta()}catch(e){}checarPrimeiroAcesso()})});
   if(evento)audit(evento,'Acesso','Login de '+LOGADO);
 }
 async function sair(){NAV_SAIU=true;try{sessionStorage.removeItem('rq_nav')}catch(e){}await audit('Saída','Acesso','Logout de '+LOGADO);try{await DB.auth.signOut({scope:'local'})}catch(e){}location.reload()}
@@ -4057,6 +4058,12 @@ async function excCriar(motivo,comentario){
 async function excPatch(id,patch){
   if(!invProd()){await DB.doc('exclusoes/'+id).update(patch);return}
   const {error}=await DB.from('tb_exclusoes').update(patch).eq('id',id);if(error)throw error}
+// conta desativada com o app aberto: recarrega e cai na tela de bloqueio, sem esperar a pessoa atualizar a página
+var DES_PRONTO,DES_AT;
+async function vigiaDesativacao(forca){
+  if(!DES_PRONTO||NAV_SAIU||invIsAdmin||!navigator.onLine||(!forca&&Date.now()-(DES_AT||0)<5000))return false;DES_AT=Date.now();
+  try{const x=await excMeu();if(x&&x.status==='desativado'){DES_PRONTO=false;NAV_SAIU=true;location.reload();return true}}catch(e){}
+  return false}
 // ao entrar: conta desativada mostra o bloqueio; pedido em andamento mostra o aviso no topo
 async function checarExclusao(){try{EXC_MEU=await excMeu()}catch(e){EXC_MEU=null}avisoExclusao();
   if(EXC_MEU&&EXC_MEU.status==='desativado'){telaDesativada();return true}return false}
@@ -9100,6 +9107,7 @@ function imprimirAba(){
   let feito=false;const fim=()=>{if(feito)return;feito=true;if(chs.length){chs.forEach(k=>{UI.open[k]=aberto[k]});render()}document.body.classList.remove('prtOn');document.title=t0;if(tema0)document.documentElement.setAttribute('data-tema',tema0);hd.remove();ft.remove();window.removeEventListener('afterprint',fim)};
   window.addEventListener('afterprint',fim);setTimeout(()=>window.print(),60);setTimeout(fim,120000)}
 function render(){
+  vigiaDesativacao(); // a cada tela desenhada (no máximo uma conferência a cada 5 s)
   // V134: a faixa "Voltar aos repasses" só vale enquanto a pessoa continua no Diário a que chegou pelo aviso de repasse sem dias
   if(UI.voltaRep&&(UI.tab!==UI.voltaRep.sec||UI.sub[UI.voltaRep.sec]!=='diario'))UI.voltaRep=null;
   if(UI.tkFoco&&(UI.tab!==UI.tkFoco.sec||(!UI.tkFoco.cus&&UI.sub[UI.tkFoco.sec]!=='diario')))UI.tkFoco=null;
