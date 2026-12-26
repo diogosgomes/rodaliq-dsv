@@ -1673,6 +1673,7 @@ function tsfPrepara(){
   try{TSF.id=window.turnstile.render(box,{sitekey:TSF_KEY,appearance:'interaction-only','before-interactive-callback':()=>{setTimeout(()=>{if(!TSF.tok&&TSF.box&&TSF.box.querySelector('iframe'))tsfDica(true)},1200)},callback:t=>{dado(t,false);tsfOk()},'error-callback':()=>{dado(null,true);tsfDica(false);return true},'expired-callback':()=>{dado(null,false);tsfDica(false)},'timeout-callback':()=>{dado(null,false);tsfDica(false)}});TSF.born=Date.now()}catch(e){TSF.id=null;TSF.err=true}}
 function tsfRenova(){try{tsfLimpa()}catch(e){}TSF.err=false;TSF.at=0;tsfPrepara()} // V158: caixa parada ou vencida (aba aberta há muito tempo): descarta e cria outra
 function tsfToken(){return new Promise(res=>{
+  if(TSF.tok&&Date.now()-TSF.at>=240000)tsfRenova(); // token velho na espera: troca antes de esperar
   tsfPrepara();const t0=Date.now();let tentou=false,ren=0;
   const espera=()=>{
     if(TSF.tok&&Date.now()-TSF.at<240000){const t=TSF.tok;TSF.tok=null;return res(t)}
@@ -3959,7 +3960,9 @@ function formSenha(){
       audit('Troca de senha','Acesso','Senha alterada');marcaSenhaTrocada();ov.remove();toast('Senha alterada')})();return 'Verificando…'}});
   setTimeout(()=>{const ov=[...document.querySelectorAll('.ov')].pop();if(!ov)return;
     ov.classList.remove('tela');ov.classList.add('dlg','painel'); // abre por cima, no alto à direita (celular em tela cheia)
-    ov.querySelectorAll('.modal input.inp').forEach(i=>{i.type='password';olhinho(i)})},0);
+    ov.querySelectorAll('.modal input.inp').forEach(i=>{i.type='password';olhinho(i)});
+    // a verificação anti-robô começa ao abrir a janela: quando tocar em Salvar o token já deve estar pronto
+    try{tsfPrepara();new MutationObserver((m,o)=>{if(!ov.isConnected){o.disconnect();try{tsfLimpa()}catch(e){}}}).observe(document.body,{childList:true})}catch(e){}},0);
 }
 /* V53: põe o 👁 ao lado de um campo de senha já desenhado */
 function olhinho(i){if(!i||i.parentElement.classList.contains('pw'))return;
