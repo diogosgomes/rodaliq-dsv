@@ -4045,6 +4045,8 @@ const EXC_DIAS=30,SUPA_USERS='https://supabase.com/dashboard/project/cepfqyfqfeb
 const EXC_MOTIVOS=['Parei de rodar por aplicativo','O app não atendeu o que eu precisava','Achei difícil de usar','Vou usar outro app ou planilha','Preocupação com meus dados','Outro motivo'];
 let EXC_MEU=null; // pedido aberto do usuário (novo ou desativado)
 const EXC_ANA='Análise do admin'; // V99: desativação feita pelo admin para analisar (sem pedido de exclusão)
+// análise não é pedido da pessoa: não aparece em Pedidos de exclusão (só o registro fica, se a conta for excluída)
+const excEhPedido=x=>!(x.motivo===EXC_ANA&&(x.status==='desativado'||x.status==='desistiu'));
 async function excListar(){
   if(!invProd())return (await DB.collection('exclusoes').get()).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.criado_em).localeCompare(String(a.criado_em)));
   const {data,error}=await DB.from('tb_exclusoes').select('*').order('criado_em',{ascending:false}).limit(1000);if(error)throw error;return data||[]}
@@ -4068,7 +4070,7 @@ async function vigiaDesativacao(forca){
 async function checarExclusao(){try{EXC_MEU=await excMeu()}catch(e){EXC_MEU=null}avisoExclusao();
   if(EXC_MEU&&EXC_MEU.status==='desativado'){telaDesativada();return true}return false}
 async function usrDesativarAnalise(u){
-  if(!await confirma(`Desativar o acesso de <b>${esc(u.email)}</b> para análise? A pessoa não consegue mais ver nem lançar dados. Nenhuma exclusão é pedida e nada é apagado. A pessoa sai de Usuários ativos e fica em <b>Pedidos de exclusão › Desativados</b>; para voltar, use <b>Reativar</b> lá.`,'Desativar para análise',{perigo:1}))return false;
+  if(!await confirma(`Desativar o acesso de <b>${esc(u.email)}</b> para análise? A pessoa não consegue mais ver nem lançar dados. Nenhuma exclusão é pedida e nada é apagado. ${(EXC_CACHE||[]).some(x=>x.user_id===u.user_id&&x.status==='novo')?'Como ela já pediu a exclusão, fica em <b>Pedidos de exclusão › Desativados</b>; para voltar, use <b>Reativar</b> lá.':'Ela continua em <b>Usuários ativos</b>, marcada como <b>Desativada para análise</b>; para voltar, use <b>Reativar acesso</b> ali mesmo.'}`,'Desativar para análise',{perigo:1}))return false;
   try{
     if(invProd()){const {error}=await DB.rpc('rodaliq_desativar_usuario',{p_user:u.user_id,p_motivo:EXC_ANA});if(error)throw error}
     else{const ag=new Date().toISOString(),id='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -4186,6 +4188,7 @@ function excTexto(x,nome){const d=fmtBR(String(x.criado_em).slice(0,10));
 // V89: exclusão definitiva pelo app (só admin master). Apaga o login no Supabase; os dados saem junto e o gatilho marca "excluído".
 function excCarenciaTxt(x){
   if(!x)return 'Esta pessoa não pediu exclusão, então não há carência.';
+  if(x.status==='desativado'&&x.motivo===EXC_ANA)return 'Esta pessoa está em análise e não pediu exclusão, então não há carência.';
   if(x.status==='desativado'){const dd=excDiasCal(x.desativado_em),rest=EXC_DIAS-dd,lib=fmtBR(isoOf(new Date(new Date(x.desativado_em).getTime()+EXC_DIAS*864e5)));
     return rest>0?`Faltam <b>${rest} ${rest===1?'dia':'dias'}</b> para completar os ${EXC_DIAS} dias de carência (até ${lib}).`:`A carência de ${EXC_DIAS} dias já terminou.`}
   return `O acesso ainda não foi desativado, então a carência de ${EXC_DIAS} dias não começou (ela só conta a partir da desativação). Excluir agora apaga tudo de imediato, sem carência.`}
@@ -4199,8 +4202,8 @@ async function excAdminRender(box){
   let L,us=[];try{L=await excListar();EXC_CACHE=L;EXC_AT=Date.now()}catch(e){box.innerHTML='<div class="empty">Não consegui carregar os pedidos. Tente de novo em instantes.</div>';return}
   try{us=await admUsuarios()}catch(e){}
   if(!invCache.length)try{await invRefreshBadge(true)}catch(e){}
-  const F=[['novo','Novos'],['desativado','Desativados'],['excluido','Excluídos'],['desistiu','Desistiram']],f=UI.excF||'novo',cnt=k=>L.filter(x=>x.status===k).length;
-  const lst=L.filter(x=>x.status===f);
+  const F=[['novo','Novos'],['desativado','Desativados'],['excluido','Excluídos'],['desistiu','Desistiram']],f=UI.excF||'novo',cnt=k=>L.filter(x=>x.status===k&&excEhPedido(x)).length;
+  const lst=L.filter(x=>x.status===f&&excEhPedido(x));
   const card=x=>{const c=invCache.find(v=>String(v.email||'').toLowerCase()===String(x.email||'').toLowerCase()),u=us.find(v=>v.user_id===x.user_id),nome=soNome(x),txt=excTexto(x,nome);
     const dd=excDiasCal(x.desativado_em),lib=x.desativado_em?fmtBR(isoOf(new Date(new Date(x.desativado_em).getTime()+EXC_DIAS*864e5))):'';
     const tag={novo:`<span class="tag r" title="A carência de ${EXC_DIAS} dias só começa quando você desativa o acesso.">Novo · pedido há ${excDiasDesde(x.criado_em)} ${excDiasDesde(x.criado_em)===1?'dia':'dias'}</span>`,desativado:`<span class="tag a">${x.motivo===EXC_ANA?'Em análise':'Desativado'} · ${dd} ${dd===1?'dia':'dias'}</span>`,excluido:'<span class="tag g">Excluído</span>',desistiu:`<span class="tag b">${x.reativado_em?'Reativado':'Desistiu'}</span>`}[x.status]||'';
@@ -5813,7 +5816,7 @@ function admRelSecoes(F){
     add('convites','📨 Pedidos de convite','Período aplicado sobre a data do pedido.',
       [['Nome','txt'],['E-mail','txt'],['WhatsApp','txt'],['UF','txt'],['Nascimento','date'],['Como soube','txt'],['Situação','txt'],['Veio do cadastro','txt'],['Pedido em','date']],
       L.map(x=>[x.name,x.email,invFmtPhone(x.whatsapp),invUfOf(x.whatsapp)||'—',x.birth_date||null,x.how_known||'—',(x.archived?'Arquivado':INV_ST[x.status]||x.status),x.via==='captcha'?'Verificação falhou':x.via==='teto'?'Limite do dia':'—',String(x.created_at).slice(0,10)]))}
-  if(F.sel.exclusoes){const L=EXC_CACHE.filter(x=>noPer(x.criado_em,F));
+  if(F.sel.exclusoes){const L=EXC_CACHE.filter(x=>excEhPedido(x)&&noPer(x.criado_em,F));
     add('exclusoes','🗑 Pedidos de exclusão','Período aplicado sobre a data do pedido.',
       [['E-mail','txt'],['Motivo','txt'],['Comentário','txt'],['Situação','txt'],['Pedido em','date']],
       L.map(x=>[x.email,x.motivo||'—',x.comentario||'—',x.status==='novo'?'Novo':'Atendido',String(x.criado_em).slice(0,10)]))}
@@ -6052,8 +6055,8 @@ function abrirAdmin(sub){if(sub==='usuarios')sub=UI.usuSub||'ativos';['#bellMenu
 async function admContagens(){let pend=0;const put=(k,n)=>{const e=document.querySelector(`[data-admn="${k}"]`);if(e)e.textContent=n==null?'':'('+n+')'};
   try{if(!invCache.length)await invRefreshBadge(true)}catch(e){}
   {const n=invCache.filter(r=>invVivo(r)&&!r.archived&&r.status==='novo').length;put('convites',n);pend+=n;put('usuarios',pend||null)}
-  try{const us=await admUsuarios(),dz=new Set((await excListar().catch(()=>[])).filter(x=>x.status==='desativado').map(x=>x.user_id));put('ativos',us.filter(u=>!u.excluido_em&&!dz.has(u.user_id)).length);put('excluidos',us.filter(u=>u.excluido_em).length)}catch(e){}
-  try{const L=await excListar();put('exclusoes',L.filter(x=>x.status==='novo'||x.status==='desativado').length);pend+=L.filter(x=>x.status==='novo'||(x.status==='desativado'&&x.reativacao_pedida_em)).length;put('usuarios',pend||null)}catch(e){}
+  try{const us=await admUsuarios(),dz=new Set((await excListar().catch(()=>[])).filter(x=>x.status==='desativado'&&excEhPedido(x)).map(x=>x.user_id));put('ativos',us.filter(u=>!u.excluido_em&&!dz.has(u.user_id)).length);put('excluidos',us.filter(u=>u.excluido_em).length)}catch(e){}
+  try{const L=await excListar();put('exclusoes',L.filter(x=>(x.status==='novo'||x.status==='desativado')&&excEhPedido(x)).length);pend+=L.filter(x=>x.status==='novo'||(x.status==='desativado'&&x.reativacao_pedida_em)).length;put('usuarios',pend||null)}catch(e){}
   try{const L=await corrListar();CORR_CACHE=L;put('correcoes',L.filter(x=>x.status==='novo').length);pend+=L.filter(corrPend).length;put('usuarios',pend||null)}catch(e){}
   try{const L=await senListar();SEN_CACHE=L;put('senhas',L.filter(x=>x.status==='novo').length);pend+=L.filter(senPend).length;put('usuarios',pend||null)}catch(e){}
   if(ehPrincipal()&&invProd())try{CAD_L=await cadListar();put('cadastros',CAD_L.filter(x=>!x.confirmado_em).length)}catch(e){}
@@ -7028,8 +7031,9 @@ async function montaAdmin(){const box=$('#admBox');if(!box)return;const sub=UI.a
   const nomeDe=u=>{const c=conv.get(String(u.email||'').toLowerCase());return (u.user_id&&PERFIS[u.user_id])||(c&&c.name)||u.email||''};
   // V93: ordem 1º admin master, 2º admins, 3º colaboradores, depois os demais; cada grupo de A a Z. Vale pelo perfil de hoje (tirar o perfil devolve a pessoa ao grupo comum)
   const rk=u=>{const e=String(u.email||'').toLowerCase();return ehMasterId(u.user_id,e)?0:(u.user_id&&ADM_IDS.has(u.user_id))?1:colSet.has(e)?2:3};
-  const desatU=u=>!!u.user_id&&(EXC_CACHE||[]).some(x=>x.user_id===u.user_id&&x.status==='desativado'); // desativados saem de Usuários ativos e ficam em Pedidos de exclusão > Desativados
-  const exc=sub==='excluidos',lstAll=us.filter(u=>exc?!!u.excluido_em:(!u.excluido_em&&!desatU(u))),ativF=UI.ativF||'todos',ehAdm=u=>u.user_id&&ADM_IDS.has(u.user_id),emAviso=u=>!exc&&!ehAdm(u)&&inatDias(u,INAT)>=INAT_DIAS-INAT_AVISO,lst0=lstAll.filter(u=>exc||ativF==='todos'||(ativF==='aviso'&&emAviso(u)))
+  const desatU=u=>!!u.user_id&&(EXC_CACHE||[]).some(x=>x.user_id===u.user_id&&x.status==='desativado'&&excEhPedido(x)); // desativados por pedido ou inatividade ficam em Pedidos de exclusão > Desativados
+  const emAna=u=>!!u.user_id&&(EXC_CACHE||[]).some(x=>x.user_id===u.user_id&&x.status==='desativado'&&x.motivo===EXC_ANA); // em análise continua em Usuários ativos, com marca
+  const exc=sub==='excluidos',lstAll=us.filter(u=>exc?!!u.excluido_em:(!u.excluido_em&&!desatU(u))),ativF=UI.ativF||'todos',ehAdm=u=>u.user_id&&ADM_IDS.has(u.user_id),emAviso=u=>!exc&&!ehAdm(u)&&!emAna(u)&&inatDias(u,INAT)>=INAT_DIAS-INAT_AVISO,lst0=lstAll.filter(u=>exc||ativF==='todos'||(ativF==='aviso'&&emAviso(u)))
     .sort((a,b)=>rk(a)-rk(b)||semAc(nomeDe(a)).localeCompare(semAc(nomeDe(b)),'pt-BR')||String(a.email||'').localeCompare(String(b.email||''))) ;
   if(invProd()&&fotoOn()){try{const ids=lst0.map(u=>u.user_id).filter(id=>id&&!(id in FOTOS)).slice(0,30);if(ids.length){ids.forEach(id=>{FOTOS[id]=null});const {data}=await DB.from('tb_fotos').select('user_id,dados').in('user_id',ids);(data||[]).forEach(r=>{FOTOS[r.user_id]=r.dados})}}catch(e){}}
   let PFMAP=null;if(!exc&&ehPrincipal()){try{PFMAP=await pfMapa()}catch(e){PFMAP=null}}
@@ -7037,10 +7041,10 @@ async function montaAdmin(){const box=$('#admBox');if(!box)return;const sub=UI.a
   const card=u=>{const c=conv.get(String(u.email||'').toLowerCase()),nm=(u.user_id&&PERFIS[u.user_id])||(c&&c.name)||'',dsAna=!exc?(EXC_CACHE||[]).find(x=>x.user_id===u.user_id&&x.status==='desativado'):null;
     const txt=pessoaTexto(u,nm);ZAP_PES[u.user_id||u.email]={fone:c?c.whatsapp:'',txt};if(u.user_id)ZAP_PES['i:'+u.user_id]={fone:c?c.whatsapp:'',txt:inatTexto(String(nm).split(' ')[0],inatDias(u,INAT),false)};
     const r0=rk(u),tagP=r0===0?'<span class="rcTag ad">'+rotMaster(u.email)+'</span>':r0===1?'<span class="rcTag ad">Admin</span>':r0===2?'<span class="rcTag ts">Colaborador</span>':'',
-      dIn=(!exc&&invProd()&&!ehAdm(u))?inatDias(u,INAT):0,tagS=dIn>=INAT_DIAS?'<span class="tag r">inativo</span>':dIn>=INAT_DIAS-INAT_AVISO?'<span class="tag a">avisar</span>':'',
+      dIn=(!exc&&invProd()&&!ehAdm(u)&&!emAna(u))?inatDias(u,INAT):0,tagS=dIn>=INAT_DIAS?'<span class="tag r">inativo</span>':dIn>=INAT_DIAS-INAT_AVISO?'<span class="tag a">avisar</span>':'',
       sub2=exc?'Excluído em '+admData(u.excluido_em):(invProd()&&!ehAdm(u)?'Último lançamento: '+(INAT[u.user_id]?admData(INAT[u.user_id]):'nenhum'):'Último uso: '+admData(u.ultimo_uso)),
       ini=String(nm||u.email||'?').trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
-    return `<div class="uCard uCp"><button type="button" class="uHd" aria-expanded="false"><span class="uAv" aria-hidden="true">${FOTOS[u.user_id]?`<img alt="" src="${FOTOS[u.user_id]}">`:esc(ini)}</span><span class="uNm"><b>${esc(nm||u.email||'(sem e-mail)')}</b><small>${esc(sub2)}</small></span><span class="uTg">${tagP}${tagS}${dsAna?'<span class="tag r">Acesso desativado</span>':''}</span><span class="uCv" aria-hidden="true">▾</span></button><div class="uDt"><div class="uLin">${esc(u.email||'(sem e-mail)')}${c?` · 💬 ${esc(invFmtPhone(c.whatsapp))}${invUfOf(c.whatsapp)?' · '+esc(invUfOf(c.whatsapp)):''}`:' · sem pedido de convite com este e-mail'}</div>
+    return `<div class="uCard uCp"><button type="button" class="uHd" aria-expanded="false"><span class="uAv" aria-hidden="true">${FOTOS[u.user_id]?`<img alt="" src="${FOTOS[u.user_id]}">`:esc(ini)}</span><span class="uNm"><b>${esc(nm||u.email||'(sem e-mail)')}</b><small>${esc(sub2)}</small></span><span class="uTg">${tagP}${tagS}${dsAna?`<span class="tag r">${dsAna.motivo===EXC_ANA?'Desativada para análise':'Acesso desativado'}</span>`:''}</span><span class="uCv" aria-hidden="true">▾</span></button><div class="uDt"><div class="uLin">${esc(u.email||'(sem e-mail)')}${c?` · 💬 ${esc(invFmtPhone(c.whatsapp))}${invUfOf(c.whatsapp)?' · '+esc(invUfOf(c.whatsapp)):''}`:' · sem pedido de convite com este e-mail'}</div>
       ${!exc&&invProd()&&!ehAdm(u)?(()=>{const d=inatDias(u,INAT),t=INAT[u.user_id];return `<div class="uLin">Último lançamento: <b>${t?admData(t):'nenhum'}</b> · ${d} ${d===1?'dia':'dias'} sem lançar${d>=INAT_DIAS?' <span class="tag r">inativo</span>':d>=INAT_DIAS-INAT_AVISO?' <span class="tag a">avisar</span>':''}</div>`})():''}
       ${PFMAP?(()=>{const n=pfNorm(PFMAP[u.user_id]),at=pfAtencao(n);return `<div class="uLin">🪪 Perfil: <b>${esc(pfResumo(n))}</b>${at.length?` · <span class="tag a">⚠ ${esc(at.join('; '))}</span>`:''}</div>`})():''}
       <div class="uLin">Cadastro: ${admData(u.criado_em)}${exc?` · <b>Excluído em ${admData(u.excluido_em)}</b>`:` · Último login: ${admData(u.ultimo_login)} · Último uso: ${admData(u.ultimo_uso)}`}</div>
