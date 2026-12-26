@@ -3185,7 +3185,7 @@ function vMultas(){
   const JAN=15,perto=aVencer.filter(r=>dias(r.venc)<=JAN),semV=abertas.filter(r=>!r.venc),temAlerta=venc.length>0||perto.length>0;
   let subAb='';
   if(venc.length){const n=-dias(venc[0].venc);subAb=`${venc.length===1?'Venceu':venc.length+' vencidas; a mais antiga venceu'} em ${fmtBR(venc[0].venc)} (há ${n} ${n===1?'dia':'dias'})`+(perto.length?` · próxima: ${fmtBR(perto[0].venc)}`:'')}
-  else if(perto.length)subAb=(perto.length===nAb?'A primeira ':'A próxima ')+quando(perto[0].venc);
+  else if(perto.length){const q=quando(perto[0].venc);subAb=nAb===1?q.charAt(0).toUpperCase()+q.slice(1):(perto.length===nAb?'A primeira ':'A próxima ')+q}
   if(semV.length)subAb+=(subAb?' · ':'')+semV.length+' '+plM(semV.length,'sem vencimento informado','sem vencimento informado');
   const subCard=`${nAb} ${plM(nAb,'multa','multas')}`+(venc.length?` · ${venc.length} ${plM(venc.length,'vencida','vencidas')}`:aVencer.length?` · ${quando(aVencer[0].venc)}`:'')+(semV.length?` · ${semV.length} sem vencimento informado`:'');
   const btnAb=`<button type="button" class="btn sm sec" data-multaab="1">${UI.multaAb?'✕ Mostrar todas':'Ver só as em aberto'}</button>`;
