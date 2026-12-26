@@ -2674,7 +2674,7 @@ function formMulta(r){
     const p=pontosCnh(r.id,n?{ocorr:oc||hoje(),pontos:n,infrator:inf}:null,inf);
     const niv=n?(NIV[n]?`Infração ${NIV[n]} (${n} pontos). `:'Pontos fora da tabela (3 leve, 4 média, 5 grave, 7 gravíssima). '):'';
     let t;if(!p.temCnh)t='Limite em 12 meses: 20 pontos com 2 ou mais gravíssimas, 30 com 1 gravíssima e 40 sem gravíssimas; com EAR na CNH, 40. Cadastre sua CNH no seu perfil (círculo no topo) > Meu perfil.';
-    else if(p.outro)t=`Este condutor não é o titular da CNH do perfil. Regra geral: ${p.grav?p.grav+' gravíssima'+(p.grav===1?'':'s')+', ':'sem gravíssima, '}limite ${p.lim} e ele está com ${p.pts} ponto${p.pts===1?'':'s'}. Se a CNH dele tem EAR, o limite é 40.`;
+    else if(p.outro)t=`Este condutor não é o titular da CNH do perfil. Regra geral: ${p.grav?p.grav+' gravíssima'+(p.grav===1?'':'s')+', ':'sem gravíssima, '}limite ${p.lim} e ele está com ${p.pts} ponto${p.pts===1?'':'s'}.${p.lim<40?' Se a CNH dele tem EAR, o limite é 40.':''}`;
     else if(p.ear)t=`Limite de 40 pontos em 12 meses (sua CNH tem EAR). Você está com ${p.pts} pontos válidos.`;
     else t=`Limite em 12 meses: 20 pontos com 2 ou mais gravíssimas, 30 com 1 gravíssima, 40 sem gravíssimas. Você tem ${p.grav} gravíssima${p.grav===1?'':'s'}: seu limite é ${p.lim} e você está com ${p.pts} pontos.`;
     h.textContent=niv+t+(p.temCnh&&p.pts>=p.lim?' ⚠ Limite atingido.':'')};
@@ -3166,7 +3166,7 @@ function cardPontos(c,o,dias){
   const grv=o.g?`${o.g} gravíssima${o.g===1?'':'s'}`:'sem gravíssima';
   let lim=null,why='';
   if(ehTit){if(earConh){lim=earV?40:o.g>=2?20:o.g===1?30:40;why=earV?'Limite 40: sua CNH tem EAR':`Limite ${lim} (${grv})`}else why='Cadastre sua CNH em Meu perfil para ver o limite'}
-  else{lim=o.g>=2?20:o.g===1?30:40;why=`Regra geral: ${grv}, limite ${lim}. Se a CNH desse condutor tem EAR, o limite é 40.`}
+  else{lim=o.g>=2?20:o.g===1?30:40;why=`Regra geral: ${grv}, limite ${lim}.${lim<40?' Se a CNH desse condutor tem EAR, o limite é 40.':''}`}
   const r=lim?o.p/lim:0,cls=!lim?'':r>=1?'vcd':r>=.75?'atn':'',ico=cls==='vcd'?'🚨 ':cls==='atn'?'⚠️ ':'';
   return kpi(ico+'Pontos ativos na CNH · '+esc(c)+(ehTit&&c!=='—'&&cfg().condutores.length>1?' (você)':''),lim?`${o.p} / ${lim} pts`:o.p+' pts',`${esc(why)}<br>${exp}`,cls)
 }
@@ -3955,7 +3955,7 @@ function formSenha(){
   openForm({titulo:'Trocar senha',campos:[{k:'a',l:'Senha atual',t:'text',full:1},{k:'n',l:'Nova senha',t:'text',full:1},{k:'n2',l:'Repita a nova senha',t:'text',full:1}],
     onSave:(o,ov)=>{(async()=>{const err=ov.querySelector('#fErr');
       if(o.n.length<6){err.textContent='A nova senha precisa de 6+ caracteres.';return}if(o.n!==o.n2){err.textContent='As senhas não conferem.';return}
-      const tk=await tsToken();const chk=await DB.auth.signInWithPassword({email:LOGADO,password:o.a,options:{captchaToken:tk}});if(chk.error){err.textContent='Senha atual incorreta.';return}
+      const tk=await tsToken();const chk=await DB.auth.signInWithPassword({email:LOGADO,password:o.a,options:{captchaToken:tk}});if(chk.error){err.textContent=/captcha/i.test(chk.error.message||'')?'A verificação de segurança não concluiu. Toque em Salvar de novo.':'Senha atual incorreta.';return}
       const r=await DB.auth.updateUser({password:o.n});if(r.error){err.textContent=/different/i.test(r.error.message)?'A nova senha precisa ser diferente da atual.':'Erro ao trocar a senha ('+r.error.message+').';return}
       audit('Troca de senha','Acesso','Senha alterada');marcaSenhaTrocada();ov.remove();toast('Senha alterada')})();return 'Verificando…'}});
   setTimeout(()=>{const ov=[...document.querySelectorAll('.ov')].pop();if(!ov)return;
@@ -6271,15 +6271,22 @@ function autoErro(e){const m=String((e&&e.message)||'');
   if(/celular j[aá] existe|duplicate key|tb_convites_whatsapp_uq/i.test(m))return 'Este nº de telefone já existe.';
   if(/inv[aá]lido|n[aã]o h[aá] cadastro/i.test(m))return 'Não foi possível usar este dado. Confira e tente de novo.';
   return 'Não foi possível salvar agora. Tente de novo em instantes.'}
+// ao trocar o próprio nome, o titular da CNH, o condutor e as multas que estavam com o nome antigo passam para o novo
+function renomeiaEu(de,para){try{const n=s=>String(s||'').trim().toLowerCase(),p1=s=>n(s).split(/\s+/)[0];if(!n(de)||!n(para))return;
+  const eu=s=>{const x=n(s);return !!x&&(x===n(de)||x===n(para)||(!/\s/.test(x)&&(x===p1(de)||x===p1(para))))},troca=s=>eu(s)&&s!==para,c=cfg();let mud=false;
+  if(c.cnh&&c.cnh.titular&&troca(c.cnh.titular)){c.cnh.titular=para;mud=true}
+  if((c.condutores||[]).some(troca)){c.condutores=[...new Set(c.condutores.map(x=>eu(x)?para:x))];mud=true}
+  if(mud)salvar('tb_config');
+  let m=false;S.tb_multas.forEach(r=>{if(troca(r.infrator)){r.infrator=para;m=true}});if(m)salvar('tb_multas')}catch(e){console.warn('nome',e)}}
 async function autoCorrigir(c,v,motivo,antigo){
   if(invProd()){const {error}=await DB.rpc('rodaliq_corrigir_auto',{p_campo:c,p_valor:v,p_motivo:motivo||null});if(error)throw error}
   else{const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ag=new Date().toISOString();
     await DB.doc('correcoes/'+id).set({user_id:UID,email:LOGADO,campo:c,valor_atual:antigo,valor_novo:v,motivo:motivo||null,status:'atendido',valor_antigo:antigo,resolvido_em:ag,criado_em:ag,origem:'auto'});
     await DB.doc('autolog/'+id).set({ts:ag,automacao:'correcao',modo:'auto',user_id:UID,email:LOGADO,ref_id:id,resumo:(c==='nome'?v:(NOME_USR||LOGADO))+' · '+CORR_CAMPOS[c],ciente_em:null})}
-  if(c==='nome'){NOME_USR=v;try{mostraQuem();render()}catch(e){}}}
+  if(c==='nome'){renomeiaEu(NOME_USR,v);NOME_USR=v;try{mostraQuem();render()}catch(e){}}}
 async function corrDesfazer(x){
   if(invProd()){const {error}=await DB.rpc('rodaliq_desfazer_correcao',{p_id:x.id});if(error)throw error}
-  else{await DB.doc('correcoes/'+x.id).update({desfeito_em:new Date().toISOString()});if(x.campo==='nome'&&x.user_id===UID){NOME_USR=x.valor_antigo||NOME_USR;try{mostraQuem();render()}catch(e){}}}}
+  else{await DB.doc('correcoes/'+x.id).update({desfeito_em:new Date().toISOString()});if(x.campo==='nome'&&x.user_id===UID){renomeiaEu(NOME_USR,x.valor_antigo);NOME_USR=x.valor_antigo||NOME_USR;try{mostraQuem();render()}catch(e){}}}}
 let REG_MAIS=false;
 function regAgrupa(L){ // V121: avisos de push viram uma linha por dia e por tipo; as demais automações seguem uma linha por ocorrência
   const out=[],G={};
