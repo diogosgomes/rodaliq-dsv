@@ -2108,6 +2108,18 @@ function linhaCarne(ym){
 }
 
 /* ---------- formulários genéricos ---------- */
+// "Desde" do veículo: nada é lançado com data anterior. Registro já gravado só é cobrado se a data ou o veículo mudarem. Veículo sem "Desde" não tem limite.
+const desdeV=n=>{const v=cfg().veiculos.find(x=>x.nome===n),d=String((v&&v.desde)||'');return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:/^\d{4}-\d{2}$/.test(d)?d+'-01':''};
+const antesDesde=(data,veic,ant)=>{const d=desdeV(veic);if(!d||!data||data>=d)return '';if(ant&&ant.data===data&&ant.veic===veic)return '';return `O “Desde” do ${veic} é ${fmtBR(d)}. Para lançar antes, atualize essa data em Veículos.`};
+// calendário sem os dias anteriores + linha abaixo da data
+function notaDesde(inp,veic){if(!inp)return;const d=desdeV(veic),base=inp.closest('.kmRow')||inp;let n=base.parentNode.querySelector(':scope>.desdeNota');
+  if(!n){n=document.createElement('span');n.className='small muted desdeNota';n.style.marginTop='2px';base.parentNode.insertBefore(n,base.nextSibling)}
+  inp.setAttribute('min',d);n.textContent=d?`${veic}: a partir de ${fmtBR(d)}.`:'';n.style.display=d?'block':'none'}
+// quantos registros do veículo ficam antes de uma nova data "Desde" (só para avisar; nada é apagado)
+function contaAntes(nome,d){let n=0;[['tb_corridas','data'],['tb_repasses','data'],['tb_carona','data'],['tb_custos','data'],['tb_multas','ocorr']].forEach(([tb,k])=>(S[tb]||[]).forEach(r=>{if(r.veiculo===nome&&r[k]&&r[k]<d)n++}));
+  (cfg().viagens||[]).forEach(v=>{if(v.veiculo===nome&&v.data&&v.data<d&&!(v.custoIds&&v.custoIds.length))n++});
+  (cfg().trajetos||[]).forEach(t=>{const de=(mvTrajVers(t)[0]||{}).de||t.desde;if(t.veiculo===nome&&de&&de<d)n++});return n}
+const msgFicamAntes=(n,nome,d)=>`${n===1?'Há 1 lançamento':'Há '+n+' lançamentos'} do ${nome} antes de ${fmtBR(d)}. ${n===1?'Ele continua salvo':'Eles continuam salvos'}. Se a data está certa, toque em Salvar de novo.`;
 function openForm({titulo,sub,subNota,campos,val={},onSave,onDel}){
   const ov=document.createElement('div');ov.className='ov';
   const h=campos.map(c=>{
@@ -2129,6 +2141,8 @@ function openForm({titulo,sub,subNota,campos,val={},onSave,onDel}){
   ov.innerHTML=`<form class="modal" novalidate><h2>${esc(titulo)}</h2>${sub?(subNota?`<div class="note am small notaDest" role="note" style="margin:8px 0 4px">⚠ ${sub}</div>`:`<div class="small muted">${sub}</div>`):''}<div class="fgrid">${h}</div><div class="err" id="fErr"></div><div class="mfoot">${onDel?'<button type="button" class="btn warn sm" id="fDel" style="margin-right:auto">Excluir</button>':''}<button type="button" class="btn sec" id="fCan">Cancelar</button><button class="btn" type="submit">Salvar</button></div></form>`;
   document.body.appendChild(ov);ov.querySelectorAll('input[type=date]').forEach(dmEnh); // V135: máscara dd/mm/aaaa no computador
   const g=k=>ov.querySelector('#f_'+k);
+  const antD={};campos.filter(c=>c.desde).forEach(c=>{const el=g(c.k);if(!el)return;const sel=typeof c.desde==='string'?null:g('veiculo'),veic=()=>sel?sel.value:c.desde;
+    if(val.id)antD[c.k]={data:el.value,veic:veic()};const f=()=>notaDesde(el,veic());if(sel)sel.addEventListener('change',f);f()});
   campos.filter(c=>c.showIf).forEach(c=>{const w=ov.querySelector('[data-w="'+c.k+'"]'),src=g(c.showIf[0]);if(!w||!src)return;const f=()=>w.classList.toggle('hidden',src.value!==c.showIf[1]);src.addEventListener('change',f);f()}); // V154: campo condicional
   campos.forEach(c=>{const el=g(c.k);if(!el)return;
     if(c.t==='money'){el.addEventListener('blur',()=>{if(el.value.trim()!=='')el.value=brl(parseBRL(el.value),1)})}
@@ -2167,7 +2181,8 @@ function openForm({titulo,sub,subNota,campos,val={},onSave,onDel}){
   ov.querySelector('form').onsubmit=e=>{e.preventDefault();const o=ler();
     for(const c of campos){if(c.req&&(o[c.k]===''||o[c.k]==null)){ov.querySelector('#fErr').textContent='Preencha: '+c.l;return}
       if(c.t==='date'&&o[c.k]&&(!dataIso(o[c.k])||+o[c.k].slice(0,4)<1900||+o[c.k].slice(0,4)>2100)){ov.querySelector('#fErr').textContent=`${c.l}: data inválida. Confira o ano.`;return}
-      if(c.t==='date'&&!c.allowFuture&&o[c.k]&&o[c.k]>hoje()){ov.querySelector('#fErr').textContent='Data futura não é permitida.';return}}
+      if(c.t==='date'&&!c.allowFuture&&o[c.k]&&o[c.k]>hoje()){ov.querySelector('#fErr').textContent='Data futura não é permitida.';return}
+      if(c.desde){const er=antesDesde(o[c.k],typeof c.desde==='string'?c.desde:o.veiculo,antD[c.k]);if(er){ov.querySelector('#fErr').textContent=er;return}}}
     const msg=onSave(o,ov);if(typeof msg==='string'){ov.querySelector('#fErr').textContent=msg;return}fechar()};
   const first=ov.querySelector('input:not([type=checkbox]),select');if(first&&window.innerWidth>700)first.focus();
   return {ov,g};
@@ -2251,6 +2266,7 @@ function abreCal(inp){
   const ov=document.createElement('div');ov.className='ov';ov.id='calOv';ov.style.zIndex='80';
   let base=/^\d{4}-\d{2}-\d{2}$/.test(inp.value||'')?new Date(inp.value+'T12:00:00'):new Date();
   const max=inp.getAttribute('max')||'',min=inp.getAttribute('min')||'';
+  if(min&&isoOf(base)<min)base=new Date(min+'T12:00:00'); // abre no primeiro mês permitido
   const draw=()=>{
     const y=base.getFullYear(),m=base.getMonth();
     const ini=new Date(y,m,1).getDay(),dias=new Date(y,m+1,0).getDate(),cels=[];
@@ -2307,7 +2323,7 @@ function formCorrida(r){
   if(!(r&&r.id)&&semVeiculo())return;
   r=r||{data:'',plataforma:'Uber',veiculo:cfg().veiculoPadrao};
   const f=openForm({titulo:r.id?'Editar dia de corridas':'Novo lançamento do dia',sub:'Ganho do dia em Uber, 99, inDrive ou outra plataforma (Outros).'+(caronaOn()?' Carona e outras viagens são lançadas na aba Viagens e caronas (também somam na meta do mês).':'')+(r.id?'':'<br>💡 Rodou nas duas no mesmo dia? Use ⚡ Atalhos &gt; Lançar o dia (Uber + 99).'),
-    campos:[{k:'data',l:'Data',t:'date',req:1,quick:1},{k:'plataforma',l:'Plataforma',t:'select',op:[...META_PLAT,OUTROS]},campoOutra('corridas'),
+    campos:[{k:'data',l:'Data',t:'date',desde:true,req:1,quick:1},{k:'plataforma',l:'Plataforma',t:'select',op:[...META_PLAT,OUTROS]},campoOutra('corridas'),
       {k:'valor',l:'Ganho do dia (R$)',t:'money',req:1},{k:'viagens',l:'Qtd. viagens',t:'int'},
       {k:'min',l:'Tempo online (hh:mm)',t:'time'},{k:'km',l:'Km rodados (opcional)',t:'num',help:AJUDA_KM,calc:1,aviso:AV_KM},
       {k:'veiculo',l:'Veículo',t:'select',op:VEICS()},{k:'obs',l:'Observação',t:'text',full:1}],
@@ -2321,7 +2337,7 @@ function formRepasse(r){
   if(!(r&&r.id)&&semVeiculo())return;
   r=r||{data:hoje(),plataforma:'Uber',veiculo:cfg().veiculoPadrao};
   openForm({titulo:r.id?'Editar repasse semanal':'Novo repasse semanal',sub:'O repasse que cai na conta. O app compara com a soma dos dias lançados no período.',
-    campos:[{k:'data',l:'Data do repasse',t:'date',req:1},{k:'plataforma',l:'Plataforma',t:'select',op:[...META_PLAT,OUTROS]},campoOutra('corridas'),
+    campos:[{k:'data',l:'Data do repasse',t:'date',desde:true,req:1},{k:'plataforma',l:'Plataforma',t:'select',op:[...META_PLAT,OUTROS]},campoOutra('corridas'),
       {k:'ini',l:'Período: início',t:'date'},{k:'fim',l:'Período: fim',t:'date'},
       {k:'valor',l:'Valor recebido (R$)',t:'money',req:1},{k:'viagens',l:'Qtd. viagens',t:'int'},
       {k:'min',l:'Tempo online (hh:mm)',t:'time'},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()}],
@@ -2393,7 +2409,7 @@ function formCarona(r,dataPadrao){
   const novoC=!r.id,u0=novoC?kmPref(r.sentido,r.veiculo):null,p0=novoC?pasPref(r.sentido,r.veiculo):null;if(u0&&(r.km==null||r.km===''))r=Object.assign({},r,{km:u0.km});
   if(p0)r=Object.assign({},r,{passageiros:p0.n,valor:p0.v});
   const f=openForm({titulo:r.id?'Editar viagem ou carona':'Nova viagem ou carona',sub:pc?`Soma na meta do mês e no Resultado líquido. Valor sugerido: passageiros × ${brl(pc)} (ajuste em Opções › Metas e preferências).`:'Soma na meta do mês e no Resultado líquido. Dica: informe o preço por passageiro em ⚙ Opções › Metas e preferências e os percursos em ⚙ Opções › Percursos.',
-    campos:[{k:'data',l:'Data',t:'date',req:1,quick:1},ops.length||(r.sentido&&r.id)?{k:'sentido',l:'Sentido',t:'select',op:[...new Set([...ops,...(r.sentido&&!ops.includes(r.sentido)?[r.sentido]:[])])]}:{k:'sentido',l:'Trajeto',t:'text',ph:'Ex.: Centro > Aeroporto'},
+    campos:[{k:'data',l:'Data',t:'date',desde:true,req:1,quick:1},ops.length||(r.sentido&&r.id)?{k:'sentido',l:'Sentido',t:'select',op:[...new Set([...ops,...(r.sentido&&!ops.includes(r.sentido)?[r.sentido]:[])])]}:{k:'sentido',l:'Trajeto',t:'text',ph:'Ex.: Centro > Aeroporto'},
       {k:'passageiros',l:'Passageiros',t:'int'},{k:'valor',l:'Valor recebido (R$)',t:'money',req:1},
       {k:'km',l:'Km rodados (opcional)',t:'num',help:AJUDA_KM_CAR,calc:1,aviso:AV_KM},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()},{k:'obs',l:'Observação (embarque/desembarque)',t:'textarea',full:1}],
     val:r,onSave:o=>upsert('tb_carona',Object.assign({id:r.id||uid('c')},o)),onDel:r.id?()=>remover('tb_carona',r.id):null});
@@ -2433,7 +2449,7 @@ function formIfood(r){
   if(!(r&&r.id)&&semVeiculo())return;
   r=r||{data:'',plataforma:entPlatPadrao(),outra:entOutraPadrao(),veiculo:cfg().veiculoPadrao};
   openForm({titulo:r.id?'Editar dia de entregas':'Novo lançamento do dia (Entregas)',sub:'Ganho do dia na plataforma escolhida. Entra na meta do mês'+juntoCom('ifood').replace(' (junto com',', junto com').replace(/\)$/,'')+'.'+(r.id?'':'<br>💡 Rodou nas duas no mesmo dia? Use ⚡ Atalhos &gt; Lançar o dia (iFood + 99Food).'),
-    campos:[{k:'data',l:'Data',t:'date',req:1,quick:1},{k:'plataforma',l:'Plataforma',t:'select',op:[...PLAT_ENT,OUTROS],help:r.id?'':'Lembra a última que você usou.'},campoOutra('entregas'),{k:'valor',l:'Ganho do dia (R$)',t:'money',req:1},{k:'viagens',l:'Qtd. entregas',t:'int'},
+    campos:[{k:'data',l:'Data',t:'date',desde:true,req:1,quick:1},{k:'plataforma',l:'Plataforma',t:'select',op:[...PLAT_ENT,OUTROS],help:r.id?'':'Lembra a última que você usou.'},campoOutra('entregas'),{k:'valor',l:'Ganho do dia (R$)',t:'money',req:1},{k:'viagens',l:'Qtd. entregas',t:'int'},
       {k:'min',l:'Tempo online (hh:mm)',t:'time'},{k:'km',l:'Km rodados (opcional)',t:'num',help:AJUDA_KM,calc:1,aviso:AV_KM},
       {k:'veiculo',l:'Veículo',t:'select',op:VEICS()},{k:'obs',l:'Observação',t:'text',full:1}],
     val:Object.assign({},r,{min:minToInp(r.min)}),
@@ -2447,7 +2463,7 @@ function formRepasseIfood(r){
   if(!(r&&r.id)&&semVeiculo())return;
   r=r||{data:hoje(),plataforma:entPlatPadrao(),outra:entOutraPadrao(),veiculo:cfg().veiculoPadrao};
   openForm({titulo:r.id?'Editar repasse das entregas':'Novo repasse semanal (Entregas)',sub:'O repasse que cai na conta. O app compara com a soma dos dias lançados no período, da mesma plataforma.',
-    campos:[{k:'data',l:'Data do repasse',t:'date',req:1},{k:'plataforma',l:'Plataforma',t:'select',op:[...PLAT_ENT,OUTROS]},campoOutra('entregas'),{k:'ini',l:'Período: início',t:'date'},{k:'fim',l:'Período: fim',t:'date'},
+    campos:[{k:'data',l:'Data do repasse',t:'date',desde:true,req:1},{k:'plataforma',l:'Plataforma',t:'select',op:[...PLAT_ENT,OUTROS]},campoOutra('entregas'),{k:'ini',l:'Período: início',t:'date'},{k:'fim',l:'Período: fim',t:'date'},
       {k:'valor',l:'Valor recebido (R$)',t:'money',req:1},{k:'viagens',l:'Qtd. entregas',t:'int'},
       {k:'min',l:'Tempo online (hh:mm)',t:'time'},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()}],
     val:Object.assign({},r,{min:minToInp(r.min)}),
@@ -2557,7 +2573,7 @@ function formCusto(r){
   if(!(r&&r.id)&&semVeiculo())return;
   r=r||{data:'',cat:ehBikeV(cfg().veiculoPadrao)&&motorDe(cfg().veiculoPadrao)!=='eletrico'?'Manutenção':'Combustível',veiculo:cfg().veiculoPadrao,combustivel:''};
   const f=openForm({titulo:r.id?'Editar custo':r._lemb?'Lançar lembrete como custo':'Novo custo do veículo',
-    campos:[{k:'data',l:'Data',t:'date',req:1,quick:1},{k:'cat',l:'Categoria',t:'select',op:comSep(catsCusto(r.veiculo||cfg().veiculoPadrao,r.cat)),help:'Parcela/Aluguel: parcela da compra do veículo ou aluguel do veículo.'+(semMultasV()?'':' Multas são lançadas na aba Multas e entram aqui sozinhas quando pagas.')},
+    campos:[{k:'data',l:'Data',t:'date',desde:true,req:1,quick:1},{k:'cat',l:'Categoria',t:'select',op:comSep(catsCusto(r.veiculo||cfg().veiculoPadrao,r.cat)),help:'Parcela/Aluguel: parcela da compra do veículo ou aluguel do veículo.'+(semMultasV()?'':' Multas são lançadas na aba Multas e entram aqui sozinhas quando pagas.')},
       {k:'veiculo',l:'Veículo',t:'select',op:VEICS()},{k:'valor',l:'Valor (R$)',t:'money',req:1},{k:'tipoAl',l:'Tipo de alimentação',t:'text',list:tipoAlList(),ph:'Ex.: Almoço, Água, Café puro'},
       {k:'combustivel',l:'Combustível',t:'select',op:['Etanol','Etanol aditivado','Gasolina','Gasolina aditivada']},{k:'litros',l:'Litros',t:'num',help:' '},
       {k:'desc',l:'Descrição',t:'text',full:1,help:' '},{k:'kmModo',l:'Informar o km como',t:'select',op:['Odômetro','Km desde o último abastecimento']},{k:'km',l:'Km do veículo (opcional)',t:'num',help:' '},{k:'kmT',l:'Km rodados desde o último abastecimento',t:'num',help:' '},{k:'cheio',l:'Tanque',t:'check',txt:'Completou o tanque',full:1,def:true,help:'Desmarque se abasteceu só uma parte. O consumo é calculado entre abastecimentos com o tanque completo.'},{k:'interv',l:'Trocar com (km de intervalo)',t:'num',help:'Ex.: 10.000. A próxima troca é calculada somando ao km do veículo.'},{k:'proxKm',l:'Próxima troca/revisão (km)',t:'num'},
@@ -2614,7 +2630,7 @@ function formMulta(r){
   r=r||{veiculo:cfg().veiculoPadrao||'',infrator:NOME_USR||(cfg().cnh&&cfg().cnh.titular)||cfg().condutores[0]||''};
   const semV=!VEICS().length;
   const f=openForm({titulo:r.id?'Editar multa':'Nova multa',sub:TXT_MULTA_ORIENTA,subNota:1,
-    campos:[{k:'notif',l:'Data da notificação',t:'date',full:1},{k:'ocorr',l:'Data da infração',t:'date',req:1,help:' '},{k:'hora',l:'Hora da Infração',t:'text',ph:'hh:mm'},
+    campos:[{k:'notif',l:'Data da notificação',t:'date',full:1},{k:'ocorr',l:'Data da infração',t:'date',desde:true,req:1,help:' '},{k:'hora',l:'Hora da Infração',t:'text',ph:'hh:mm'},
       {k:'orgao',l:'Órgão autuador',t:'text',list:['Detran DF','DER DF','PRF','ANTT','DNIT']},{k:'auto',l:'Auto Infração',t:'text'},
       {k:'veiculo',l:'Veículo',t:'select',op:semV?['']:VEICS(),full:1},
       {k:'motivo',l:'Descrição da Infração',t:'text',full:1},{k:'local',l:'Local da Infração',t:'text',full:1,ph:'Ex.: EPTG, km 5, sentido Taguatinga'},
@@ -3912,6 +3928,8 @@ function formVeic(opt){opt=opt||{};
     ov.querySelector('#vCan').onclick=()=>ov.__fechar();if(ov.querySelector('#vAdd'))ov.querySelector('#vAdd').onclick=()=>{ler();const vz=tmp.findIndex(v=>!(v.nome||'').trim());if(vz>=0){toast('Preencha o veículo em branco antes de adicionar outro.');const el=ov.querySelector(`[data-vi="${vz}"][data-vk="nome"]`);if(el){el.dataset.sk='1';el.scrollIntoView({block:'center'});el.focus()}return}tmp.push({nome:'',desc:'',desde:'',ativo:true,kmAtual:'',_k0:'',tipo:'carro',marca:'',modelo:'',motor:'flex'});draw()};
     ov.querySelector('#vOk').onclick=()=>{ler();const nomes=tmp.map(v=>v.nome.trim());if(nomes.some(n=>!n)||new Set(nomes).size!==nomes.length){toast(opt.novo?(nomes.some(n=>!n)?'Informe o nome do veículo.':'Já existe um veículo com esse nome (mesmo inativo). Use outro nome.'):'Nomes vazios ou repetidos.');return}
       {const fx=tmp.findIndex(v=>v.desde&&v.desde>hoje());if(fx>=0){toast('Essa data ainda não chegou. Confira o ano.');const el=ov.querySelector(`[data-vi="${fx}"][data-vk="desde"]`);if(el){const dt=el.closest('details');if(dt)dt.open=true;el.scrollIntoView({block:'center'});el.focus()}return}}
+      {const av=[];tmp.forEach((v,i)=>{const o=orig[i];if(!o||!v.desde||v.desde===o.desde||(o.desde&&v.desde<o.desde))return;const n=contaAntes(o.nome,v.desde);if(n)av.push(msgFicamAntes(n,v.nome.trim(),v.desde))});
+        const ch=av.join(' ');if(ch&&ov.__avDesde!==ch){ov.__avDesde=ch;let el=ov.querySelector('#vErr');if(!el){el=document.createElement('div');el.className='err';el.id='vErr';el.setAttribute('role','alert');ov.querySelector('.mfoot').before(el)}el.textContent=ch;el.scrollIntoView({block:'nearest'});return}}
       orig.forEach((o,i)=>{const n=tmp[i]&&tmp[i].nome;if(n&&n!==o.nome)['tb_corridas','tb_repasses','tb_carona','tb_custos','tb_multas'].forEach(tb=>{let mud=false;S[tb].forEach(r=>{if(r.veiculo===o.nome){r.veiculo=n;mud=true}});if(mud)salvar(tb)})});
       tmp.forEach(v=>{if(v.pendente&&(v.desc||'').trim()!==VEIC_PEND)delete v.pendente;const k=Math.round(parseBRL(v.kmAtual))||0;if(k>0&&String(v.kmAtual)!==String(v._k0)){v.kmRef=k;v.kmRefData=hoje()}delete v.kmAtual;delete v._k0;v.tipo=v.tipo||'carro';v.marca=(v.marca||'').trim();v.modelo=(v.modelo||'').trim();v.motor=v.motor||'flex'});cfg().veiculos=tmp;cfg().ok_veic=true;if(!nomes.includes(cfg().veiculoPadrao))cfg().veiculoPadrao=nomes[0];salvar('tb_config');audit('Edição','Veículos',nomes.join(', '));ov.remove();render();toast('Veículos salvos');if(opt.aoSalvar)opt.aoSalvar(nomes)}};
   const orig=JSON.parse(JSON.stringify(cfg().veiculos));let tmp=JSON.parse(JSON.stringify(orig));if(!tmp.length||opt.novo)tmp.push({nome:'',desc:'',desde:'',ativo:true,tipo:(!tmp.length&&tipoPerfilVeic())||'carro',marca:'',modelo:'',motor:(!tmp.length&&tipoPerfilVeic()==='bicicleta')?'semmotor':'flex'});tmp.forEach(v=>{const e=v.nome?kmVeiculo(v.nome):null;v._k0=v.kmAtual=e?fmtNum(e.km):''});
@@ -7860,6 +7878,7 @@ function primeiroAcesso(auto,ini){
       const ex=c.veiculos.find(x=>x.nome.toLowerCase()===n.toLowerCase());
       const ti=ov.querySelector('#obT').value||'carro';let mo=ov.querySelector('#obE').value||'flex';if(ti==='bicicleta'&&!['semmotor','eletrico'].includes(mo))mo='semmotor';else if(ti!=='bicicleta'&&mo==='semmotor')mo='flex';
       const ds=ov.querySelector('#obDs').value;if(ds&&ds>hoje()){err.textContent='Essa data ainda não chegou. Confira o ano.';return false}
+      if(ex&&ds&&ds!==ex.desde&&(!ex.desde||ds>ex.desde)){const q=contaAntes(ex.nome,ds),ch=ex.nome+ds+q;if(q&&ov.__avDesde!==ch){ov.__avDesde=ch;err.textContent=msgFicamAntes(q,ex.nome,ds).replace('toque em Salvar de novo','toque em Salvar e continuar de novo');return false}}
       const ma=ov.querySelector('#obMa').value.trim(),md=ov.querySelector('#obMo').value.trim(),ab=ov.querySelector('#obA'),ki=ov.querySelector('#obK'),kw=ov.querySelector('#obKw'),k=kw&&kw.style.display==='none'?0:(Math.round(parseBRL(ki.value))||0);
       const aplica=o=>{if(o.pendente&&(d||o.desc||'').trim()!==VEIC_PEND)delete o.pendente;o.desc=d||o.desc||'';o.ativo=true;o.tipo=ti;o.marca=ma;o.modelo=md;o.motor=mo;if(ds)o.desde=ds;if(ab)o.abastece=ab.value==='inicio'?'inicio':'fim';if(k>0&&String(ki.value)!==String(ki.dataset.k0)){o.kmRef=k;o.kmRefData=hoje()}};
       if(ex){aplica(ex)}else{const nv={nome:n,desc:d,desde:'',ativo:true,tipo:'carro',motor:mo};aplica(nv);if(contaVazia()&&c.veiculos.length===1)c.veiculos[0]=nv;else c.veiculos.push(nv)}
@@ -7962,7 +7981,7 @@ function formReserva(r){
 function formPagaReserva(r,k,cb){
   const p=rvParc(r)[k];if(!p)return;const tot=rvParc(r).length;
   const f=openForm({titulo:'Marcar como paga',sub:`<b>${esc(r.nome)}</b>${tot>1?` · parcela ${k+1} de ${tot}`:''} · previsto ${brl(p.valor)} em ${fmtBR(p.venc)}<div class="prevComo" style="margin:8px 0 0">💡 O pagamento será lançado em <b>Custos</b> e entra normalmente nos indicadores do mês do pagamento.</div>`,
-    campos:[{k:'data',l:'Data do pagamento',t:'date',req:1},{k:'valor',l:'Valor pago (R$)',t:'money',req:1}].concat(nivelVe('pessoal')?[{k:'uso',l:'Uso do gasto',t:'select',op:usoOpcoesCusto(),full:1,help:'Para onde foi este gasto. Ajuda a separar o custo do trabalho do pessoal e da família.'},{k:'upT',l:'% trabalho',t:'num',hide:1},{k:'upP',l:'% pessoal',t:'num',hide:1},{k:'upF',l:'% família',t:'num',hide:1}]:[]).concat(CATS_KM.includes(r.cat)?[{k:'km',l:'Km do veículo na '+(r.cat==='Revisão'?'revisão':'troca')+' (opcional)',t:'num',help:r.interv>0?'Com o km, o próximo aviso é calculado somando '+fmtNum(r.interv)+' km.':'Informe também o intervalo na despesa programada para o app calcular o próximo aviso.'}]:[]),
+    campos:[{k:'data',l:'Data do pagamento',t:'date',desde:r.veiculo||cfg().veiculoPadrao,req:1},{k:'valor',l:'Valor pago (R$)',t:'money',req:1}].concat(nivelVe('pessoal')?[{k:'uso',l:'Uso do gasto',t:'select',op:usoOpcoesCusto(),full:1,help:'Para onde foi este gasto. Ajuda a separar o custo do trabalho do pessoal e da família.'},{k:'upT',l:'% trabalho',t:'num',hide:1},{k:'upP',l:'% pessoal',t:'num',hide:1},{k:'upF',l:'% família',t:'num',hide:1}]:[]).concat(CATS_KM.includes(r.cat)?[{k:'km',l:'Km do veículo na '+(r.cat==='Revisão'?'revisão':'troca')+' (opcional)',t:'num',help:r.interv>0?'Com o km, o próximo aviso é calculado somando '+fmtNum(r.interv)+' km.':'Informe também o intervalo na despesa programada para o app calcular o próximo aviso.'}]:[]),
     val:{data:hoje(),valor:p.valor,uso:nivelVe('pessoal')?USO_LBL[usoPadrao()]:undefined,km:null},
     onSave:o=>{if(!(o.valor>0))return 'Informe o valor pago.';
       let usoReg={};if(nivelVe('pessoal')){const cod=usoCod(o.uso);if(cod==='dividir'){const t=+o.upT||0,pe=+o.upP||0,fa=+o.upF||0;if(!(t+pe+fa>0))return 'Informe a divisão do gasto entre os usos.';if(t+pe+fa>100.01)return 'A soma da divisão passa de 100%.';usoReg={uso:'dividir',usoPct:{t,p:pe,f:fa}}}else if(cod!=='sem')usoReg={uso:cod}}
@@ -8198,7 +8217,7 @@ function escolhaDup(msg){return new Promise(res=>{const d=document.createElement
 function fecharDia(){
   if(semVeiculo())return;
   const ult=S.tb_corridas.slice().sort((a,b)=>(b.data||'').localeCompare(a.data||''))[0],vei=ult&&VEICS().includes(ult.veiculo)?ult.veiculo:cfg().veiculoPadrao;
-  const P=[['u','Uber'],['n','99']],campos=[{k:'data',l:'Data',t:'date',req:1,quick:1},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()}];
+  const P=[['u','Uber'],['n','99']],campos=[{k:'data',l:'Data',t:'date',desde:true,req:1,quick:1},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()}];
   P.forEach(([k,n])=>campos.push({k:k+'V',l:`${n} · Ganho do dia (R$)`,t:'money'},{k:k+'Q',l:`${n} · Qtd. viagens`,t:'int'},{k:k+'M',l:`${n} · Tempo online (hh:mm)`,t:'time'},{k:k+'K',l:`${n} · Km rodados (opcional)`,t:'num',help:AJUDA_KM,calc:1,aviso:(x)=>x>KM_DIA_MAX?`\u26a0 ${fmtNum(x)} km num dia s\u00f3. Confira se n\u00e3o faltou a v\u00edrgula.`:''}));
   openForm({titulo:'⚡ Lançar o dia (Uber + 99)',sub:'É o mesmo <b>Novo lançamento do dia</b> da aba Corridas, só que com Uber e 99 numa tela só. Deixe em branco a plataforma em que não rodou.',campos,val:{data:'',veiculo:vei},
     onSave:(o,ov)=>{const recs=P.filter(([k])=>o[k+'V']>0).map(([k,n])=>({plataforma:n,valor:o[k+'V'],viagens:o[k+'Q']||0,min:o[k+'M']||0,km:o[k+'K']||null}));
@@ -8216,7 +8235,7 @@ function fecharDia(){
 function fecharDiaEnt(){
   if(semVeiculo())return;
   const ult=S.tb_corridas.filter(fIfood).slice().sort((a,b)=>(b.data||'').localeCompare(a.data||''))[0],vei=ult&&VEICS().includes(ult.veiculo)?ult.veiculo:cfg().veiculoPadrao;
-  const P=[['u','iFood'],['n','99Food']],campos=[{k:'data',l:'Data',t:'date',req:1,quick:1},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()}];
+  const P=[['u','iFood'],['n','99Food']],campos=[{k:'data',l:'Data',t:'date',desde:true,req:1,quick:1},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()}];
   P.forEach(([k,n])=>campos.push({k:k+'V',l:`${n} · Ganho do dia (R$)`,t:'money'},{k:k+'Q',l:`${n} · Qtd. entregas`,t:'int'},{k:k+'M',l:`${n} · Tempo online (hh:mm)`,t:'time'},{k:k+'K',l:`${n} · Km rodados (opcional)`,t:'num',help:AJUDA_KM,calc:1,aviso:(x)=>x>KM_DIA_MAX?`\u26a0 ${fmtNum(x)} km num dia s\u00f3. Confira se n\u00e3o faltou a v\u00edrgula.`:''}));
   openForm({titulo:'⚡ Lançar o dia (iFood + 99Food)',sub:'É o mesmo <b>Novo lançamento do dia</b> da aba Entregas, só que com iFood e 99Food numa tela só. Deixe em branco a plataforma em que não rodou.',campos,val:{data:'',veiculo:vei},
     onSave:(o,ov)=>{const recs=P.filter(([k])=>o[k+'V']>0).map(([k,n])=>({plataforma:n,valor:o[k+'V'],viagens:o[k+'Q']||0,min:o[k+'M']||0,km:o[k+'K']||null}));
@@ -8687,10 +8706,11 @@ function formTrajeto(r){
       if(orig&&tjModo==='encerrar'){const fim=q('tjFim');if(!fim)return 'Informe o último dia do trajeto.';if(fim>hoje())return 'O último dia não pode ser uma data futura.';const U=mvTrajVers(orig),u=U[U.length-1];if(u.de&&fim<u.de)return 'O último dia precisa ser a partir de '+fmtBR(u.de)+', quando começou a rotina atual.';orig.ate=fim;return fimOk()}
       let desde=null,ate=null;
       if(!orig||tjModo==='corrigir'){desde=q('tjDesde');if(!desde)return 'Informe desde quando você faz esse trajeto.';if(desde>hoje())return 'O início não pode ser uma data futura.';const sel=q('tjAteSel');ate=sel==='d'?q('tjAte'):'';if(sel==='d'&&!ate)return 'Escolha a data do fim ou deixe “Sem fim”.';if(ate>hoje())return 'A data do fim não pode ser futura.';if(ate&&ate<desde)return 'A data do fim precisa ser igual ou depois do início ('+fmtBR(desde)+').'}
+      {const ini0=orig?((mvTrajVers(orig)[0]||{}).de||orig.desde||''):'',er=antesDesde(desde!==null?desde:ini0,o.veiculo,orig?{data:ini0,veic:orig.veiculo}:null);if(er)return er}
       const reg=Object.assign({},orig?JSON.parse(JSON.stringify(orig)):{desde:hoje()},{id:r.id||uid('tj'),nome,veiculo:o.veiculo},ver);delete reg.hist;
       if(desde!==null){reg.desde=desde;if(ate)reg.ate=ate;else delete reg.ate}
       if(orig){const V=mvTrajVers(orig).map(x=>Object.assign({},x)),ult=V[V.length-1],igual=ult.km===ver.km&&+ult.dias===+ver.dias&&!!ult.volta===!!ver.volta&&ult.ida===ver.ida;
-        if(tjModo==='mudou'&&!igual){const de=q('tjDe');if(!de)return 'Informe a data em que a rotina mudou.';if(de>hoje())return 'A data não pode ser futura.';if(ult.de&&de<=ult.de)return 'A data precisa ser depois de '+fmtBR(ult.de)+', quando começou a versão atual do trajeto. Se foi só um erro de digitação, escolha “Só corrigir um erro de digitação”.';if(orig.ate&&de>orig.ate)return 'A data precisa ser até '+fmtBR(orig.ate)+', último dia do trajeto.';V.push(Object.assign({de},ver))}
+        if(tjModo==='mudou'&&!igual){const de=q('tjDe');if(!de)return 'Informe a data em que a rotina mudou.';if(de>hoje())return 'A data não pode ser futura.';{const er=antesDesde(de,o.veiculo);if(er)return er}if(ult.de&&de<=ult.de)return 'A data precisa ser depois de '+fmtBR(ult.de)+', quando começou a versão atual do trajeto. Se foi só um erro de digitação, escolha “Só corrigir um erro de digitação”.';if(orig.ate&&de>orig.ate)return 'A data precisa ser até '+fmtBR(orig.ate)+', último dia do trajeto.';V.push(Object.assign({de},ver))}
         else Object.assign(ult,ver);
         if(desde!==null){if(V.length>1&&desde>=V[1].de)return 'O início precisa ser antes de '+fmtBR(V[1].de)+', quando a rotina mudou.';if(ate&&ate<ult.de)return 'O fim precisa ser a partir de '+fmtBR(ult.de)+', quando começou a rotina atual.';V[0].de=desde}
         if(V.length>1||(orig.hist&&orig.hist.length))reg.hist=V}
@@ -8729,7 +8749,7 @@ function formTrajeto(r){
       W('nome').classList.toggle('hidden',nomeSel!=='Outro');
       const dv=parseInt(dI().value)||0;cD.querySelector('.tjCh').innerHTML=DIAS.map(d=>bt(d[0],!diasOutro&&dv===d[1],'data-d="'+d[1]+'"')).join('')+bt('✎ Outro (dias por mês)',diasOutro,'data-d="o"');
       W('dias').classList.toggle('hidden',!diasOutro);calc()};
-    const calc=()=>{const km=parseFloat(String(f.g('ida').value).replace(/\./g,'').replace(',','.'))||0,d=parseInt(dI().value)||0,v=f.g('veiculo').value,dia=km*(volta?2:1);
+    const calc=()=>{const km=parseFloat(String(f.g('ida').value).replace(/\./g,'').replace(',','.'))||0,d=parseInt(dI().value)||0,v=f.g('veiculo').value,dia=km*(volta?2:1);['tjDesde','tjDe'].forEach(id=>notaDesde(document.getElementById(id),v));
       volEl.querySelector('#tjDia').textContent=km>0?(volta?`${fmtNum(km)} km de ida + ${fmtNum(km)} de volta = ${fmtNum(dia)} km por dia`:`${fmtNum(dia)} km por dia (só ida)`):'';
       if(!(km>0&&d>0)){pv.textContent='';return}const tot=dia*d,c=mvCustoKm([v]);pv.textContent='≈ '+fmtNum(dia)+' km × '+d+' dias = '+fmtNum(tot)+' km por mês'+(c?' · custo estimado ≈ '+brl(c.v*tot)+' por mês':' · o custo aparece quando houver 2 leituras de km do veículo nos custos')};
     cN.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;nomeSel=b.dataset.n;if(nomeSel==='Outro'){if(NOMES.includes(nI().value))nI().value='';draw();nI().focus()}else{nI().value=nomeSel;draw()}});
@@ -8783,7 +8803,7 @@ function formViagem(r,modo){
   const defP=inicial?true:lcs.some(c=>c&&c.cat!=='Combustível'),defC=inicial?!logaAbast(r.veiculo):lcs.some(c=>c&&c.cat==='Combustível');let cMan=false;
   const semComb=vn=>{const v=cfg().veiculos.find(x=>x.nome===vn);return !!v&&bikeSemKm(v)&&!(r.comb>0&&r.veiculo===vn)};
   const f=openForm({titulo:'Viagem',sub:'',
-    campos:[{k:'nome',l:'Nome da viagem',t:'text',req:1,full:1,ph:'Ex.: Fim de semana na serra'},{k:'obs',l:'Observação (opcional)',t:'textarea',full:1,max:300,ph:'Ex.: almoço no shopping e compras para casa'},{k:'data',l:'Data',t:'date',req:1,allowFuture:1,quick:1},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()},
+    campos:[{k:'nome',l:'Nome da viagem',t:'text',req:1,full:1,ph:'Ex.: Fim de semana na serra'},{k:'obs',l:'Observação (opcional)',t:'textarea',full:1,max:300,ph:'Ex.: almoço no shopping e compras para casa'},{k:'data',l:'Data',t:'date',desde:true,req:1,allowFuture:1,quick:1},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()},
       {k:'km',l:'Distância total (ida e volta, km)',t:'num',req:1},{k:'comb',l:'Combustível (R$)',t:'money'},{k:'ped',l:'Pedágio e estacionamento (R$)',t:'money'},{k:'outros',l:'Outros gastos (R$)',t:'money'},{k:'pessoas',l:'Quantas pessoas vão? (opcional)',t:'int'},
       {k:'desg',l:'Desgaste do veículo (R$)',t:'money',ph:'Automático',full:1,help:'Deixe em branco para o Rodaliq calcular pela sua manutenção e depreciação. Só calcula com 2 ou mais leituras de km nos custos.'},
       {k:'uso',l:'Uso do gasto',t:'select',op:[USO_LBL.familia,USO_LBL.pessoal],full:1}],
