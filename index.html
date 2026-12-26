@@ -6273,10 +6273,10 @@ async function autoCorrigir(c,v,motivo,antigo){
   else{const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ag=new Date().toISOString();
     await DB.doc('correcoes/'+id).set({user_id:UID,email:LOGADO,campo:c,valor_atual:antigo,valor_novo:v,motivo:motivo||null,status:'atendido',valor_antigo:antigo,resolvido_em:ag,criado_em:ag,origem:'auto'});
     await DB.doc('autolog/'+id).set({ts:ag,automacao:'correcao',modo:'auto',user_id:UID,email:LOGADO,ref_id:id,resumo:(c==='nome'?v:(NOME_USR||LOGADO))+' · '+CORR_CAMPOS[c],ciente_em:null})}
-  if(c==='nome'){NOME_USR=v;try{render()}catch(e){}}}
+  if(c==='nome'){NOME_USR=v;try{mostraQuem();render()}catch(e){}}}
 async function corrDesfazer(x){
   if(invProd()){const {error}=await DB.rpc('rodaliq_desfazer_correcao',{p_id:x.id});if(error)throw error}
-  else{await DB.doc('correcoes/'+x.id).update({desfeito_em:new Date().toISOString()});if(x.campo==='nome'&&x.user_id===UID){NOME_USR=x.valor_antigo||NOME_USR;try{render()}catch(e){}}}}
+  else{await DB.doc('correcoes/'+x.id).update({desfeito_em:new Date().toISOString()});if(x.campo==='nome'&&x.user_id===UID){NOME_USR=x.valor_antigo||NOME_USR;try{mostraQuem();render()}catch(e){}}}}
 let REG_MAIS=false;
 function regAgrupa(L){ // V121: avisos de push viram uma linha por dia e por tipo; as demais automações seguem uma linha por ocorrência
   const out=[],G={};
