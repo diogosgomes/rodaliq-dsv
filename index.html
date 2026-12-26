@@ -2127,8 +2127,9 @@ function listaAntes(nome,d){const L=[],add=(data,tipo,valor)=>L.push({data,tipo,
     (cfg().trajetos||[]).forEach(t=>{const de=(mvTrajVers(t)[0]||{}).de||t.desde;if(t.veiculo===nome&&de&&de<d)add(de,com('Trajeto',t.nome),null)})}
   return L.sort((a,b)=>b.data.localeCompare(a.data))}
 const htmlFicamAntes=(L,nome,d)=>{const um=L.length===1,opc='<div style="margin:2px 0 0;padding-left:12px;text-indent:-10px">• ';
-  return `<div>${um?'Há 1 lançamento':'Há '+L.length+' lançamentos'} do ${esc(nome)} antes de ${fmtBR(d)}. Para salvar o novo “Desde”:</div>${opc}use ${fmtBR(L[L.length-1].data)} ou uma data anterior; ou</div>${opc}mude a data ${um?'desse lançamento':'desses lançamentos'} para ${fmtBR(d)} ou depois.</div>`+
-  `<ul class="listaAntes" style="margin:8px 0 0;padding:0;list-style:none;color:var(--ink)">${L.slice(0,5).map(x=>`<li style="padding:2px 0">${fmtBR(x.data)} · ${esc(x.tipo)}${+x.valor>0?' · '+brl(x.valor):''}</li>`).join('')}${L.length>5?`<li style="padding:2px 0">e mais ${L.length-5}</li>`:''}</ul>`;};
+  return `<div>${um?'Há 1 lançamento':'Há '+L.length+' lançamentos'} do ${esc(nome)} antes de ${fmtBR(d)}:</div>`+
+  `<ul class="listaAntes" style="margin:6px 0;padding:0;list-style:none;color:var(--ink)">${L.slice(0,5).map(x=>`<li style="padding:2px 0">${fmtBR(x.data)} · ${esc(x.tipo)}${+x.valor>0?' · '+brl(x.valor):''}</li>`).join('')}${L.length>5?`<li style="padding:2px 0">e mais ${L.length-5}</li>`:''}</ul>`+
+  `<div>Para salvar o novo “Desde”:</div>${opc}use ${fmtBR(L[L.length-1].data)} ou uma data anterior; ou</div>${opc}mude a data ${um?'desse lançamento':'desses lançamentos'} para ${fmtBR(d)} ou depois.</div>`};
 function openForm({titulo,sub,subNota,campos,val={},onSave,onDel}){
   const ov=document.createElement('div');ov.className='ov';
   const h=campos.map(c=>{
