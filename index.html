@@ -8609,9 +8609,9 @@ function mvKmEntre(veic,ini,fim){ // km rodados entre duas datas, pelas leituras
 const mvLimite12=()=>{const d=new Date();d.setFullYear(d.getFullYear()-1);return isoOf(d)};
 function mvCustoKm(veics,fim,todo){ // custo total por km nos 12 meses que terminam em "fim" (padrão: hoje); só conta leituras até "fim"
   fim=fim||hoje();const d=new Date(fim+'T12:00:00');d.setFullYear(d.getFullYear()-1);const lim=todo?'0000-00-00':isoOf(d);let c=0,k=0;
-  veics.forEach(v=>{const L=mvLeituras(v).filter(x=>x.d<=fim);if(L.length<2)return;const ini=L[0].d>lim?L[0].d:lim,km=mvKmEntre(v,ini,fim);if(km<=0)return;
+  veics.forEach(v=>{const L=mvLeituras(v).filter(x=>x.d<=fim);if(L.length<2||L[0].d===L[L.length-1].d)return;const ini=L[0].d>lim?L[0].d:lim,km=mvKmEntre(v,ini,fim);if(km<=0)return;
     k+=km;c+=sum(todasDespesas().filter(r=>r.veiculo===v&&r.data>ini&&r.data<=fim),r=>r.valor)});
-  return k>0?{v:c/k,km:k}:null}
+  return k>0&&c>0?{v:c/k,km:k}:null}
 function mvDesgasteKm(v){ // desgaste por km = (manutenção dos últimos 12 meses + depreciação anual informada) ÷ km dos últimos 12 meses
   const lim=mvLimite12(),km=mvKmEntre(v,lim,hoje());if(!(km>0))return null;
   const man=sum(S.tb_custos.filter(r=>r.veiculo===v&&r.data>=lim&&MV_DESG_CATS.includes(r.cat)),r=>r.valor),dep=+((cfg().mvAjuste||{})[v]||{}).deprec||0;
@@ -8657,7 +8657,7 @@ function mvKpis(ym,painel){
   return `<div class="grid cards" style="margin-bottom:12px">
     ${kpi('Custo do mês',brl(M.total),M.L.length+(M.L.length===1?' lançamento':' lançamentos'),'hl')}
     ${kpi('Custo por dia',M.total?brl(M.total/dias):'—',ym===mesAtual()?'até hoje':'no mês')}
-    ${kpi('Custo por km',ck?brl(ck.v):'—',ck?(ym===mesAtual()?'nos últimos 12 meses':'12 meses até '+mesNome(ym).slice(0,3).toLowerCase()+'/'+ym.slice(0,4)):'Sem 2 leituras de km até este mês')}
+    ${kpi('Custo por km',ck?brl(ck.v):'—',ck?(ym===mesAtual()?'nos últimos 12 meses':'12 meses até '+mesNome(ym).slice(0,3).toLowerCase()+'/'+ym.slice(0,4)):mvFaltaCartao(mvVeics(),ym))}
     ${painel?mvCardComb(M):(()=>{const ate=todos.filter(r=>r.data<=ym+'-31');return kpi('Acumulado',brl(sum(ate,r=>r.valor)),!prim?'Nenhum custo lançado':ate.length?'do 1º lançamento ('+fmtBR(prim).slice(3)+') até este mês':'Nenhum lançamento até este mês')})()}
     ${painel?mvDpCard(ym):''}
   </div>`}
@@ -8777,7 +8777,13 @@ function mvTrajetosHtml(ym){ym=ym||UI.mes;const L=mvTrajetos().filter(t=>mvFv(t)
 const tjDesdeLinha=(t,m)=>{const V=mvTrajVers(t),d0=V[0].de||t.desde||'';if(!d0)return '';const atual=m.i>0&&m.i===V.length-1&&!(t.ate&&t.ate<hoje());
   return `<br><span class="small muted tjDesdeL">Desde ${atual?fmtBR(d0)+' · rotina atual desde <b>'+fmtBR(m.v.de)+'</b>':'<b>'+fmtBR(d0)+'</b>'}</span>`};
 // o que falta para o trajeto ter custo: leituras do hodômetro lançadas nos custos do veículo
-const tjFaltaKm=veic=>'para ver o custo, informe o km do hodômetro em '+(mvLeituras(veic).filter(x=>x.d<=hoje()).length?'mais 1 custo':'2 custos');
+const tjFaltaKm=veic=>'para ver o custo, informe o km do hodômetro em '+mvFaltaTxt(mvLeituras(veic).filter(x=>x.d<=hoje()));
+const mvFaltaTxt=L=>!L.length?'2 custos':L.length>1&&L[0].d===L[L.length-1].d?'um custo de outro dia':'mais 1 custo';
+function mvFaltaCartao(veics,ym){ // o que falta para o cartão "Custo por km" mostrar o valor
+  const fim=ym===mesAtual()?hoje():mvUltDia(ym),Ls=veics.map(v=>mvLeituras(v).filter(x=>x.d<=fim)),L=Ls.sort((a,b)=>b.length-a.length)[0]||[];
+  const poucas=L.length<2,mesmoDia=!poucas&&L[0].d===L[L.length-1].d;
+  if(ym!==mesAtual())return poucas?'Sem 2 custos com km até '+mesNome(ym).toLowerCase():'Sem 2 leituras de km até este mês';
+  return poucas||mesmoDia?'Informe o km do hodômetro em '+mvFaltaTxt(L):'Sem 2 leituras de km até este mês'}
 function mvTrajetosHtml0(ym){
   ym=ym||UI.mes;const L=mvTrajetos().filter(t=>mvFv(t));
   let h=`<div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h2 style="margin:0">Trajetos da rotina</h2><span style="flex:1"></span><button class="btn sm" data-mv="novo-trajeto">＋ Trajeto</button></div><div class="small muted" style="margin-bottom:8px">Vale todo mês. Se a rotina mudar, edite e escolha “A rotina mudou”.</div>`;
