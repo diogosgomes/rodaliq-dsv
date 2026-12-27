@@ -2208,6 +2208,7 @@ function openForm({titulo,sub,subNota,campos,val={},onSave,onDel}){
     for(const c of campos){if(c.req&&(o[c.k]===''||o[c.k]==null)){ov.querySelector('#fErr').textContent='Preencha: '+c.l;return}
       if(c.t==='date'&&o[c.k]&&(!dataIso(o[c.k])||+o[c.k].slice(0,4)<1900||+o[c.k].slice(0,4)>2100)){ov.querySelector('#fErr').textContent=`${c.l}: data inválida. Confira o ano.`;return}
       if(c.t==='date'&&!c.allowFuture&&o[c.k]&&o[c.k]>hoje()){ov.querySelector('#fErr').textContent='Data futura não é permitida.';return}
+      if(c.t==='time'&&+(g(c.k).value.split(':')[1]||0)>59){ov.querySelector('#fErr').textContent=c.l+': os minutos vão até 59. Confira o tempo.';return}
       if(c.desde){const er=antesDesde(o[c.k],typeof c.desde==='string'?c.desde:o.veiculo,antD[c.k]);if(er){ov.querySelector('#fErr').textContent=er;return}}}
     const msg=onSave(o,ov);if(typeof msg==='string'){ov.querySelector('#fErr').textContent=msg;return}fechar()};
   const first=ov.querySelector('input:not([type=checkbox]),select');if(first&&window.innerWidth>700)first.focus();
@@ -2345,6 +2346,11 @@ const AV_KM=(n,o)=>{if(!n)return '';
   return ''};
 const AJUDA_KM='📏 Usado no Painel para R$ por km, Custo por km e Lucro por km. É opcional, mas sem ele esses indicadores não aparecem.';
 const AJUDA_KM_CAR='📏 Entra na mesma conta de R$ por km, Custo por km e Lucro por km do Painel. O dinheiro de viagens e caronas já soma no resultado; sem o km, os indicadores por km ficam melhores do que a realidade.';
+// tempo online: recusa mais de 24 h num dia (por plataforma, somando os lançamentos) ou mais que o período do repasse
+const erroTempoDia=(o,fil,id)=>{if(!(o.min>0))return'';const ja=sum(S.tb_corridas.filter(x=>x.id!==id&&fil(x)&&x.data===o.data&&platKey(x)===platKey(o)),x=>x.min);
+  return o.min+ja>1440?'Confira o tempo online: um dia tem no máximo 24 horas.'+(ja&&o.min<=1440?' Essa plataforma já tem '+minToHM(ja)+' nesse dia.':''):''};
+const erroTempoPer=o=>{if(!(o.min>0))return'';const d=o.ini&&o.fim?Math.round((new Date(o.fim+'T12:00:00')-new Date(o.ini+'T12:00:00'))/864e5)+1:7;
+  return o.min>d*1440?'Confira o tempo online: o período tem no máximo '+d*24+' horas.':''};
 function formCorrida(r){
   if(!(r&&r.id)&&semVeiculo())return;
   r=r||{data:'',plataforma:'Uber',veiculo:cfg().veiculoPadrao};
@@ -2354,7 +2360,7 @@ function formCorrida(r){
       {k:'min',l:'Tempo online (hh:mm)',t:'time'},{k:'km',l:'Km rodados (opcional)',t:'num',help:AJUDA_KM,calc:1,aviso:AV_KM},
       {k:'veiculo',l:'Veículo',t:'select',op:VEICS()},{k:'obs',l:'Observação',t:'text',full:1}],
     val:Object.assign({},r,{min:minToInp(r.min)}),
-    onSave:(o,ov)=>{const er=fechaOutra(o,'corridas');if(er)return er;const gr=()=>upsert('tb_corridas',Object.assign({id:r.id||uid('d')},o));
+    onSave:(o,ov)=>{const er=fechaOutra(o,'corridas')||erroTempoDia(o,fPlat,r.id);if(er)return er;const gr=()=>upsert('tb_corridas',Object.assign({id:r.id||uid('d')},o));
       const ex=!r.id&&S.tb_corridas.find(x=>fPlat(x)&&platKey(x)===platKey(o)&&x.data===o.data&&x.veiculo===o.veiculo);
       if(ex)return avisoDup(ov,platRot(o),o.data,o.veiculo,gr);
       gr()},onDel:r.id?()=>remover('tb_corridas',r.id):null});
@@ -2368,7 +2374,7 @@ function formRepasse(r){
       {k:'valor',l:'Valor recebido (R$)',t:'money',req:1},{k:'viagens',l:'Qtd. viagens',t:'int'},
       {k:'min',l:'Tempo online (hh:mm)',t:'time'},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()}],
     val:Object.assign({},r,{min:minToInp(r.min)}),
-    onSave:o=>{const er=fechaOutra(o,'corridas');if(er)return er;if(o.ini&&o.fim&&o.ini>o.fim)return'O início do período é depois do fim.';upsert('tb_repasses',Object.assign({id:r.id||uid('r')},o))},
+    onSave:o=>{const er=fechaOutra(o,'corridas');if(er)return er;if(o.ini&&o.fim&&o.ini>o.fim)return'O início do período é depois do fim.';const et=erroTempoPer(o);if(et)return et;upsert('tb_repasses',Object.assign({id:r.id||uid('r')},o))},
     onDel:r.id?()=>remover('tb_repasses',r.id):null});
 }
 /* V139: percursos da carona (cadastro próprio, como os veículos). Lista em cfg().percursos [{nome,km}]; quem tinha ida e volta cadastrados os recebe como os dois primeiros. */
@@ -2479,7 +2485,7 @@ function formIfood(r){
       {k:'min',l:'Tempo online (hh:mm)',t:'time'},{k:'km',l:'Km rodados (opcional)',t:'num',help:AJUDA_KM,calc:1,aviso:AV_KM},
       {k:'veiculo',l:'Veículo',t:'select',op:VEICS()},{k:'obs',l:'Observação',t:'text',full:1}],
     val:Object.assign({},r,{min:minToInp(r.min)}),
-    onSave:(o,ov)=>{const er=fechaOutra(o,'entregas');if(er)return er;const gr=()=>upsert('tb_corridas',Object.assign({id:r.id||uid('d')},o));
+    onSave:(o,ov)=>{const er=fechaOutra(o,'entregas')||erroTempoDia(o,fIfood,r.id);if(er)return er;const gr=()=>upsert('tb_corridas',Object.assign({id:r.id||uid('d')},o));
       const ex=!r.id&&S.tb_corridas.find(x=>fIfood(x)&&platKey(x)===platKey(o)&&x.data===o.data&&x.veiculo===o.veiculo);
       if(ex)return avisoDup(ov,platRot(o),o.data,o.veiculo,gr);
       gr()},
@@ -2493,7 +2499,7 @@ function formRepasseIfood(r){
       {k:'valor',l:'Valor recebido (R$)',t:'money',req:1},{k:'viagens',l:'Qtd. entregas',t:'int'},
       {k:'min',l:'Tempo online (hh:mm)',t:'time'},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()}],
     val:Object.assign({},r,{min:minToInp(r.min)}),
-    onSave:o=>{const er=fechaOutra(o,'entregas');if(er)return er;if(o.ini&&o.fim&&o.ini>o.fim)return'O início do período é depois do fim.';upsert('tb_repasses',Object.assign({id:r.id||uid('r')},o))},
+    onSave:o=>{const er=fechaOutra(o,'entregas');if(er)return er;if(o.ini&&o.fim&&o.ini>o.fim)return'O início do período é depois do fim.';const et=erroTempoPer(o);if(et)return et;upsert('tb_repasses',Object.assign({id:r.id||uid('r')},o))},
     onDel:r.id?()=>remover('tb_repasses',r.id):null});
 }
 function voltaBanner(sec){const v=UI.voltaRep;if(!v||v.sec!==sec)return '';
@@ -8277,10 +8283,11 @@ function fecharDia(){
   openForm({titulo:'⚡ Lançar o dia (Uber + 99)',sub:'É o mesmo <b>Novo lançamento do dia</b> da aba Corridas, só que com Uber e 99 numa tela só. Deixe em branco a plataforma em que não rodou.',campos,val:{data:'',veiculo:vei},
     onSave:(o,ov)=>{const recs=P.filter(([k])=>o[k+'V']>0).map(([k,n])=>({plataforma:n,valor:o[k+'V'],viagens:o[k+'Q']||0,min:o[k+'M']||0,km:o[k+'K']||null}));
       if(!recs.length)return 'Preencha o ganho de Uber ou de 99.';
+      const lg=recs.find(x=>x.min>1440);if(lg)return 'Confira o tempo online de '+lg.plataforma+': um dia tem no máximo 24 horas.';
       (async()=>{for(const r of recs){const ex=S.tb_corridas.find(x=>x.data===o.data&&x.plataforma===r.plataforma&&x.veiculo===o.veiculo);
           if(ex){const esc2=await escolhaDup(`Já há ${r.plataforma} em ${fmtBR(o.data)} (${brl(ex.valor)}). Somar ${brl(r.valor)} ou substituir?`);
             if(esc2==='cancelar')continue;
-            if(esc2==='somar')upsert('tb_corridas',Object.assign({},ex,{valor:(+ex.valor||0)+r.valor,viagens:(+ex.viagens||0)+r.viagens,min:(+ex.min||0)+r.min,km:(ex.km||r.km)?(+ex.km||0)+(+r.km||0):null}));
+            if(esc2==='somar')upsert('tb_corridas',Object.assign({},ex,{valor:(+ex.valor||0)+r.valor,viagens:(+ex.viagens||0)+r.viagens,min:(+ex.min||0)+r.min>1440?(+ex.min||0):(+ex.min||0)+r.min,km:(ex.km||r.km)?(+ex.km||0)+(+r.km||0):null}));
             else upsert('tb_corridas',Object.assign({},ex,r));}
           else upsert('tb_corridas',{id:uid('d'),data:o.data,veiculo:o.veiculo,obs:'',...r})}
         ov.remove();UI.tab='corridas';try{history.replaceState(history.state,'','#corridas')}catch(e){}render();window.scrollTo(0,0);toast('Dia lançado: veja na aba Corridas')})();
@@ -8295,10 +8302,11 @@ function fecharDiaEnt(){
   openForm({titulo:'⚡ Lançar o dia (iFood + 99Food)',sub:'É o mesmo <b>Novo lançamento do dia</b> da aba Entregas, só que com iFood e 99Food numa tela só. Deixe em branco a plataforma em que não rodou.',campos,val:{data:'',veiculo:vei},
     onSave:(o,ov)=>{const recs=P.filter(([k])=>o[k+'V']>0).map(([k,n])=>({plataforma:n,valor:o[k+'V'],viagens:o[k+'Q']||0,min:o[k+'M']||0,km:o[k+'K']||null}));
       if(!recs.length)return 'Preencha o ganho do iFood ou do 99Food.';
+      const lg=recs.find(x=>x.min>1440);if(lg)return 'Confira o tempo online de '+lg.plataforma+': um dia tem no máximo 24 horas.';
       (async()=>{for(const r of recs){const ex=S.tb_corridas.find(x=>x.data===o.data&&x.plataforma===r.plataforma&&x.veiculo===o.veiculo);
           if(ex){const esc2=await escolhaDup(`Já há ${r.plataforma} em ${fmtBR(o.data)} (${brl(ex.valor)}). Somar ${brl(r.valor)} ou substituir?`);
             if(esc2==='cancelar')continue;
-            if(esc2==='somar')upsert('tb_corridas',Object.assign({},ex,{valor:(+ex.valor||0)+r.valor,viagens:(+ex.viagens||0)+r.viagens,min:(+ex.min||0)+r.min,km:(ex.km||r.km)?(+ex.km||0)+(+r.km||0):null}));
+            if(esc2==='somar')upsert('tb_corridas',Object.assign({},ex,{valor:(+ex.valor||0)+r.valor,viagens:(+ex.viagens||0)+r.viagens,min:(+ex.min||0)+r.min>1440?(+ex.min||0):(+ex.min||0)+r.min,km:(ex.km||r.km)?(+ex.km||0)+(+r.km||0):null}));
             else upsert('tb_corridas',Object.assign({},ex,r));}
           else upsert('tb_corridas',{id:uid('d'),data:o.data,veiculo:o.veiculo,obs:'',...r})}
         ov.remove();UI.tab='ifood';try{history.replaceState(history.state,'','#ifood')}catch(e){}render();window.scrollTo(0,0);toast('Dia lançado: veja na aba Entregas')})();
