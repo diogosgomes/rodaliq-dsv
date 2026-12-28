@@ -2807,8 +2807,8 @@ function faltaDias(o){
 function cardHoje(o){
   const lnk='<div class="folga"><button type="button" onclick="modalSaldo()" style="background:none;border:0;padding:6px 0;font:inherit;font-size:13px;font-weight:700;color:#1f6feb;cursor:pointer">Como chegamos a este saldo ›</button></div>';
   const partes=o.partes?'<br>'+o.partes:'';
-  if(o.folgaHoje)return kpi('Hoje · folga',brl(o.hojeV),partes.slice(4)+lnk,'hl');
-  if(!o.hojeNoPlano)return kpi('Hoje · fora dos dias de meta',brl(o.hojeV),'Hoje não tem previsto. O que você ganhar soma na meta do mês.'+partes+lnk,'hl');
+  if(o.folgaHoje)return kpi('Hoje · folga',brl(o.hojeV),'Se você rodar, o dia conta normalmente.'+partes+lnk,'hl');
+  if(!o.hojeNoPlano)return kpi('Hoje · fora dos dias de meta',brl(o.hojeV),'Hoje não tem previsto. Se você rodar, o dia conta normalmente.'+partes+lnk,'hl');
   if(o.faltaMes<=0.005)return kpi('Hoje',brl(o.hojeV),partes.slice(4)+lnk,'hl');
   // "previsto do dia" (meta ÷ dias, o mesmo do Diário e do calendário) é diferente do valor de hoje para fechar o mês
   const p=o.plano,alvo=o.alvoHoje,h=o.hojeV,bat=h>=alvo-0.005,bp=p>0&&h>=p-0.005,igual=Math.abs(alvo-p)<0.01;
