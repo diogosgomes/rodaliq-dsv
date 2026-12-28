@@ -2800,7 +2800,7 @@ function cmpMesPassado(ym,vAtual){
 function faltaDias(o){
   const seg=n=>n===1?'no dia seguinte':'por dia nos '+n+' dias seguintes',blc=t=>':<div class="folga"><b>'+t+'</b></div>';
   if(o.emHoje&&o.futuros&&o.hojeV>0){
-    if(o.hojeV<o.alvoHoje-0.005)return blc(brl(o.alvoHoje-o.hojeV)+' hoje e '+brl(o.alvoHoje)+' '+seg(o.futuros));
+    if(o.hojeV<o.alvoHoje-0.005){const f=r2(o.alvoHoje-o.hojeV);return blc((f<2?'Falta ':'Faltam ')+brl(f)+' hoje; depois, '+brl(o.alvoHoje)+' '+seg(o.futuros))}
     return blc(brl(o.necDia)+' '+seg(o.restam));
   }
   return ` em ${o.restam} ${o.restam===1?'dia':'dias'}<div class="folga"><b>${brl(o.necDia)} por dia</b></div>`}
