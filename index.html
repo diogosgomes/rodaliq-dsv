@@ -4626,7 +4626,7 @@ function avisoPerfil(){
     const marc=u.filter(x=>NOME_USO[x]&&nivelVe(x==='entregas'?'ifood':x)).map(x=>NOME_USO[x]);
     let h='';
     if(fora.length)h+=`<div class="note am small" style="margin-bottom:10px">⚠ Você já tem lançamentos em <b>${esc(listaE(fora))}</b>, mas não marcou isso no seu perfil. O app continua mostrando para você não perder nada. <button class="lnk" onclick="formCnh()">Atualizar meu perfil</button></div>`;
-    if(ocultas.length)h+=`<div class="small muted" style="margin:0 2px 10px">Mostrando o que você marcou no perfil: <b>${esc(listaE(marc))}</b>. Para ver também ${esc(listaE(ocultas))}, <button class="lnk" onclick="formCnh()">altere em Meu perfil</button>.</div>`;
+    if(ocultas.length&&cardPassos())h+=`<div class="small muted" style="margin:0 2px 10px">Mostrando o que você marcou no perfil: <b>${esc(listaE(marc))}</b>. Para ver também ${esc(listaE(ocultas))}, <button class="lnk" onclick="formCnh()">altere em Meu perfil</button>.</div>`;
     return h}catch(e){return ''}}
 const recVe=k=>nivelVe(k)&&perfVe(k);
 const recOff=k=>!recVe(k);
