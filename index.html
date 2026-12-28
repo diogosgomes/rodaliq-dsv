@@ -2357,7 +2357,7 @@ function formCorrida(r){
   const f=openForm({titulo:r.id?'Editar dia de corridas':'Novo lançamento do dia',sub:'Ganho do dia em Uber, 99, inDrive ou outra plataforma (Outros).'+(caronaOn()?' Carona e outras viagens são lançadas na aba Viagens e caronas (também somam na meta do mês).':'')+(r.id?'':'<br>💡 Rodou nas duas no mesmo dia? Use ⚡ Atalhos &gt; Lançar o dia (Uber + 99).'),
     campos:[{k:'data',l:'Data',t:'date',desde:true,req:1,quick:1},{k:'plataforma',l:'Plataforma',t:'select',op:[...META_PLAT,OUTROS]},campoOutra('corridas'),
       {k:'valor',l:'Ganho do dia (R$)',t:'money',req:1},{k:'viagens',l:'Qtd. viagens',t:'int'},
-      {k:'min',l:'Tempo online (hh:mm)',t:'time'},{k:'km',l:'Km rodados (opcional)',t:'num',help:AJUDA_KM,calc:1,aviso:AV_KM},
+      {k:'min',l:'Tempo online (hh:mm)',t:'time'},{k:'km',l:'Km rodados (opcional)',t:'num',help:AJUDA_KM+' Prefira o km do parcial (trip) do carro, de quando liga o aplicativo até desligar: assim entra o caminho até o passageiro.',calc:1,aviso:AV_KM},
       {k:'veiculo',l:'Veículo',t:'select',op:VEICS()},{k:'obs',l:'Observação',t:'text',full:1}],
     val:Object.assign({},r,{min:minToInp(r.min)}),
     onSave:(o,ov)=>{const er=fechaOutra(o,'corridas')||erroTempoDia(o,fPlat,r.id);if(er)return er;const gr=()=>upsert('tb_corridas',Object.assign({id:r.id||uid('d')},o));
