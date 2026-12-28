@@ -2160,6 +2160,7 @@ function openForm({titulo,sub,subNota,campos,val={},onSave,onDel}){
     else if(c.t==='time')inp=`<input class="inp num" inputmode="numeric" id="${id}" value="${esc(v)}" placeholder="hh:mm" maxlength="6">`;
     else if(c.t==='int'||c.t==='num'){inp=`<input class="inp num" inputmode="decimal" id="${id}" value="${v===''||v==null?'':fmtNum(v)}"${req}>`;
       if(c.calc)inp=`<div class="kmRow">${inp}<button type="button" class="kmBtn" data-calc="${c.k}" title="Somar os km das viagens">\u{1F9EE}</button></div>`;}
+    else if(c.t==='dias')inp=`<div class="onbDias" id="${id}">${WD.map((d,i)=>`<label><input type="checkbox" data-d="${i}"${Array.isArray(v)&&v.includes(i)?' checked':''}> ${d}</label>`).join('')}</div>`;
     else if(c.t==='check')inp=`<label style="display:flex;gap:8px;align-items:center;font-weight:500;color:var(--ink)"><input type="checkbox" id="${id}"${v?' checked':''}> ${esc(c.txt||'')}</label>`;
     else inp=`<input class="inp" id="${id}" value="${esc(v)}"${c.ph?` placeholder="${esc(c.ph)}"`:''}${c.list?` list="dl_${c.k}"`:''}${req}>${c.list?`<datalist id="dl_${c.k}">${c.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}`;
     return `<div class="${cls}${c.hide?' hidden':''}" data-w="${c.k}"><label>${esc(moRot(c.l))}${c.req?' *':''}</label>${inp}${c.aviso?`<span class="small avKm hidden" id="w_${c.k}"></span>`:''}${c.help?`<span class="small muted" id="h_${c.k}">${moRot(c.help)}</span>`:''}</div>`;
@@ -2187,6 +2188,7 @@ function openForm({titulo,sub,subNota,campos,val={},onSave,onDel}){
     else if(c.t==='num')o[c.k]=el.value.trim()===''?null:parseBRL(el.value);
     else if(c.t==='time')o[c.k]=inpToMin(el.value);
     else if(c.t==='check')o[c.k]=el.checked;
+    else if(c.t==='dias')o[c.k]=[...el.querySelectorAll('input:checked')].map(x=>+x.dataset.d);
     else o[c.k]=el.value.trim()});return o};
   // V79: aviso de valor implausível (não bloqueia; só chama a atenção) e calculadora de km
   const avisar=()=>{const o=ler();campos.forEach(c=>{if(!c.aviso)return;const sp=ov.querySelector('#w_'+c.k);if(!sp)return;
@@ -3925,19 +3927,24 @@ async function gerarDocx(M,geradoEm){
 
 /* ---------- opções ---------- */
 function metaAjuda(){if(!temMeta())return'Quanto você quer ganhar no mês.';const cur=mesAtual(),M=metaDe(cur),rep=cfg().metas&&!cfg().metas[cur]?'Repetida do mês anterior. Para manter, não mexa; para mudar, digite o novo valor. ':'';
-  return rep+mesNome(cur).split('/')[0]+' tem '+M.n+' dias de meta: <b>'+brl(M.p)+' por dia</b> previstos. Vale deste mês em diante; meses encerrados não mudam.'}
+  return rep+metaLinha(cur,M.n,M.p)}
+const metaLinha=(ym,n,p)=>mesNome(ym).split('/')[0]+' tem '+n+' dias de meta: <b>'+brl(p)+' por dia</b> previstos. Vale deste mês em diante; meses encerrados não mudam.';
 function formCfg(){
   migraMeta();const c=cfg();
   const fc=openForm({titulo:usoTrab()?'Metas e preferências':'Preferências',campos:[...(usoTrab()?[{k:'metaMes',l:'Meta de '+mesNome(mesAtual())+' (R$)',t:'money',req:temMeta()?1:0,ph:'Ex.: R$ 4.500,00',full:1,help:metaAjuda()}]:[]),...(caronaOn()?[{k:'precoCarona',l:'Preço para rateio entre os passageiros (R$)',t:'money',help:'Os percursos da carona (ida, volta e outros) ficam em <a href="#" data-goperc style="color:var(--blue,#1f6feb);font-weight:700;text-decoration:underline">⚙ Opções &gt; 🧭 Percursos</a>. Toque para abrir.'}]:[]),
-    ...(usoTrab()?[{k:'dias',l:'Dias que contam para a meta',t:'text',full:1,ph:'Ex.: 1,2,3,4,5',help:temMeta()?'Números separados por vírgula: 0=Dom, 1=Seg … 6=Sáb. Hoje: '+c.diasMeta.map(d=>WD[d]).join(', '):'Informe os dias em que você pretende rodar, separados por vírgula: 0=Dom, 1=Seg … 6=Sáb.'}]:[]),
+    ...(usoTrab()?[{k:'dias',l:'Dias que contam para a meta',t:'dias',full:1,help:'Marque os dias em que você pretende rodar.'}]:[]),
     {k:'veiculoPadrao',l:'Veículo padrão nos lançamentos',t:'select',op:VEICS()},
     {k:'pais',l:'País onde você roda',t:'select',op:[...new Set(PAISES.map(p=>p[1]).concat(['Outro país']))],help:semMultasV()?'Ajusta o app ao país onde você roda.':'Fora do Brasil, as telas só do Brasil ('+(recVe('impostos')?'Impostos/Carnê-Leão, ':'')+'Multas, CNH) ficam ocultas.'},
     {k:'moeda',l:'Moeda de exibição',t:'select',op:Object.keys(MOEDAS).map(k=>k+' – '+MOEDAS[k][2]),help:'Muda só o símbolo e o formato dos valores. Não converte nada.'}],
-    val:{metaMes:temMeta()?metaDe(mesAtual()).v:'',precoCarona:c.precoCarona,caronaIda:c.caronaIda||'',caronaVolta:c.caronaVolta||'',dias:temMeta()?c.diasMeta.join(','):'',veiculoPadrao:c.veiculoPadrao,pais:c.pais&&c.pais!=='OUT'?c.pais:(c.pais==='OUT'?'Outro país':'Brasil'),moeda:moedaCod()+' – '+MOEDAS[moedaCod()][2]},
-    onSave:o=>{const d=usoTrab()?[...new Set(o.dias.split(/[,; ]+/).filter(Boolean).map(Number).filter(x=>x>=0&&x<=6))].sort():c.diasMeta;
+    val:{metaMes:temMeta()?metaDe(mesAtual()).v:'',precoCarona:c.precoCarona,caronaIda:c.caronaIda||'',caronaVolta:c.caronaVolta||'',dias:temMeta()?c.diasMeta:[],veiculoPadrao:c.veiculoPadrao,pais:c.pais&&c.pais!=='OUT'?c.pais:(c.pais==='OUT'?'Outro país':'Brasil'),moeda:moedaCod()+' – '+MOEDAS[moedaCod()][2]},
+    onSave:o=>{const d=usoTrab()?o.dias:c.diasMeta;
       const semMeta=usoTrab()&&!temMeta()&&!(o.metaMes>0)&&!d.length; // salvar só as outras preferências
-      if(!semMeta){if(!d.length)return'Informe ao menos um dia.';if(usoTrab()&&!(o.metaMes>0))return'Informe a meta do mês.';if(usoTrab())gravaMeta(o.metaMes,d)}
+      if(!semMeta){if(!d.length)return'Marque ao menos um dia.';if(usoTrab()&&!(o.metaMes>0))return'Informe a meta do mês.';if(usoTrab())gravaMeta(o.metaMes,d)}
       Object.assign(c,{...(caronaOn()?{precoCarona:o.precoCarona||0}:{}),...(semMeta?{}:{diasMeta:d}),veiculoPadrao:o.veiculoPadrao,pais:o.pais,moeda:String(o.moeda||'BRL').split(' ')[0]});salvar('tb_config');audit('Edição','Configurações',`${usoTrab()&&!semMeta?'Meta do mês '+brl(metaDe(mesAtual()).v)+' · ':''}carona ${brl(c.precoCarona)}/pass. · veículo padrão ${c.veiculoPadrao}`);render();toast('Preferências salvas')}});
+  if(usoTrab()&&fc){const iv=fc.g('metaMes'),bx=fc.g('dias'),aj=iv.closest('.ov').querySelector('#h_metaMes'),antes=aj.innerHTML,cur=mesAtual();
+    const marc=()=>[...bx.querySelectorAll('input:checked')].map(x=>+x.dataset.d),est=()=>(parseBRL(iv.value)||0)+'|'+marc(),ini=est();
+    const f=()=>{if(est()===ini){aj.innerHTML=antes;return}const v=parseBRL(iv.value)||0,ds=marc(),n=ds.length?diasDow(cur,ds).length:0;aj.innerHTML=v>0&&n?metaLinha(cur,n,v/n):'Quanto você quer ganhar no mês.'};
+    iv.addEventListener('input',f);bx.addEventListener('change',f)}
   {const a=fc&&fc.g('precoCarona')&&fc.g('precoCarona').closest('.ov').querySelector('[data-goperc]');if(a)a.onclick=e=>{e.preventDefault();formPercursos()}}
   if(usoTrab()){const f=fc&&fc.g('moeda'),g=f&&f.closest('.fgrid');if(g){const d=document.createElement('div');d.className='field full mtH';d.innerHTML='<label>Meses anteriores (só consulta)</label>'+metaHistHtml();g.appendChild(d)}}
   // V157: o ciclo de repasse fica aqui (tela própria, aberta por este botão); só para quem tem Corridas ou Entregas
