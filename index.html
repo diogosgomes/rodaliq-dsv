@@ -4243,7 +4243,7 @@ function excCarenciaTxt(x){
   if(x.status==='desativado'&&x.motivo===EXC_ANA)return 'Esta pessoa está em análise e não pediu exclusão, então não há carência.';
   if(x.status==='desativado'){const dd=excDiasCal(x.desativado_em),rest=EXC_DIAS-dd,lib=fmtBR(isoOf(new Date(new Date(x.desativado_em).getTime()+EXC_DIAS*864e5)));
     return rest>0?`Faltam <b>${rest} ${rest===1?'dia':'dias'}</b> para completar os ${EXC_DIAS} dias de carência (até ${lib}).`:`A carência de ${EXC_DIAS} dias já terminou.`}
-  return `O acesso ainda não foi desativado, então a carência de ${EXC_DIAS} dias não começou (ela só conta a partir da desativação). Excluir agora apaga tudo de imediato, sem carência.`}
+  return `O acesso ainda não foi desativado, então a carência de ${EXC_DIAS} dias não começou (ela só conta a partir da desativação). Excluir agora apaga o login e os dados de uso de imediato, sem carência.`}
 async function usrExcluir(userId,email,pedido){
   if(!invProd()){toast('No HMO não há usuários reais: a exclusão só roda em produção.');return false}
   if(!await confirma(`Excluir definitivamente <b>${esc(email)}</b>? ${excCarenciaTxt(pedido)}<br><br>Isso apaga o login e os dados de uso (corridas, custos, multas, ajustes) e <b>não dá para desfazer nem reativar</b>. Fica o registro de ex-usuário: nome, contato, nascimento, respostas do cadastro e datas.`,'Excluir usuário',{perigo:1}))return false;
