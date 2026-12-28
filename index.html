@@ -4246,7 +4246,7 @@ function excCarenciaTxt(x){
   return `O acesso ainda não foi desativado, então a carência de ${EXC_DIAS} dias não começou (ela só conta a partir da desativação). Excluir agora apaga tudo de imediato, sem carência.`}
 async function usrExcluir(userId,email,pedido){
   if(!invProd()){toast('No HMO não há usuários reais: a exclusão só roda em produção.');return false}
-  if(!await confirma(`Excluir definitivamente <b>${esc(email)}</b>? ${excCarenciaTxt(pedido)}<br><br>Isso apaga o login e todos os dados da pessoa (corridas, custos, multas, ajustes) e <b>não dá para desfazer nem reativar</b>.`,'Excluir usuário',{perigo:1}))return false;
+  if(!await confirma(`Excluir definitivamente <b>${esc(email)}</b>? ${excCarenciaTxt(pedido)}<br><br>Isso apaga o login e os dados de uso (corridas, custos, multas, ajustes) e <b>não dá para desfazer nem reativar</b>. Fica o registro de ex-usuário: nome, contato, nascimento, respostas do cadastro e datas.`,'Excluir usuário',{perigo:1}))return false;
   try{const {error}=await DB.rpc('rodaliq_excluir_usuario',{p_user:userId});if(error)throw error}
   catch(e){toast('Não foi possível excluir: '+String((e&&e.message)||'tente de novo').slice(0,120));return false}
   audit('Exclusão de conta','Admin','Usuário excluído · '+email);toast('Usuário excluído');return true}
@@ -4277,7 +4277,7 @@ async function excAdminRender(box){
       <div class="note small" style="margin-top:8px"><b>Motivo:</b> ${esc(x.motivo)}${x.comentario?`<br><i>“${esc(x.comentario)}”</i>`:''}</div>
       ${bt?`<div class="ivActs" style="margin-top:8px">${bt}</div>`:''}</div>`};
   box.innerHTML=`<h3 style="margin:0">🗑 Pedidos de exclusão</h3>
-    <p class="small muted" style="margin:4px 0 8px">Desativar bloqueia o acesso na hora; os dados ficam guardados por ${EXC_DIAS} dias (dá para reativar). Para encerrar de vez, use “🗑 Excluir usuário” (a qualquer momento, dentro ou fora da carência): apaga o login e os dados da pessoa e fica só o registro do pedido.</p>
+    <p class="small muted" style="margin:4px 0 8px">Desativar bloqueia o acesso na hora; os dados ficam guardados por ${EXC_DIAS} dias (dá para reativar). Para encerrar de vez, use “🗑 Excluir usuário” (a qualquer momento, dentro ou fora da carência): apaga o login e os dados de uso e fica o registro de ex-usuário.</p>
     <div class="admTabs">${F.map(([k,t])=>`<button type="button" class="chip${f===k?' on':''}" data-exf="${k}">${t} (${cnt(k)})</button>`).join('')}</div>
     ${lst.length?lst.map(card).join(''):'<div class="empty" style="margin-top:8px">Nenhum pedido aqui.</div>'}`;
   
