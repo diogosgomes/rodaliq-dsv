@@ -8813,7 +8813,7 @@ function mvKpis(ym,painel){
   return `<div class="grid cards" style="margin-bottom:12px">
     ${kpi('Custo do mês',brl(M.total),M.L.length+(M.L.length===1?' lançamento':' lançamentos'),'hl')}
     ${kpi('Custo por dia',M.total?brl(M.total/dias):'—',ym===mesAtual()?'até hoje':'no mês')}
-    ${kpi('Custo por km',ck?brl(ck.v):'—',ck?mvCustoTx(ck,ym===mesAtual()?'nos últimos 12 meses':'12 meses até '+mesNome(ym).slice(0,3).toLowerCase()+'/'+ym.slice(0,4)):mvFaltaCartao(mvVeics(),ym))}
+    ${kpi('Custo por km',ck?brl(ck.v):'—',ck?(per=>mvBaseTx(ck)?mvBaseTx(ck)+' · '+per.replace(/^nos /,''):mvCustoTx(ck,per))(ym===mesAtual()?'nos últimos 12 meses':'12 meses até '+mesNome(ym).slice(0,3).toLowerCase()+'/'+ym.slice(0,4)):mvFaltaCartao(mvVeics(),ym))}
     ${painel?mvCardComb(M):(()=>{const ate=todos.filter(r=>r.data<=ym+'-31');return kpi('Acumulado',brl(sum(ate,r=>r.valor)),!prim?'Nenhum custo lançado':ate.length?'do 1º lançamento ('+fmtBR(prim).slice(3)+') até este mês':'Nenhum lançamento até este mês')})()}
     ${painel?mvDpCard(ym):''}
   </div>`}
