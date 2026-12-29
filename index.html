@@ -6420,7 +6420,7 @@ const blNz=t=>{let n='';const m=[];for(let i=0;i<t.length;i++){const c=t[i].norm
 const blTk=()=>blNz(BL.q).n.split(/\s+/).filter(Boolean);
 const blAcha=(x,tk)=>{const n=blNz([x.titulo,x.obs,x.motivo].filter(Boolean).join(' ')).n;return tk.every(t=>n.includes(t))};
 function blMarca(txt,tk,corta){
-  let s=String(txt||'');if(!tk.length)return esc(s);
+  let s=String(txt||'');if(!tk.length&&!corta)return esc(s);
   if(corta)s=s.replace(/\s+/g,' ').trim();
   const {n,m}=blNz(s),r=[];tk.forEach(t=>{for(let i=n.indexOf(t);i>=0;i=n.indexOf(t,i+t.length))r.push([m[i],m[i+t.length-1]+1])});
   r.sort((a,b)=>a[0]-b[0]);
@@ -6461,10 +6461,10 @@ function blLista(box){
   const fora=BL.itens.filter(x=>blSit(x)==='d'&&acha(x)).sort((a,b)=>String(b.descartado_em).localeCompare(String(a.descartado_em)));
   const tag=x=>`<button type="button" class="blTg" data-bl="cls" data-id="${x.id}" aria-haspopup="menu" aria-label="${BL_C[x.classe][0]}: mudar classificação">${BL_C[x.classe][0]} ▾</button>`;
   const tit=x=>`<b>${blMarca(x.titulo,tk)}</b>`;
-  /* V174: na pesquisa o texto longo vem cortado; "ver tudo" abre no próprio cartão */
-  const longo=t=>String(t||'').replace(/\s+/g,' ').trim().length>220,cortar=x=>ha&&!BL.ab.has(x.id);
-  const obs=x=>x.obs?`<div class="small muted blObs">${blMarca(x.obs,tk,cortar(x))}</div>`:'';
-  const mais=(x,com)=>ha&&(longo(x.obs)||(com&&longo(x.motivo)))?`<button type="button" class="blVer" data-bl="ver" data-id="${x.id}" aria-expanded="${BL.ab.has(x.id)}">${BL.ab.has(x.id)?'ver menos ▴':'ver tudo ▾'}</button>`:'';
+  /* V174: texto longo vem cortado, na lista e na pesquisa; "ver tudo" abre no próprio cartão */
+  const longo=t=>String(t||'').replace(/\s+/g,' ').trim().length>220,cortar=(x,t)=>longo(t)&&!BL.ab.has(x.id);
+  const obs=x=>x.obs?`<div class="small muted blObs">${blMarca(x.obs,tk,cortar(x,x.obs))}</div>`:'';
+  const mais=(x,com)=>longo(x.obs)||(com&&longo(x.motivo))?`<button type="button" class="blVer" data-bl="ver" data-id="${x.id}" aria-expanded="${BL.ab.has(x.id)}">${BL.ab.has(x.id)?'ver menos ▴':'ver tudo ▾'}</button>`:'';
   const ver=x=>x.versao?' · '+esc(x.versao):'';
   const bt=(a,id,t,extra)=>`<button type="button" class="chip" data-bl="${a}" data-id="${id}" ${extra||''}>${t}</button>`;
   const vazio=`<div class="blVz small muted">${ha?'Nada encontrado nesta aba.':'Nenhum item.'}</div>`;
@@ -6478,7 +6478,7 @@ function blLista(box){
       return `<div class="blGh"><b>${BL_C[k][0]}</b> (${L.length}) <span class="small muted">· ${BL_C[k][1]}</span></div>`+(L.length?L.map(x=>{const i=T.indexOf(x);return item(x,i,base+i+1,T.length)}).join(''):'<div class="blVz small muted">Nenhum item.</div>')}).join('');
     corpo=ha?(grupos||vazio):'<div class="small muted blNota">Mude a ordem pelos botões ▲ ▼, dentro de cada grupo. O nº 1 é o próximo a fazer.</div>'+grupos}
   else if(aba==='w'){corpo='<div class="small muted blNota">Fica registrado, fora da fila.</div>'+(wont.map(x=>`<div class="blI"><div class="blOrd blSel">—</div><div class="blTx">${tit(x)}${obs(x)}${mais(x)}<div class="blMeta">${tag(x)}<span class="small muted">Decidido em ${blData(x.decidido_em||x.criado_em)}${ver(x)}</span></div></div><div class="blAc">${bt('edit',x.id,BL_LAPIS+'Editar')}${bt('desc',x.id,'✕ Descartar')}</div></div>`).join('')||vazio)}
-  else if(aba==='d'){corpo='<div class="small muted blNota">Ideias que não vão entrar. Ficam só como registro.</div>'+(fora.map(x=>`<div class="blI"><div class="blOrd blSel">✕</div><div class="blTx">${tit(x)}${obs(x)}${x.motivo?`<div class="small blObs"><b>Motivo:</b> ${blMarca(x.motivo,tk,cortar(x))}</div>`:''}${mais(x,true)}<div class="blMeta"><span class="small muted">Descartado em ${blData(x.descartado_em)}${ver(x)}</span></div></div><div class="blAc">${bt('edit',x.id,BL_LAPIS+'Editar')}${bt('reativa',x.id,'↩ Reativar')}${bt('exclui',x.id,'🗑 Excluir de vez')}</div></div>`).join('')||vazio)}
+  else if(aba==='d'){corpo='<div class="small muted blNota">Ideias que não vão entrar. Ficam só como registro.</div>'+(fora.map(x=>`<div class="blI"><div class="blOrd blSel">✕</div><div class="blTx">${tit(x)}${obs(x)}${x.motivo?`<div class="small blObs"><b>Motivo:</b> ${blMarca(x.motivo,tk,cortar(x,x.motivo))}</div>`:''}${mais(x,true)}<div class="blMeta"><span class="small muted">Descartado em ${blData(x.descartado_em)}${ver(x)}</span></div></div><div class="blAc">${bt('edit',x.id,BL_LAPIS+'Editar')}${bt('reativa',x.id,'↩ Reativar')}${bt('exclui',x.id,'🗑 Excluir de vez')}</div></div>`).join('')||vazio)}
   else{corpo='<div class="small muted blNota">Mais recentes primeiro.</div>'+(ok.map(x=>`<div class="blI"><div class="blOrd blSel">✓</div><div class="blTx">${tit(x)}${obs(x)}${mais(x)}<div class="blMeta"><span class="small muted">Concluído em ${blData(x.concluido_em)}${ver(x)}</span></div></div><div class="blAc">${bt('reabre',x.id,'↩ Reabrir')}</div></div>`).join('')||vazio)}
   return corpo};
   const tot={pb:fila.length,w:wont.length,ok:ok.length,d:fora.length},NOMES={pb:'Product Backlog',w:"Won't have",ok:'Concluído',d:'Descartados'};
@@ -6501,6 +6501,9 @@ function blFormMonta(box){
     ${des?`<label class="small" for="blM"><b>Motivo do descarte (opcional)</b></label><textarea class="inp" id="blM" rows="2" maxlength="500">${esc(x.motivo||'')}</textarea><div class="small muted">O item continua em Descartados.</div>`:`<div class="small"><b>Classificação (MoSCoW)</b></div><div role="radiogroup" aria-label="Classificação">${Object.entries(BL_C).map(([k,[n,d]])=>`<button type="button" class="chip blOp${x.classe===k?' on':''}" role="radio" aria-checked="${x.classe===k}" data-blc="${k}"><b>${x.classe===k?'✓ ':''}${n}</b><br><span class="small">${d}</span></button>`).join('')}</div>`}
     <div class="small blErro" id="blE" role="alert"></div><div class="blPe"><button type="button" class="chip" id="blC">Cancelar</button><button type="button" class="btn" id="blS">Salvar</button></div></div>`;
   const f=c.querySelector('#blForm');BL.snap=blVals(f);
+  /* V174: a caixa de Observação cresce com o texto, até 60% da altura da tela */
+  const ob=f.querySelector('#blO'),cresce=()=>{const pg=document.getElementById('admPage'),y=pg?pg.scrollTop:0;ob.style.height='auto';ob.style.height=Math.min(ob.scrollHeight+2,Math.round(window.innerHeight*.6))+'px';if(pg)pg.scrollTop=y};
+  ob.addEventListener('input',cresce);cresce();
   f.querySelectorAll('[data-blc]').forEach(b=>b.onclick=()=>{f.dataset.classe=b.dataset.blc;f.querySelectorAll('[data-blc]').forEach(o=>{const s=o===b;o.classList.toggle('on',s);o.setAttribute('aria-checked',s);o.querySelector('b').textContent=(s?'✓ ':'')+BL_C[o.dataset.blc][0]})});
   f.querySelector('#blC').onclick=async()=>{if(blSujo()&&!(await pedePerda()))return;BL.form=null;BL.snap=null;blDesenha(box)};
   f.querySelector('#blS').onclick=()=>{const titulo=f.querySelector('#blT').value.trim(),classe=f.dataset.classe;
