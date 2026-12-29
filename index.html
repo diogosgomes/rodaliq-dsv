@@ -772,7 +772,7 @@ body.prtOn #printHead h1{margin:6px 0 2px;font-size:20px;line-height:1.15}
 body.prtOn #printHead .phS{font-size:11px}
 }
 .blAbas{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.blNovo{margin-left:auto}.blNota{margin:8px 0}.blGh{margin:14px 0 6px}.blVz{border:1px dashed var(--line);border-radius:12px;padding:10px 12px}
-.blI{display:flex;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;align-items:center}.blBusca{margin:0 0 10px}.blBusca .inp{width:100%;box-sizing:border-box}.blSec{margin:14px 0 4px;font-size:15px;border-bottom:1px solid var(--line);padding-bottom:4px}.blBox mark{background:#fde68a;color:#111827;border-radius:3px;padding:0 1px}
+.blI{display:flex;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;align-items:center}.blBusca{margin:0 0 10px}.blBusca .inp{width:100%;box-sizing:border-box}.blVer{display:inline-block;font-family:inherit;font-size:13px;font-weight:700;background:none;border:0;padding:6px 8px 6px 0;color:var(--ink);text-decoration:underline;cursor:pointer}.blSec{margin:14px 0 4px;font-size:15px;border-bottom:1px solid var(--line);padding-bottom:4px}.blBox mark{background:#fde68a;color:#111827;border-radius:3px;padding:0 1px}
 .blOrd{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:34px}.blOrd button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;width:32px;height:28px;font-size:11px;cursor:pointer}.blOrd button:disabled{opacity:.3;cursor:default}.blSel{font-size:20px;font-weight:700}
 .blTx{flex:1;min-width:0;overflow-wrap:anywhere}.blObs{white-space:pre-line}.blMeta{display:flex;gap:8px;flex-wrap:wrap;margin-top:5px;align-items:center}.blTg{font-family:inherit;font-size:12px;font-weight:700;line-height:1.4;padding:4px 12px;min-height:28px;border-radius:99px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}.blFundo{position:fixed;inset:0;z-index:90}.blMenu{position:fixed;min-width:210px;background:var(--card);color:var(--ink);border:1.5px solid var(--ink);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.28);padding:6px}.blMenu>div{padding:4px 10px}.blMenu button{display:flex;gap:6px;align-items:center;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:8px;background:none;color:inherit;font-family:inherit;font-size:14px;text-align:left;cursor:pointer}.blMenu button span{width:14px}.blMenu button[aria-checked="true"]{font-weight:700;background:var(--line)}.blMenu button:hover,.blMenu button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}.blAc{display:flex;gap:6px;flex-direction:column}.blAc .chip{font-size:12px;padding:5px 10px}
 .blForm{border:2px solid var(--ink);border-radius:12px;padding:14px;margin-top:12px}.blForm h3{margin:0 0 10px}.blForm .inp{display:block;width:100%;box-sizing:border-box;margin:4px 0 10px}.blOp{display:block;width:100%;text-align:left;border-radius:10px;margin:6px 0}.blErro{color:var(--ink);font-weight:700}.blPe{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
@@ -6414,7 +6414,7 @@ async function autoRender(box){
 /* V170: Gestão Admin › Backlog (só admin supremo; o banco também só deixa ele ler e gravar). Nada é apagado. Sem registro na auditoria, para outros admins não verem os títulos. */
 const BL_LAPIS='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><path d="M4 20l4-1L20 7l-3-3L5 16z"/><path d="M14 7l3 3"/></svg>';
 const BL_C={must:['Must have','Sem isso dá erro, risco ou o usuário não usa'],should:['Should have','Importante, mas dá para conviver por um tempo'],could:['Could have','Melhoria boa, se sobrar tempo'],wont:["Won't have",'Não fazer agora, mas fica registrado']};
-let BL={aba:'pb',itens:[],form:null,snap:null,ocup:false,q:'',so:''};
+let BL={aba:'pb',itens:[],form:null,snap:null,ocup:false,q:'',so:'',ab:new Set()};
 /* V174: pesquisa no Backlog (título, observação e motivo; todas as palavras; sem acento nem maiúscula) */
 const blNz=t=>{let n='';const m=[];for(let i=0;i<t.length;i++){const c=t[i].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();for(let k=0;k<c.length;k++){n+=c[k];m.push(i)}}return{n,m}};
 const blTk=()=>blNz(BL.q).n.split(/\s+/).filter(Boolean);
@@ -6440,7 +6440,7 @@ async function blRender(box){
   const {data,error}=await DB.from('tb_backlog').select('*');
   if((UI.admSub||'')!=='backlog')return;
   if(error){box.innerHTML='<div class="empty">Não consegui carregar o backlog. Tente de novo em instantes.</div>';return}
-  BL.itens=data||[];BL.q='';BL.so='';blDesenha(box)}
+  BL.itens=data||[];BL.q='';BL.so='';BL.ab.clear();blDesenha(box)}
 async function blGrava(box,linhas,msg){
   if(BL.ocup)return false;BL.ocup=true;
   try{const {data,error}=await DB.from('tb_backlog').upsert(linhas).select();if(error)throw error;
@@ -6451,7 +6451,7 @@ async function blGrava(box,linhas,msg){
 function blDesenha(box){
   const busca=BL.form?'':`<div class="blBusca"><input type="search" class="inp" id="blQ" placeholder="🔎 Pesquisar no backlog" aria-label="Pesquisar no backlog" autocomplete="off" value="${esc(BL.q)}"></div>`;
   box.innerHTML=`<div class="card bloco blBox"><div class="bh"><h2>📋 Backlog</h2></div>${busca}<div class="blAbas" id="blAbas"></div><div id="blCorpo"></div></div>`;
-  const q=box.querySelector('#blQ');if(q)q.oninput=()=>{BL.q=q.value;BL.so='';blLista(box)};
+  const q=box.querySelector('#blQ');if(q)q.oninput=()=>{BL.q=q.value;BL.so='';BL.ab.clear();blLista(box)};
   blLista(box)}
 function blLista(box){
   const tk=blTk(),ha=tk.length>0,acha=x=>!ha||blAcha(x,tk);
@@ -6461,22 +6461,25 @@ function blLista(box){
   const fora=BL.itens.filter(x=>blSit(x)==='d'&&acha(x)).sort((a,b)=>String(b.descartado_em).localeCompare(String(a.descartado_em)));
   const tag=x=>`<button type="button" class="blTg" data-bl="cls" data-id="${x.id}" aria-haspopup="menu" aria-label="${BL_C[x.classe][0]}: mudar classificação">${BL_C[x.classe][0]} ▾</button>`;
   const tit=x=>`<b>${blMarca(x.titulo,tk)}</b>`;
-  const obs=x=>x.obs?`<div class="small muted blObs">${blMarca(x.obs,tk,ha)}</div>`:'';
+  /* V174: na pesquisa o texto longo vem cortado; "ver tudo" abre no próprio cartão */
+  const longo=t=>String(t||'').replace(/\s+/g,' ').trim().length>220,cortar=x=>ha&&!BL.ab.has(x.id);
+  const obs=x=>x.obs?`<div class="small muted blObs">${blMarca(x.obs,tk,cortar(x))}</div>`:'';
+  const mais=(x,com)=>ha&&(longo(x.obs)||(com&&longo(x.motivo)))?`<button type="button" class="blVer" data-bl="ver" data-id="${x.id}" aria-expanded="${BL.ab.has(x.id)}">${BL.ab.has(x.id)?'ver menos ▴':'ver tudo ▾'}</button>`:'';
   const ver=x=>x.versao?' · '+esc(x.versao):'';
   const bt=(a,id,t,extra)=>`<button type="button" class="chip" data-bl="${a}" data-id="${id}" ${extra||''}>${t}</button>`;
   const vazio=`<div class="blVz small muted">${ha?'Nada encontrado nesta aba.':'Nenhum item.'}</div>`;
   const seta=(a,id,t,rot,off)=>ha?'':`<button type="button" data-bl="${a}" data-id="${id}" aria-label="${rot}" ${off?'disabled':''}>${t}</button>`;
   const item=(x,i,n,tot)=>`<div class="blI"><div class="blOrd">${seta('sobe',x.id,'▲','Subir',i===0)}<b>${n}</b>${seta('desce',x.id,'▼','Descer',i===tot-1)}</div>
-    <div class="blTx">${tit(x)}${obs(x)}<div class="blMeta">${tag(x)}<span class="small muted">Criado em ${blData(x.criado_em)}${ver(x)}</span></div></div>
+    <div class="blTx">${tit(x)}${obs(x)}${mais(x)}<div class="blMeta">${tag(x)}<span class="small muted">Criado em ${blData(x.criado_em)}${ver(x)}</span></div></div>
     <div class="blAc">${bt('fim',x.id,'✓ Concluir')}${bt('edit',x.id,BL_LAPIS+'Editar')}${bt('desc',x.id,'✕ Descartar')}</div></div>`;
   /* V174: pesquisando, mostra os resultados das quatro abas juntos; tocar numa aba filtra só ela */
   const secao=aba=>{let corpo='';
   if(aba==='pb'){let n=0;const grupos=['must','should','could'].map(k=>{const T=blFila(k),L=T.filter(acha),base=n;n+=T.length;if(ha&&!L.length)return'';
       return `<div class="blGh"><b>${BL_C[k][0]}</b> (${L.length}) <span class="small muted">· ${BL_C[k][1]}</span></div>`+(L.length?L.map(x=>{const i=T.indexOf(x);return item(x,i,base+i+1,T.length)}).join(''):'<div class="blVz small muted">Nenhum item.</div>')}).join('');
     corpo=ha?(grupos||vazio):'<div class="small muted blNota">Mude a ordem pelos botões ▲ ▼, dentro de cada grupo. O nº 1 é o próximo a fazer.</div>'+grupos}
-  else if(aba==='w'){corpo='<div class="small muted blNota">Fica registrado, fora da fila.</div>'+(wont.map(x=>`<div class="blI"><div class="blOrd blSel">—</div><div class="blTx">${tit(x)}${obs(x)}<div class="blMeta">${tag(x)}<span class="small muted">Decidido em ${blData(x.decidido_em||x.criado_em)}${ver(x)}</span></div></div><div class="blAc">${bt('desc',x.id,'✕ Descartar')}</div></div>`).join('')||vazio)}
-  else if(aba==='d'){corpo='<div class="small muted blNota">Ideias que não vão entrar. Ficam só como registro.</div>'+(fora.map(x=>`<div class="blI"><div class="blOrd blSel">✕</div><div class="blTx">${tit(x)}${obs(x)}${x.motivo?`<div class="small blObs"><b>Motivo:</b> ${blMarca(x.motivo,tk,ha)}</div>`:''}<div class="blMeta"><span class="small muted">Descartado em ${blData(x.descartado_em)}${ver(x)}</span></div></div><div class="blAc">${bt('reativa',x.id,'↩ Reativar')}</div></div>`).join('')||vazio)}
-  else{corpo='<div class="small muted blNota">Mais recentes primeiro. Nada é apagado.</div>'+(ok.map(x=>`<div class="blI"><div class="blOrd blSel">✓</div><div class="blTx">${tit(x)}${obs(x)}<div class="blMeta"><span class="small muted">Concluído em ${blData(x.concluido_em)}${ver(x)}</span></div></div><div class="blAc">${bt('reabre',x.id,'↩ Reabrir')}</div></div>`).join('')||vazio)}
+  else if(aba==='w'){corpo='<div class="small muted blNota">Fica registrado, fora da fila.</div>'+(wont.map(x=>`<div class="blI"><div class="blOrd blSel">—</div><div class="blTx">${tit(x)}${obs(x)}${mais(x)}<div class="blMeta">${tag(x)}<span class="small muted">Decidido em ${blData(x.decidido_em||x.criado_em)}${ver(x)}</span></div></div><div class="blAc">${bt('desc',x.id,'✕ Descartar')}</div></div>`).join('')||vazio)}
+  else if(aba==='d'){corpo='<div class="small muted blNota">Ideias que não vão entrar. Ficam só como registro.</div>'+(fora.map(x=>`<div class="blI"><div class="blOrd blSel">✕</div><div class="blTx">${tit(x)}${obs(x)}${x.motivo?`<div class="small blObs"><b>Motivo:</b> ${blMarca(x.motivo,tk,cortar(x))}</div>`:''}${mais(x,true)}<div class="blMeta"><span class="small muted">Descartado em ${blData(x.descartado_em)}${ver(x)}</span></div></div><div class="blAc">${bt('reativa',x.id,'↩ Reativar')}</div></div>`).join('')||vazio)}
+  else{corpo='<div class="small muted blNota">Mais recentes primeiro. Nada é apagado.</div>'+(ok.map(x=>`<div class="blI"><div class="blOrd blSel">✓</div><div class="blTx">${tit(x)}${obs(x)}${mais(x)}<div class="blMeta"><span class="small muted">Concluído em ${blData(x.concluido_em)}${ver(x)}</span></div></div><div class="blAc">${bt('reabre',x.id,'↩ Reabrir')}</div></div>`).join('')||vazio)}
   return corpo};
   const tot={pb:fila.length,w:wont.length,ok:ok.length,d:fora.length},NOMES={pb:'Product Backlog',w:"Won't have",ok:'Concluído',d:'Descartados'};
   let corpo;
@@ -6539,6 +6542,7 @@ function blPede(x,titulo,texto,rotulo,campo,botao){return new Promise(res=>{cons
 async function blAcao(box,a,id){
   if(a==='aba'||a==='novo'){if(blSujo()&&!(await pedePerda()))return;BL.snap=null;
     if(a==='aba'){if(blTk().length)BL.so=id;else BL.aba=id;BL.form=null}else BL.form={id:'',titulo:'',obs:'',versao:'',classe:'could'};blDesenha(box);return}
+  if(a==='ver'){if(!BL.ab.delete(id))BL.ab.add(id);blLista(box);const v=box.querySelector(`[data-bl="ver"][data-id="${id}"]`);if(v)v.focus();return}
   const x=BL.itens.find(i=>i.id===id);if(!x)return;
   if(a==='edit'){BL.form=Object.assign({},x);blDesenha(box);box.querySelector('#blForm').scrollIntoView({block:'nearest'});return}
   if(a==='fim'){const versao=await blPede(x,'Concluir este item?','Ele vai para Concluído. Dá para reabrir depois.','Versão (opcional)',`<input class="inp" id="blCp" maxlength="20" placeholder="ex.: V170" autocomplete="off" value="${esc(x.versao)}" style="display:block;width:100%;box-sizing:border-box;margin-top:4px">`,'Concluir');if(versao===null)return;blGrava(box,[Object.assign({},x,{concluido_em:new Date().toISOString(),versao})],'Movido para Concluído');return}
