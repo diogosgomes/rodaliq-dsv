@@ -6427,7 +6427,7 @@ function blMarca(txt,tk,corta){
   let de=0,ate=s.length;if(corta&&s.length>220){de=r.length?Math.max(0,r[0][0]-60):0;ate=Math.min(s.length,de+200)}
   let h='',p=de;r.forEach(([a,b])=>{if(b<=p||a>=ate)return;a=Math.max(a,p);b=Math.min(b,ate);h+=esc(s.slice(p,a))+'<mark>'+esc(s.slice(a,b))+'</mark>';p=b});
   return (de?'…':'')+h+esc(s.slice(p,ate))+(ate<s.length?'…':'')}
-const blVals=f=>JSON.stringify([f.querySelector('#blT').value,f.querySelector('#blO').value,f.querySelector('#blV').value,f.dataset.classe]);
+const blVals=f=>JSON.stringify([f.querySelector('#blT').value,f.querySelector('#blO').value,f.querySelector('#blV').value,f.dataset.classe,(f.querySelector('#blM')||{}).value||'']);
 const blSujo=()=>{const f=document.getElementById('blForm');return !!(f&&BL.snap!=null&&blVals(f)!==BL.snap)};
 const blData=d=>d?new Date(d).toLocaleDateString('pt-BR'):'';
 const blSit=x=>x.descartado_em?'d':x.concluido_em?'ok':x.classe==='wont'?'w':'pb';
@@ -6477,8 +6477,8 @@ function blLista(box){
   if(aba==='pb'){let n=0;const grupos=['must','should','could'].map(k=>{const T=blFila(k),L=T.filter(acha),base=n;n+=T.length;if(ha&&!L.length)return'';
       return `<div class="blGh"><b>${BL_C[k][0]}</b> (${L.length}) <span class="small muted">· ${BL_C[k][1]}</span></div>`+(L.length?L.map(x=>{const i=T.indexOf(x);return item(x,i,base+i+1,T.length)}).join(''):'<div class="blVz small muted">Nenhum item.</div>')}).join('');
     corpo=ha?(grupos||vazio):'<div class="small muted blNota">Mude a ordem pelos botões ▲ ▼, dentro de cada grupo. O nº 1 é o próximo a fazer.</div>'+grupos}
-  else if(aba==='w'){corpo='<div class="small muted blNota">Fica registrado, fora da fila.</div>'+(wont.map(x=>`<div class="blI"><div class="blOrd blSel">—</div><div class="blTx">${tit(x)}${obs(x)}${mais(x)}<div class="blMeta">${tag(x)}<span class="small muted">Decidido em ${blData(x.decidido_em||x.criado_em)}${ver(x)}</span></div></div><div class="blAc">${bt('desc',x.id,'✕ Descartar')}</div></div>`).join('')||vazio)}
-  else if(aba==='d'){corpo='<div class="small muted blNota">Ideias que não vão entrar. Ficam só como registro.</div>'+(fora.map(x=>`<div class="blI"><div class="blOrd blSel">✕</div><div class="blTx">${tit(x)}${obs(x)}${x.motivo?`<div class="small blObs"><b>Motivo:</b> ${blMarca(x.motivo,tk,cortar(x))}</div>`:''}${mais(x,true)}<div class="blMeta"><span class="small muted">Descartado em ${blData(x.descartado_em)}${ver(x)}</span></div></div><div class="blAc">${bt('reativa',x.id,'↩ Reativar')}</div></div>`).join('')||vazio)}
+  else if(aba==='w'){corpo='<div class="small muted blNota">Fica registrado, fora da fila.</div>'+(wont.map(x=>`<div class="blI"><div class="blOrd blSel">—</div><div class="blTx">${tit(x)}${obs(x)}${mais(x)}<div class="blMeta">${tag(x)}<span class="small muted">Decidido em ${blData(x.decidido_em||x.criado_em)}${ver(x)}</span></div></div><div class="blAc">${bt('edit',x.id,BL_LAPIS+'Editar')}${bt('desc',x.id,'✕ Descartar')}</div></div>`).join('')||vazio)}
+  else if(aba==='d'){corpo='<div class="small muted blNota">Ideias que não vão entrar. Ficam só como registro.</div>'+(fora.map(x=>`<div class="blI"><div class="blOrd blSel">✕</div><div class="blTx">${tit(x)}${obs(x)}${x.motivo?`<div class="small blObs"><b>Motivo:</b> ${blMarca(x.motivo,tk,cortar(x))}</div>`:''}${mais(x,true)}<div class="blMeta"><span class="small muted">Descartado em ${blData(x.descartado_em)}${ver(x)}</span></div></div><div class="blAc">${bt('edit',x.id,BL_LAPIS+'Editar')}${bt('reativa',x.id,'↩ Reativar')}</div></div>`).join('')||vazio)}
   else{corpo='<div class="small muted blNota">Mais recentes primeiro. Nada é apagado.</div>'+(ok.map(x=>`<div class="blI"><div class="blOrd blSel">✓</div><div class="blTx">${tit(x)}${obs(x)}${mais(x)}<div class="blMeta"><span class="small muted">Concluído em ${blData(x.concluido_em)}${ver(x)}</span></div></div><div class="blAc">${bt('reabre',x.id,'↩ Reabrir')}</div></div>`).join('')||vazio)}
   return corpo};
   const tot={pb:fila.length,w:wont.length,ok:ok.length,d:fora.length},NOMES={pb:'Product Backlog',w:"Won't have",ok:'Concluído',d:'Descartados'};
@@ -6493,12 +6493,12 @@ function blLista(box){
   if(BL.form)blFormMonta(box);
   box.querySelectorAll('[data-bl]').forEach(b=>b.onclick=()=>blAcao(box,b.dataset.bl,b.dataset.id))}
 function blFormMonta(box){
-  const x=BL.form,c=box.querySelector('#blCorpo');
+  const x=BL.form,c=box.querySelector('#blCorpo'),des=!!x.descartado_em;
   c.innerHTML=`<div class="blForm" id="blForm" data-classe="${x.classe}"><h3>${x.id?BL_LAPIS+'Editar item':'＋ Novo item'}</h3>
     <label class="small" for="blT"><b>Título</b></label><input class="inp" id="blT" maxlength="200" placeholder="O que fazer" autocomplete="off" value="${esc(x.titulo)}">
     <label class="small" for="blO"><b>Observação</b></label><textarea class="inp" id="blO" rows="3" maxlength="4000">${esc(x.obs)}</textarea>
     <label class="small" for="blV"><b>Versão (opcional)</b></label><input class="inp" id="blV" maxlength="20" placeholder="ex.: V170" autocomplete="off" value="${esc(x.versao)}">
-    <div class="small"><b>Classificação (MoSCoW)</b></div><div role="radiogroup" aria-label="Classificação">${Object.entries(BL_C).map(([k,[n,d]])=>`<button type="button" class="chip blOp${x.classe===k?' on':''}" role="radio" aria-checked="${x.classe===k}" data-blc="${k}"><b>${x.classe===k?'✓ ':''}${n}</b><br><span class="small">${d}</span></button>`).join('')}</div>
+    ${des?`<label class="small" for="blM"><b>Motivo do descarte (opcional)</b></label><textarea class="inp" id="blM" rows="2" maxlength="500">${esc(x.motivo||'')}</textarea><div class="small muted">O item continua em Descartados.</div>`:`<div class="small"><b>Classificação (MoSCoW)</b></div><div role="radiogroup" aria-label="Classificação">${Object.entries(BL_C).map(([k,[n,d]])=>`<button type="button" class="chip blOp${x.classe===k?' on':''}" role="radio" aria-checked="${x.classe===k}" data-blc="${k}"><b>${x.classe===k?'✓ ':''}${n}</b><br><span class="small">${d}</span></button>`).join('')}</div>`}
     <div class="small blErro" id="blE" role="alert"></div><div class="blPe"><button type="button" class="chip" id="blC">Cancelar</button><button type="button" class="btn" id="blS">Salvar</button></div></div>`;
   const f=c.querySelector('#blForm');BL.snap=blVals(f);
   f.querySelectorAll('[data-blc]').forEach(b=>b.onclick=()=>{f.dataset.classe=b.dataset.blc;f.querySelectorAll('[data-blc]').forEach(o=>{const s=o===b;o.classList.toggle('on',s);o.setAttribute('aria-checked',s);o.querySelector('b').textContent=(s?'✓ ':'')+BL_C[o.dataset.blc][0]})});
@@ -6508,7 +6508,8 @@ function blFormMonta(box){
     const velho=x.id?BL.itens.find(i=>i.id===x.id):null;
     const l=Object.assign({},velho||{id:crypto.randomUUID(),criado_em:new Date().toISOString(),concluido_em:null,decidido_em:null,ordem:0},{titulo,classe,obs:f.querySelector('#blO').value.trim(),versao:f.querySelector('#blV').value.trim()});
     if(!velho||velho.classe!==classe){l.ordem=classe==='wont'?0:blFim(classe);l.decidido_em=classe==='wont'?new Date().toISOString():null}
-    BL.aba=classe==='wont'?'w':'pb';blGrava(box,[l],'Item salvo')};
+    if(des)l.motivo=f.querySelector('#blM').value.trim();
+    BL.aba=des?'d':classe==='wont'?'w':'pb';blGrava(box,[l],'Item salvo')};
   f.querySelector('#blT').focus()}
 /* V170: a etiqueta MoSCoW é o atalho para reclassificar, sem abrir o Editar */
 function blMuda(box,x,k){if(k===x.classe)return;const w=k==='wont';
