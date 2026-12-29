@@ -2661,7 +2661,7 @@ function formCusto(r){
     const el=vEletr(f.g('veiculo').value);kt.style.display=cb&&vz?'':'none';kt.textContent=el?'Informe o km na recarga para ver quantos km rodou com ela, o consumo e o custo por km.':'Informe o km no abastecimento para ver quantos km rodou com o combustível, o consumo e o custo por km.';
     [...f.g('kmModo').options].forEach(o=>{if(o.value!=='Odômetro')o.textContent=el?'Km desde a última recarga':o.value});const lk=Wk('kmT').querySelector('label');if(lk)lk.textContent='Km rodados '+desdeAb(f.g('veiculo').value);
     const lc=Wk('cheio').querySelector('label');if(lc)lc.textContent=el?'Bateria':'Tanque';f.g('cheio').nextSibling.textContent=el?' Carregou até o fim':' Completou o tanque';const hc=f.ov.querySelector('#h_cheio');if(hc)hc.textContent=el?'Desmarque se carregou só uma parte. O consumo é calculado entre recargas até o fim.':'Desmarque se abasteceu só uma parte. O consumo é calculado entre abastecimentos com o tanque completo.';
-    const h=f.ov.querySelector('#h_km');if(h){let t='';if(cb&&!tr){const u=ultKm(f.g('veiculo').value,f.g('data').value||hoje()),k=nI(f.g('km').value);if(u)t='Último km informado: '+fmtNum(u.km)+' em '+fmtBR(u.d)+(k>u.km?'. Rodados desde então: '+fmtNum(k-u.km)+' km':'')+'.'}h.textContent=t}
+    const h=f.ov.querySelector('#h_km');if(h){let t='';if(cb&&!tr){const u=ultKm(f.g('veiculo').value,f.g('data').value||hoje()),k=nI(f.g('km').value);if(u)t='Último km informado: '+fmtNum(u.km)+' em '+fmtBR(u.d)+(k>u.km?'. Rodados desde então: '+fmtNum(k-u.km)+' km':'')+'.'}if(mvBikeSem(f.g('veiculo').value))t='Total marcado no ciclocomputador, não o km de um passeio. Se não tiver, deixe em branco.';h.textContent=t}
     const h2=f.ov.querySelector('#h_kmT');if(h2)h2.textContent=tr?(el?'Do seu hodômetro parcial (trip), desde a recarga anterior.':'Do seu hodômetro parcial (trip), desde o abastecimento anterior.'):''};
   ['km','kmT'].forEach(k=>{f.g(k).addEventListener('input',kmUi);f.g(k).addEventListener('blur',kmUi)});f.g('kmModo').addEventListener('change',kmUi);f.g('data').addEventListener('change',kmUi);
   f.g('cat').onchange=()=>{tog();kmUi()};f.g('litros').oninput=ppl;f.g('valor').addEventListener('blur',ppl);f.g('veiculo').addEventListener('change',()=>{curC='';enRot();tog();ppl();kmUi()});f.g('combustivel').addEventListener('change',()=>{curC=f.g('combustivel').value;enRot();ppl()});enRot();tog();ppl();kmUi();
@@ -8542,7 +8542,7 @@ function guiaEntregas(){
     traj:()=>'Cadastre um trajeto que você repete, como casa ↔ trabalho ou casa ↔ escola. O Rodaliq mostra quanto ele custa por mês.',
     lemb:()=>foraBR()?'Crie um lembrete para o que costuma vencer: imposto do veículo, seguro ou revisão. O app avisa quando estiver chegando a data.':'Crie um lembrete para o que costuma vencer: IPVA, seguro ou a CNH. O app avisa quando estiver chegando a data.',
     custo:()=>PES?'Lance o seu primeiro custo do veículo (combustível, seguro, manutenção...) e marque o “Uso do gasto”: pessoal, família ou dividido.':`Lance o seu primeiro custo${bike()?' (por exemplo manutenção, bag térmica, plano de dados do celular ou equipamento)':''}. Assim o Painel já mostra quanto sobra dos ganhos.`,
-    litros:()=>PES?'Lance o seu primeiro abastecimento (litros) ou recarga (kWh) com o km que o painel do veículo marca. Com duas leituras de km, o Rodaliq calcula o custo por km e por dia.':'Lance o seu primeiro abastecimento (litros) ou recarga (kWh), para o Rodaliq calcular o consumo.',
+    litros:()=>PES?'Lance o seu primeiro abastecimento (litros) ou recarga (kWh) com o km que o painel do veículo marca. Com duas leituras de km (100 km ou mais entre elas), o Rodaliq calcula o custo por km e por dia.':'Lance o seu primeiro abastecimento (litros) ou recarga (kWh), para o Rodaliq calcular o consumo.',
     carne:()=>'Preencha o Carnê-Leão de um mês, para acompanhar o imposto estimado.',
     cnh:()=>'Conte um pouco sobre o seu trabalho e a sua CNH (se tiver). Serve para os alertas de renovação e para o Rodaliq mostrar só o que serve para você.'};
   // V129: cada passo mostra um exemplo ilustrado (miniatura da tela, com valores de mentira, sempre escrito "Exemplo")
@@ -8740,16 +8740,38 @@ function mvKmEntre(veic,ini,fim){ // km rodados entre duas datas, pelas leituras
   const base=antes.length?antes[antes.length-1].km:dentro[0].km;
   return Math.max(0,dentro[dentro.length-1].km-base)}
 const mvLimite12=()=>{const d=new Date();d.setFullYear(d.getFullYear()-1);return isoOf(d)};
+// km mínimo para o custo por km valer, e km a partir do qual deixa de ser "estimativa inicial"
+const MV_KM_MIN=100,MV_KM_FIRME=500;
+const mvBikeSem=n=>{const v=cfg().veiculos.find(x=>x.nome===n);return !!v&&bikeSemKm(v)};
+function mvKmTraj(veic,ini,fim){ // km dos trajetos da rotina, contados até ontem
+  const o=new Date(hoje()+'T12:00:00');o.setDate(o.getDate()-1);const ontem=isoOf(o);let tot=0;
+  mvTrajetos().filter(t=>t.veiculo===veic).forEach(t=>{const V=mvTrajVers(t);V.forEach((x,k)=>{const de=x.de||t.desde;if(!de)return;
+    let a=de>ini?de:ini,z=fim<ontem?fim:ontem;if(t.ate&&t.ate<z)z=t.ate;const prox=V[k+1]&&V[k+1].de;
+    for(const d=new Date(a+'T12:00:00');isoOf(d)<=z&&!(prox&&isoOf(d)>=prox);d.setDate(d.getDate()+1))tot+=(+x.km||0)*(+x.dias||0)/diasNoMes(isoOf(d).slice(0,7))})});
+  return tot}
+function mvKmLanc(veic,ini,fim){ // bicicleta sem ciclocomputador: km do que já está registrado no app
+  const em=d=>d&&d>=ini&&d<=fim,soma=L=>sum(L.filter(r=>r.veiculo===veic&&em(r.data)),r=>+r.km||0);
+  return soma(S.tb_corridas)+soma(S.tb_carona)+soma(mvViagens().filter(v=>v.status!=='plan'))+mvKmTraj(veic,ini==='0000-00-00'?'0001-01-01':ini,fim)}
 function mvCustoKm(veics,fim,todo){ // custo total por km nos 12 meses que terminam em "fim" (padrão: hoje); só conta leituras até "fim"
-  fim=fim||hoje();const d=new Date(fim+'T12:00:00');d.setFullYear(d.getFullYear()-1);const lim=todo?'0000-00-00':isoOf(d);let c=0,k=0;
-  veics.forEach(v=>{const L=mvLeituras(v).filter(x=>x.d<=fim);if(L.length<2||L[0].d===L[L.length-1].d)return;const ini=L[0].d>lim?L[0].d:lim,km=mvKmEntre(v,ini,fim);if(km<=0)return;
-    const ant=L.filter(x=>x.d<ini),de=ant.length?ant[ant.length-1].d:ini; // custos do mesmo período dos km
-    k+=km;c+=sum(todasDespesas().filter(r=>r.veiculo===v&&r.data>de&&r.data<=fim),r=>r.valor)});
-  return k>0&&c>0?{v:c/k,km:k}:null}
+  fim=fim||hoje();const d=new Date(fim+'T12:00:00');d.setFullYear(d.getFullYear()-1);const lim=todo?'0000-00-00':isoOf(d);let c=0,k=0,est=false;
+  veics.forEach(v=>{const L=mvLeituras(v).filter(x=>x.d<=fim);
+    if(L.length>1&&L[0].d!==L[L.length-1].d){const ini=L[0].d>lim?L[0].d:lim,km=mvKmEntre(v,ini,fim);
+      if(km>=MV_KM_MIN){const ant=L.filter(x=>x.d<ini),de=ant.length?ant[ant.length-1].d:ini; // custos do mesmo período dos km
+        k+=km;c+=sum(todasDespesas().filter(r=>r.veiculo===v&&r.data>de&&r.data<=fim),r=>r.valor);return}}
+    if(!mvBikeSem(v))return;
+    const km=mvKmLanc(v,lim,fim),gasto=sum(todasDespesas().filter(r=>r.veiculo===v&&r.data>=lim&&r.data<=fim),r=>r.valor);
+    if(km>=MV_KM_MIN&&gasto>0){k+=km;c+=gasto;est=true}});
+  return k>0&&c>0?{v:c/k,km:k,est}:null}
+const mvBaseTx=b=>b&&b.km<MV_KM_FIRME?'estimativa inicial · sobre '+fmtNum(Math.round(b.km))+' km':'';
+const mvCustoTx=(ck,periodo)=>mvBaseTx(ck)||(ck.est?'estimado · ':'')+periodo;
+function mvDesgBase(v){ // km usado no desgaste: leituras dos custos ou, na bicicleta sem ciclocomputador, o que está registrado
+  const lim=mvLimite12();let km=mvKmEntre(v,lim,hoje());if(km>=MV_KM_MIN)return{km,est:false};
+  if(mvBikeSem(v)){km=mvKmLanc(v,lim,hoje());if(km>=MV_KM_MIN)return{km,est:true}}
+  return null}
 function mvDesgasteKm(v){ // desgaste por km = (manutenção dos últimos 12 meses + depreciação anual informada) ÷ km dos últimos 12 meses
-  const lim=mvLimite12(),km=mvKmEntre(v,lim,hoje());if(!(km>0))return null;
+  const lim=mvLimite12(),base=mvDesgBase(v);if(!base)return null;
   const man=sum(S.tb_custos.filter(r=>r.veiculo===v&&r.data>=lim&&MV_DESG_CATS.includes(r.cat)),r=>r.valor),dep=+((cfg().mvAjuste||{})[v]||{}).deprec||0;
-  const tot=man+dep;return tot>0?tot/km:null}
+  const tot=man+dep;return tot>0?tot/base.km:null}
 function mvMes(ym){
   const L=doMes(todasDespesas(),ym).filter(mvFv),total=sum(L,r=>r.valor),fixos=sum(L.filter(r=>MV_FIXAS.includes(r.cat)),r=>r.valor);
   const cats={};L.forEach(r=>{cats[r.cat]=(cats[r.cat]||0)+(+r.valor||0)});
@@ -8783,7 +8805,7 @@ function mvDesde(){
     <div class="grid cards">
       ${kpi('🧾 Total gasto com o veículo',tot?brl(tot):'—',!tot?'Nenhum custo lançado':'do 1º lançamento ('+fmtBR(prim).slice(3)+') até hoje'+(cb?'<br>'+(en.r&&!en.c?'⚡ ':'⛽ ')+nomeEn(1)+' '+brl(cb)+' ('+Math.round(cb/tot*100)+'%)':''),'hl')}
       ${kpi('📅 Custo médio por mês',tot?brl(tot/nm):'—',!tot?'Nenhum custo lançado':'em '+nm+(nm===1?' mês':' meses')+' com lançamentos','hl')}
-      ${kpi('📍 Custo por km',ck?brl(ck.v):'—',ck?'todo o período':'Precisa de 2 leituras de km nos custos','hl')}
+      ${kpi('📍 Custo por km',ck?brl(ck.v):'—',ck?mvCustoTx(ck,'todo o período'):mvFaltaCartao(VEICS(),mesAtual()),'hl')}
       ${cardMultasDesde('Já somadas em "Total gasto com o veículo"')}
     </div></div>`}
 function mvKpis(ym,painel){
@@ -8791,7 +8813,7 @@ function mvKpis(ym,painel){
   return `<div class="grid cards" style="margin-bottom:12px">
     ${kpi('Custo do mês',brl(M.total),M.L.length+(M.L.length===1?' lançamento':' lançamentos'),'hl')}
     ${kpi('Custo por dia',M.total?brl(M.total/dias):'—',ym===mesAtual()?'até hoje':'no mês')}
-    ${kpi('Custo por km',ck?brl(ck.v):'—',ck?(ym===mesAtual()?'nos últimos 12 meses':'12 meses até '+mesNome(ym).slice(0,3).toLowerCase()+'/'+ym.slice(0,4)):mvFaltaCartao(mvVeics(),ym))}
+    ${kpi('Custo por km',ck?brl(ck.v):'—',ck?mvCustoTx(ck,ym===mesAtual()?'nos últimos 12 meses':'12 meses até '+mesNome(ym).slice(0,3).toLowerCase()+'/'+ym.slice(0,4)):mvFaltaCartao(mvVeics(),ym))}
     ${painel?mvCardComb(M):(()=>{const ate=todos.filter(r=>r.data<=ym+'-31');return kpi('Acumulado',brl(sum(ate,r=>r.valor)),!prim?'Nenhum custo lançado':ate.length?'do 1º lançamento ('+fmtBR(prim).slice(3)+') até este mês':'Nenhum lançamento até este mês')})()}
     ${painel?mvDpCard(ym):''}
   </div>`}
@@ -8830,9 +8852,9 @@ const tjFreq=d=>{const x=TJ_DIAS.find(y=>y[1]===+d);return x?(x[0]==='Todo dia'?
 const mvTrajVers=t=>(t.hist&&t.hist.length?t.hist:[{de:t.desde||'',km:t.km,ida:t.ida,volta:t.volta,dias:t.dias}]).slice().sort((a,b)=>String(a.de).localeCompare(String(b.de)));
 const mvUltDia=ym=>ym+'-'+String(new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate()).padStart(2,'0');
 function mvTrajMes(t,ym){const V=mvTrajVers(t),fim=mvUltDia(ym),ini=ym+'-01',D=+fim.slice(8),ate=t.ate||'';let i=-1;V.forEach((x,k)=>{if(!x.de||x.de<=fim)i=k});if(i<0)return null;if(ate&&ate<ini)return null;
-  const c=mvCustoKm([t.veiculo]);let mes=0,fr=0;
+  const c=mvCustoKm([t.veiculo]),nota=c?mvBaseTx(c)||(c.est?'estimado':''):'';let mes=0,fr=0;
   for(let k=0;k<=i;k++){const s=(k===0||V[k].de<=ini)?1:+V[k].de.slice(8),e=k<i?(V[k+1].de<=ini?0:+V[k+1].de.slice(8)-1):(ate&&ate<=fim?+ate.slice(8):D),n=Math.max(0,e-s+1);mes+=(+V[k].km||0)*(+V[k].dias||0)*n/D;fr+=n/D}
-  return{v:V[i],i,prev:i>0?V[i-1]:null,c:c?c.v:null,mes:c?c.v*mes:null,fr}}
+  return{v:V[i],i,prev:i>0?V[i-1]:null,c:c?c.v:null,nota,mes:c?c.v*mes:null,fr}}
 function formTrajeto(r){
   if(!(r&&r.id)&&semVeiculo())return;
   r=r||{nome:'',veiculo:(UI.mv&&VEICS().includes(UI.mv)?UI.mv:cfg().veiculoPadrao)||VEICS()[0]||'',dias:22};
@@ -8900,7 +8922,7 @@ function formTrajeto(r){
       el.textContent=!fim||fim>h?'':fim.slice(0,7)<h.slice(0,7)?'Vai direto para “Trajetos encerrados”, no fim do cartão.':`Conta até ${fmtBR(fim).slice(0,5)} e continua na lista${fim<h?', marcado como encerrado':''}. A partir de ${mes(addMes(h.slice(0,7),1))}, fica em “Trajetos encerrados”, no fim do cartão.`};
     const calc=()=>{const km=parseFloat(String(f.g('ida').value).replace(/\./g,'').replace(',','.'))||0,d=parseInt(dI().value)||0,v=f.g('veiculo').value,dia=km*(volta?2:1);['tjDesde','tjDe'].forEach(id=>notaDesde(document.getElementById(id),v));tjAvisoFim();
       volEl.querySelector('#tjDia').textContent=km>0?(volta?`${fmtNum(km)} km de ida + ${fmtNum(km)} de volta = ${fmtNum(dia)} km por dia`:`${fmtNum(dia)} km por dia (só ida)`):'';
-      if(!(km>0&&d>0)){pv.textContent='';return}const tot=dia*d,c=mvCustoKm([v]);pv.textContent='≈ '+fmtNum(dia)+' km × '+d+' dias = '+fmtNum(tot)+' km por mês'+(c&&c.v>0?' · custo estimado ≈ '+brl(c.v*tot)+' por mês':' · '+tjFaltaKm(v))};
+      if(!(km>0&&d>0)){pv.textContent='';return}const tot=dia*d,c=mvCustoKm([v]);pv.textContent='≈ '+fmtNum(dia)+' km × '+d+' dias = '+fmtNum(tot)+' km por mês'+(c&&c.v>0?' · custo estimado ≈ '+brl(c.v*tot)+' por mês'+(mvBaseTx(c)?' · '+mvBaseTx(c):''):' · '+tjFaltaKm(v))};
     cN.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;nomeSel=b.dataset.n;if(nomeSel==='Outro'){if(NOMES.includes(nI().value))nI().value='';draw();nI().focus()}else{nI().value=nomeSel;draw()}});
     cD.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;if(b.dataset.d==='o'){diasOutro=true;draw();dI().focus()}else{diasOutro=false;dI().value=b.dataset.d;draw()}});
     volEl.querySelector('#tjVolta').addEventListener('change',e=>{volta=e.target.checked;calc()});
@@ -8913,15 +8935,20 @@ const tjDesdeLinha=(t,m)=>{const V=mvTrajVers(t),d0=V[0].de||t.desde||'';if(!d0)
 // o que falta para o trajeto ter custo: leituras do hodômetro lançadas nos custos do veículo
 const tjFaltaKm=veic=>'para ver o custo, '+mvFaltaFrase(mvLeituras(veic).filter(x=>x.d<=hoje()),hoje(),veic);
 function mvFaltaFrase(L,fim,veic){ // por que ainda não há custo por km
+  if(veic&&mvBikeSem(veic)){const a=new Date(fim+'T12:00:00');a.setFullYear(a.getFullYear()-1);const n=mvKmLanc(veic,isoOf(a),fim);
+    return n<MV_KM_MIN?'registre 100 km nos '+(usoTrab()?'ganhos, ':'')+'trajetos ou viagens (até agora, '+fmtNum(Math.floor(n))+' km)':'lance um custo do veículo'}
   const km=' o km do '+odomTx(veic)+' em ';
   if(L.length<2)return 'informe'+km+(L.length?'mais 1 custo':'2 custos');
   if(L[0].d===L[L.length-1].d)return 'informe'+km+'um custo de outro dia';
   const d=new Date(fim+'T12:00:00');d.setFullYear(d.getFullYear()-1);
   if(L[L.length-1].d<isoOf(d))return 'informe'+km+'um custo novo';
+  const lim=isoOf(d),ini=L[0].d>lim?L[0].d:lim,ant=L.filter(x=>x.d<ini),dentro=L.filter(x=>x.d>=ini),
+    n=dentro.length?dentro[dentro.length-1].km-(ant.length?ant[ant.length-1].km:dentro[0].km):0;
+  if(n>0&&n<MV_KM_MIN)return 'as leituras de km precisam somar 100 km (até agora, '+fmtNum(Math.floor(n))+' km)';
   return 'confira o km lançado nos custos: ele não aumentou'}
 function mvFaltaCartao(veics,ym){ // o que falta para o cartão "Custo por km" mostrar o valor
   const atual=ym===mesAtual(),fim=atual?hoje():mvUltDia(ym),Ls=veics.map(v=>mvLeituras(v).filter(x=>x.d<=fim)),L=Ls.sort((a,b)=>b.length-a.length)[0]||[];
-  if(!atual)return (L.length<2?'Sem 2 custos com km até ':'Sem km suficiente até ')+mesNome(ym).toLowerCase();
+  if(!atual)return (L.length<2&&!(veics.length===1&&mvBikeSem(veics[0]))?'Sem 2 custos com km até ':'Sem km suficiente até ')+mesNome(ym).toLowerCase();
   const t=mvFaltaFrase(L,fim,veics.length===1?veics[0]:undefined);return t[0].toUpperCase()+t.slice(1)}
 function mvTrajetosHtml0(ym){
   ym=ym||UI.mes;const L=mvTrajetos().filter(t=>mvFv(t));
@@ -8933,7 +8960,7 @@ function mvTrajetosHtml0(ym){
     if(m.prev){const p=m.prev,mud=[];if(+p.dias!==+v.dias)mud.push(tjFreq(v.dias)+' (antes '+tjFreq(p.dias)+')');if(+p.km!==+v.km)mud.push(fmtNum(v.km)+' km por dia (antes '+fmtNum(p.km)+')');
       const dif=c?c*((+v.km||0)*(+v.dias||0)-(+p.km||0)*(+p.dias||0)):null;
       if(mud.length)faixa=`<div class="small" style="flex:0 0 100%;box-sizing:border-box;margin:0;padding:8px 10px;border-radius:10px;background:#e8f6ee;color:#14532d">Desde ${fmtBR(v.de)}: ${mud.join(' · ')}${dif?` · ${brl(Math.abs(dif))} ${dif<0?'a menos':'a mais'} por mês`:''}</div>`}
-    h+=`<div class="row"><div class="main"><b>${esc(t.nome)}</b><br><span class="small muted">${fmtNum(v.km)} km por dia · ${tjFreq(v.dias)} · ${esc(t.veiculo)}${t.ate?(t.ate<hoje()?' · <b>encerrado em '+fmtBR(t.ate)+'</b>':' · até '+fmtBR(t.ate)):''}</span>${tjDesdeLinha(t,m)}</div><div class="num" style="text-align:right"><b>${m.mes!=null?brl(m.mes)+'/mês':'—'}</b>${c?`<br><span class="small muted">${brl(c)} por km</span>`:`<br><span class="small muted">${tjFaltaKm(t.veiculo)}</span>`}</div>${mvAcoes('trajeto',t.id,t.nome,1)}${faixa}</div>`});
+    h+=`<div class="row"><div class="main"><b>${esc(t.nome)}</b><br><span class="small muted">${fmtNum(v.km)} km por dia · ${tjFreq(v.dias)} · ${esc(t.veiculo)}${t.ate?(t.ate<hoje()?' · <b>encerrado em '+fmtBR(t.ate)+'</b>':' · até '+fmtBR(t.ate)):''}</span>${tjDesdeLinha(t,m)}</div><div class="num" style="text-align:right"><b>${m.mes!=null?brl(m.mes)+'/mês':'—'}</b>${c?`<br><span class="small muted">${brl(c)} por km</span>${m.nota?`<br><span class="small muted">${m.nota}</span>`:''}`:`<br><span class="small muted">${tjFaltaKm(t.veiculo)}</span>`}</div>${mvAcoes('trajeto',t.id,t.nome,1)}${faixa}</div>`});
   if(enc.length)h+=`<details class="mvEnc" style="margin-top:10px;border-top:1px solid var(--line)"><summary style="cursor:pointer;padding:10px 0;font-weight:700">Trajetos encerrados (${enc.length})<span class="small muted" style="display:block;font-weight:400">Não contam em ${mesNome(ym)}. Toque para ver.</span></summary>${enc.map(t=>{const V=mvTrajVers(t),u=V[V.length-1],i0=(V[0].de||t.desde||t.ate).slice(0,7),i1=t.ate.slice(0,7),ms=[];for(let y=+i0.slice(0,4),mm=+i0.slice(5,7);y*12+mm<=+i1.slice(0,4)*12+ +i1.slice(5,7)&&ms.length<240;mm++){if(mm>12){mm=1;y++}ms.push(y+'-'+String(mm).padStart(2,'0'))}
       const vs=ms.map(x=>mvTrajMes(t,x)).filter(m=>m&&m.mes!=null),fr=sum(vs,m=>m.fr),med=fr>0?sum(vs,m=>m.mes)/fr:null;
       return `<div class="row"><div class="main"><b>${esc(t.nome)}</b> <span class="small" style="padding:2px 8px;border-radius:999px;background:var(--line,#e8ecf4);font-weight:600">encerrado em ${fmtBR(t.ate)}</span><br><span class="small muted">${V[0].de?fmtBR(V[0].de)+' a '+fmtBR(t.ate)+' · ':''}última rotina: ${fmtNum(u.km)} km por dia · ${tjFreq(u.dias)} · ${esc(t.veiculo)}</span></div><div class="num" style="text-align:right">${med!=null?`<b>≈ ${brl(med)}/mês</b><br><span class="small muted">média do período, estimada</span>`:'<span class="small muted">sem estimativa</span>'}</div>${mvAcoes('trajeto',t.id,t.nome,1,`<button type="button" class="btn sec sm" data-mv="reabrir-trajeto:${esc(t.id)}" aria-label="Reabrir o trajeto ${esc(t.nome)}">Reabrir</button>`)}</div>`}).join('')}</details>`;
@@ -8970,7 +8997,7 @@ function formViagem(r,modo){
   const f=openForm({titulo:'Viagem',sub:'',
     campos:[{k:'nome',l:'Nome da viagem',t:'text',req:1,full:1,ph:'Ex.: Fim de semana na serra'},{k:'obs',l:'Observação (opcional)',t:'textarea',full:1,max:300,ph:'Ex.: almoço no shopping e compras para casa'},{k:'data',l:'Data',t:'date',desde:true,req:1,allowFuture:1,quick:1},{k:'veiculo',l:'Veículo',t:'select',op:VEICS()},
       {k:'km',l:'Distância total (ida e volta, km)',t:'num',req:1},{k:'comb',l:'Combustível (R$)',t:'money'},{k:'ped',l:'Pedágio e estacionamento (R$)',t:'money'},{k:'outros',l:'Outros gastos (R$)',t:'money'},{k:'pessoas',l:'Quantas pessoas vão? (opcional)',t:'int'},
-      {k:'desg',l:'Desgaste do veículo (R$)',t:'money',ph:'Automático',full:1,help:'Deixe em branco para o Rodaliq calcular pela sua manutenção e depreciação. Só calcula com 2 ou mais leituras de km nos custos.'},
+      {k:'desg',l:'Desgaste do veículo (R$)',t:'money',ph:'Automático',full:1,help:'Deixe em branco para o Rodaliq calcular pela sua manutenção e depreciação. Só calcula a partir de 100 km rodados.'},
       {k:'uso',l:'Uso do gasto',t:'select',op:[USO_LBL.familia,USO_LBL.pessoal],full:1}],
     val:Object.assign({},r,{uso:USO_LBL[r.usoLanc||'familia']}),
     onSave:o=>{const nome=String(o.nome||'').trim();if(!nome)return 'Dê um nome à viagem.';if(!o.veiculo)return 'Cadastre o veículo para salvar a viagem.';if(!(o.km>0))return 'Informe a distância da viagem.';
@@ -9003,7 +9030,7 @@ function formViagem(r,modo){
       const semKm=!(km>0),espC=semKm&&cv===''&&(modo==='plan'||(est.auto&&!est.touched))&&!!(mvConsumo(veic)&&mvPrecoLitro(veic)),espD=semKm&&dv===''&&!!mvDesgasteKm(veic),
         pedeKm=espC||espD?'Digite a distância para o Rodaliq estimar '+[espC?'o combustível':'',espD?'o desgaste':''].filter(Boolean).join(' e ')+'.':'',linhaTx=[espC?'':linhaComb,pedeKm].filter(Boolean).join(' ');
       const linha=sc?(pedeKm||''):linhaTx;
-      pv.innerHTML=`${modo==='plan'?'Custo total estimado':'Custo da viagem'}: <b>${brl(T.total)}</b>${km>0?' · '+brl(T.total/km)+' por km':''}${pes>1?`<br><b>${brl(T.total/pes)} por pessoa</b>`:''}<div class="small muted" style="font-weight:400;margin-top:2px">${linha?linha+' ':''}O custo soma ${sc?'':'combustível, pedágio, '}estacionamento, outros gastos e desgaste${T.desg?' ('+brl(T.desg)+(T.auto?', estimado':'')+')':espD?'':' (sem desgaste estimado: digite um valor ou informe a depreciação)'}. ${modo==='plan'?'É só uma estimativa: nada entra em Custos.':lancTot>0?'Entram em Custos e no custo do mês: '+brl(lancTot)+'.':'Nada entra em Custos: a viagem fica só como registro.'}</div>`};
+      pv.innerHTML=`${modo==='plan'?'Custo total estimado':'Custo da viagem'}: <b>${brl(T.total)}</b>${km>0?' · '+brl(T.total/km)+' por km':''}${pes>1?`<br><b>${brl(T.total/pes)} por pessoa</b>`:''}<div class="small muted" style="font-weight:400;margin-top:2px">${linha?linha+' ':''}O custo soma ${sc?'':'combustível, pedágio, '}estacionamento, outros gastos e desgaste${T.desg?' ('+brl(T.desg)+(T.auto?', '+(mvBaseTx(mvDesgBase(f.g('veiculo').value))||'estimado'):'')+')':espD?'':' (sem desgaste estimado: digite um valor ou informe a depreciação)'}. ${modo==='plan'?'É só uma estimativa: nada entra em Custos.':lancTot>0?'Entram em Custos e no custo do mês: '+brl(lancTot)+'.':'Nada entra em Custos: a viagem fica só como registro.'}</div>`};
     const pinta=()=>{h2.textContent=modo==='plan'?(novo?'Simular viagem':'Viagem planejada'):(novo||r.marcar||r.status==='plan'?'Nova viagem feita':'Editar viagem feita');
       if(sub)sub.innerHTML=modo==='plan'?'Uma conta rápida antes de viajar. Só o custo da sua viagem: não há ganhos nem divisão com passageiros.':'O que você gastou de verdade. Só o custo da sua viagem: não há ganhos nem divisão com passageiros.';
       sw.innerHTML=troca?`<div class="mvSw" style="display:flex;gap:6px;flex-wrap:wrap">${[['plan','Vou fazer (simular)'],['feita','Já fiz (registrar)']].map(([k,t])=>`<button type="button" class="chip${modo===k?' on':''}" data-md="${k}" aria-pressed="${modo===k}" style="white-space:nowrap">${modo===k?'✓ ':''}${t}</button>`).join('')}</div>`:'';
@@ -9026,7 +9053,7 @@ function mvViagensHtml0(){
   if(!L.length)return h+`<div class="small muted">Vai viajar? Toque em “＋ Simular” para ver quanto vai custar. Já viajou? Registre a viagem feita. É só o seu custo: sem ganhos e sem divisão com passageiros.</div></div>`;
   L.slice(0,NV).forEach(v=>{const T=mvViagemTotal(v),pl=v.status==='plan',lc=mvCustosLanc(v).length;
     h+=`<div class="row"><div class="main"><b>${esc(v.nome)}</b> <span class="tag ${pl?'a':'g'}">${pl?'📝 Planejada':'✔ Feita'}</span><br><span class="small muted">${fmtBR(v.data)} · ${fmtNum(v.km)} km · ${esc(v.veiculo)}${lc?' · lançada em Custos':''}</span>${v.km||v.pessoas>1?`<div class="small muted">${v.km?brl(T.total/v.km)+' por km':''}${v.pessoas>1?(v.km?' · ':'')+brl(T.total/v.pessoas)+' por pessoa':''}</div>`:''}${v.obs?`<div class="small" style="margin-top:3px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(v.obs)}</div>`:''}</div><div class="num" style="text-align:right"><b>${pl?'≈ ':''}${brl(T.total)}</b></div></div>
-      <div class="small muted" style="margin:-4px 0 6px 2px">Combustível ${brl(T.comb)}${T.ce||v.combEst?' (estimado)':''} · pedágio e estacionamento ${brl(v.ped||0)} · outros ${brl(v.outros||0)} · desgaste ${T.desg?brl(T.desg)+(T.auto?' (estimado)':''):'—'}</div>
+      <div class="small muted" style="margin:-4px 0 6px 2px">Combustível ${brl(T.comb)}${T.ce||v.combEst?' (estimado)':''} · pedágio e estacionamento ${brl(v.ped||0)} · outros ${brl(v.outros||0)} · desgaste ${T.desg?brl(T.desg)+(T.auto?' ('+(mvBaseTx(mvDesgBase(v.veiculo))||'estimado')+')':''):'—'}</div>
       <div class="mvAc">${pl?`<button type="button" class="btn sm" data-mv="feita-viagem:${esc(v.id)}">✔ Marcar como feita</button>`:''}<button type="button" class="btn sec sm mvIc" data-mv="ed-viagem:${esc(v.id)}" aria-label="Editar ${esc(v.nome)}" title="Editar">✎</button><button type="button" class="btn sec sm mvIc" data-mv="ex-viagem:${esc(v.id)}" aria-label="Excluir ${esc(v.nome)}" title="Excluir">🗑</button></div>`});
   return h+(L.length>5?`<div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:10px">${L.length>NV?`<button type="button" class="btn sec sm" data-mv="vj-mais">Mostrar mais (${L.length-NV} ${L.length-NV===1?'restante':'restantes'})</button>`:''}${NV>5?`<button type="button" class="btn sec sm" data-mv="vj-menos">Mostrar menos</button>`:''}</div><div class="small muted" style="text-align:center;margin-top:6px">Mostrando ${Math.min(NV,L.length)} de ${L.length}.</div>`:'')+'</div>'}
 // ---- depreciação (ajuste do veículo)
@@ -9166,7 +9193,7 @@ function relModeloPessoal(){
   const dias=[];for(let d=new Date(F.de+'T12:00:00');isoOf(d)<=F.ate;d.setDate(d.getDate()+1))dias.push(isoOf(d));
   const meses=[...new Set(dias.map(d=>d.slice(0,7)))],fx=sum(cus.filter(r=>MV_FIXAS.includes(r.cat)),r=>r.valor);
   const veics=relVeics(F),ck=mvCustoKm(veics),km=sum(veics,v=>mvKmEntre(v,F.de,F.ate));
-  sec.push({id:'resumo',t:'Resumo do período',nota:relPrevNota(P),kpis:[['Total no período',brl(tot)+relCmp(tot,P.cus)],['Média por mês',meses.length?brl(tot/meses.length):'—'],['Custos fixos',brl(fx)+relCmp(fx,P.fx)],['Custos variáveis',brl(tot-fx)+relCmp(tot-fx,P.cus-P.fx)],['Km rodados (pelo odômetro)',km>0?fmtNum(km):'—'],['Custo por km',km>0?brl(tot/km):(ck?brl(ck.v)+' (12 meses)':'—')]]});
+  sec.push({id:'resumo',t:'Resumo do período',nota:relPrevNota(P),kpis:[['Total no período',brl(tot)+relCmp(tot,P.cus)],['Média por mês',meses.length?brl(tot/meses.length):'—'],['Custos fixos',brl(fx)+relCmp(fx,P.fx)],['Custos variáveis',brl(tot-fx)+relCmp(tot-fx,P.cus-P.fx)],['Km rodados (pelo odômetro)',km>0?fmtNum(km):'—'],['Custo por km',km>=MV_KM_MIN?brl(tot/km):(ck?brl(ck.v)+(ck.est?' (estimado, 12 meses)':' (12 meses)'):'—')]]});
   sec.push({id:'mensal',t:'Mês a mês',cols:[['Mês'],['Custos fixos','money'],['Custos variáveis','money'],['Total','money']],rows:meses.map(m=>{const l=cus.filter(r=>r.data.startsWith(m)),f=sum(l.filter(r=>MV_FIXAS.includes(r.cat)),r=>r.valor),t=sum(l,r=>r.valor);return[mesNome(m),f,t-f,t]})});
   const cats={};cus.forEach(r=>{cats[r.cat]=cats[r.cat]||{v:0,n:0};cats[r.cat].v+=+r.valor||0;cats[r.cat].n++});
   sec.push({id:'custos',t:'Custos por categoria',cols:[['Categoria'],['Valor','money'],['% dos custos','pct'],['Lançamentos','int']],rows:Object.entries(cats).filter(x=>x[1].v>=0.005).sort((a,b)=>b[1].v-a[1].v).map(([c,o])=>[c==='Combustível'?nomeEn(1):catRot(c),o.v,tot?o.v/tot:null,o.n])});
@@ -9175,7 +9202,7 @@ function relModeloPessoal(){
   sec.push({id:'uso',t:'Uso do veículo',nota:'Só entram os custos em que você marcou o uso. Os sem marcação ficam fora da proporção.'+(U.multa>0&&!semMultasV()?' A divisão não conta as multas.':''),cols:[['Uso'],['Valor','money'],['% do marcado','pct']],
     rows:[...(usoTrab()||U.t>0?[['Trabalho',U.t,mc?U.t/mc:null]]:[]),['Pessoal',U.p,mc?U.p/mc:null],['Família',U.f,mc?U.f/mc:null],['Sem marcação',U.sem,null],...(U.multa>0?[['Multas',U.multa,null]]:[])]});
   sec.push({id:'veic',t:'Custo por veículo',cols:[['Veículo'],['Custos','money'],['Km rodados'],['Custo por km','money']],
-    rows:VEICS().map(v=>{const c=sum(cus.filter(r=>r.veiculo===v),r=>r.valor),k=mvKmEntre(v,F.de,F.ate);return[v,c,k>0?fmtNum(k):'—',k>0?c/k:null]}).filter(r=>r[1])});
+    rows:VEICS().map(v=>{const c=sum(cus.filter(r=>r.veiculo===v),r=>r.valor),k=mvKmEntre(v,F.de,F.ate);return[v,c,k>0?fmtNum(k):'—',k>=MV_KM_MIN?c/k:null]}).filter(r=>r[1])});
   const tj=mvTrajetos().filter(relFv(F));
   if(tj.length)sec.push({id:'trajetos',t:'Trajetos da rotina',nota:'Custo mensal = km por dia × dias por mês × custo por km do veículo (últimos 12 meses). Vale a rotina que estava ativa no fim do período; o valor usa o custo por km atual e é uma estimativa.',cols:[['Trajeto'],['Veículo'],['Km por dia'],['Dias por mês','int'],['Custo por mês','money']],
     rows:tj.map(t=>{const m=mvTrajMes(t,F.ate.slice(0,7));return m?[t.nome,t.veiculo,fmtNum(m.v.km),m.v.dias,m.mes]:null}).filter(Boolean)});
