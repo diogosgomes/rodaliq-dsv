@@ -5173,7 +5173,7 @@ function formApoiar(){
       <button type="button" class="chip" data-av="outro">Outro valor</button></div>
     <div class="field hidden" id="apoOutroW"><label for="apoOutro">Quanto você quer contribuir?</label><input class="inp num" id="apoOutro" inputmode="decimal" placeholder="Ex.: ${Number(SG).toFixed(2).replace('.',',')}" autocomplete="off"></div>
     <div class="field"><label>Chave Pix</label><div class="apoPix"><code id="apoPix">${esc(AJU.pix)}</code><button type="button" class="btn sec sm" id="apoCop">Copiar</button></div></div>
-    <p class="small muted" style="margin:6px 0 0">Faça o Pix pelo seu banco e depois avise aqui. Nenhum dado de pagamento passa pelo App Rodaliq.</p>
+    <p class="small muted" style="margin:6px 0 0">Faça o Pix pelo seu banco e depois avise aqui, em “Já contribuí”. Nenhum dado de pagamento passa pelo Rodaliq.</p>
     <div class="err" id="apoErr"></div>
     <div class="mfoot"><button class="btn sec" id="apoN">Fechar</button><button class="btn" id="apoS">Já contribuí</button></div></div>`;
   document.body.appendChild(ov);const q=s=>ov.querySelector(s),err=t=>{q('#apoErr').textContent=t};
