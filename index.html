@@ -8349,7 +8349,7 @@ function cardsExtras(ym,G,vMeta,vCus,res,cus,pd,ehMesAtual,decorridos,n){
   const diasTrab=Object.keys(pd).length;
   if(ehMesAtual&&decorridos>=3&&diasTrab){
     const hj=hoje(),media=vMeta/diasTrab;let faltam=0;for(let d=decorridos+1;d<=n;d++)if(diaConta(ym+'-'+pad(d))&&!semRodar(ym+'-'+pad(d)))faltam++;if(!pd[hj]&&diaConta(hj)&&!semRodar(hj))faltam++;
-    const VAR=['Combustível','Lavagem','Estacionamento'],vVar=sum(cus.filter(r=>VAR.includes(r.cat)),r=>r.valor);
+    const VAR=['Combustível','Lavagem','Estacionamento'],vVar=sum(cus.filter(r=>VAR.includes(r.cat)&&!deViagem(r)),r=>r.valor);
     const pG=vMeta+media*faltam,pC=(vCus-vVar)+vVar/decorridos*n,pR=pG-pC;
     h+=kpi('📈 Previsão para o fim de '+MESES[+ym.slice(5,7)-1].toLowerCase(),`<span class="${pR>=0?'pos':'neg'}">${brl(pR)}</span>`,`resultado previsto se mantiver o ritmo
       <table class="prevT"><tr><th></th><th>Até hoje</th><th>Previsto</th></tr><tr><td>Ganhos</td><td>${brl(vMeta)}</td><td><b>${brl(pG)}</b></td></tr><tr><td>Custos</td><td>${brl(vCus)}</td><td><b>${brl(pC)}</b></td></tr></table>
@@ -8741,7 +8741,8 @@ async function desfazImportacao(){
 /* ---------- V129: Meu veículo (custos, indicadores, trajetos, viagens pessoais e lembretes) ---------- */
 const MV_FIXAS=['Parcela/Aluguel','Seguro','Estacionamento','IPVA/Licenciamento'];
 // o que veio de uma viagem só existiu porque viajou: conta como variável, mesmo em categoria fixa
-const ehFixo=r=>MV_FIXAS.includes(r.cat)&&!(cfg().viagens||[]).some(v=>(v.custoIds||[]).includes(r.id));
+function deViagem(r){return (cfg().viagens||[]).some(v=>(v.custoIds||[]).includes(r.id))}
+const ehFixo=r=>MV_FIXAS.includes(r.cat)&&!deViagem(r);
 const MV_DESG_CATS=['Manutenção','Troca de óleo','Revisão'];
 const USO_LBL={trabalho:'Trabalho',pessoal:'Pessoal',familia:'Família',dividir:'Dividir entre usos',sem:'Sem marcação'};
 const usoCod=l=>Object.keys(USO_LBL).find(k=>USO_LBL[k]===l)||'sem';
