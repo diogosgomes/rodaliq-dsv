@@ -2778,19 +2778,19 @@ function cardSemMeta(ym){
   if(temMeta())return ym<mesAtual()?'<div class="note small" style="margin-bottom:12px">Este mês não tinha meta definida.</div>':'';
   if(simEnt()||!usoTrab())return'';
   return '<div class="card kpi hl" style="margin-bottom:12px"><div class="l"><b>🎯 Defina sua meta do mês</b></div><button type="button" class="btn sm" style="margin-top:8px" data-defmeta="1">Definir meta</button></div>'}
-function chartDias(ym,pa,pcr){
-  const n=diasNoMes(ym),meta=metaDe(ym).p;const va=[...Array(n)].map((_,i)=>pa[ym+'-'+pad(i+1)]||0),vc=[...Array(n)].map((_,i)=>pcr[ym+'-'+pad(i+1)]||0),vals=va.map((v,i)=>v+vc[i]);
+function chartDias(ym,pa,pcr,pif){
+  const n=diasNoMes(ym),meta=metaDe(ym).p;const ve=[...Array(n)].map((_,i)=>pif[ym+'-'+pad(i+1)]||0),va=ve.map((v,i)=>v+(pa[ym+'-'+pad(i+1)]||0)),vc=[...Array(n)].map((_,i)=>pcr[ym+'-'+pad(i+1)]||0),vals=va.map((v,i)=>v+vc[i]);
   const mx=Math.max(1,meta*1.25,...vals),W=700,H=190,pl=40,pb=22,pt=10,bw=(W-pl-6)/n;
   const y=v=>pt+(H-pt-pb)*(1-v/mx);let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Ganho por dia no mês">`;
   [0,.5,1].forEach(f=>{const v=mx*f;s+=`<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e7ef"/><text x="${pl-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="#5b6478">${Math.round(v)}</text>`});
-  vals.forEach((v,i)=>{if(!v)return;const ok=!meta||v>=meta-0.005;const x=pl+i*bw+bw*.15,w=bw*.7,tt=`<title>${fmtBR(ym+'-'+pad(i+1))}: ${brl(v)} (${legJunta(legParte('corridas',va[i],'Corridas '),legParte('carona',vc[i],'viagens e caronas '))})</title>`;
+  vals.forEach((v,i)=>{if(!v)return;const ok=!meta||v>=meta-0.005;const x=pl+i*bw+bw*.15,w=bw*.7,tt=`<title>${fmtBR(ym+'-'+pad(i+1))}: ${brl(v)} (${legJunta(va[i]-ve[i]>0.004?legParte('corridas',va[i]-ve[i],'Corridas '):null,ve[i]?legParte('ifood',ve[i],'Entregas '):null,legParte('carona',vc[i],'viagens e caronas '))})</title>`;
     if(va[i])s+=`<rect x="${x}" y="${y(va[i])}" width="${w}" height="${y(0)-y(va[i])}" fill="${ok?'#1f6feb':'#f59e0b'}">${tt}</rect>`;
     if(vc[i])s+=`<rect x="${x}" y="${y(v)}" width="${w}" height="${y(va[i])-y(v)}" fill="${ok?'#9ec2ff':'#fcd9a0'}" stroke="${ok?'#1f6feb':'#d98a00'}" stroke-dasharray="3 2">${tt}</rect>`;
     if(meta&&ok)s+=`<text x="${x+w/2}" y="${y(v)-4}" font-size="10" text-anchor="middle" fill="#0b4fc4" font-weight="700">✓</text>`});
   for(let i=0;i<n;i++)s+=`<text x="${pl+i*bw+bw/2}" y="${H-6}" font-size="9" text-anchor="middle" fill="#5b6478">${i+1}</text>`;
   if(!meta)return s+'</svg>';
   s+=`<line x1="${pl}" x2="${W}" y1="${y(meta)}" y2="${y(meta)}" stroke="#14213d" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${W-4}" y="${y(meta)-5}" font-size="10" text-anchor="end" fill="#14213d" font-weight="700">previsto por dia ${brl(meta)}</text></svg>`;
-  return s+`<div class="legend"><span><i style="background:#1f6feb"></i>${[...(uberOn()?['Corridas']:[]),...(ifoodOn()&&!uberOn()?['Entregas']:[])].join(' + ')||'Ganhos'} (previsto batido)</span>${caronaOn()?'<span><i style="background:#9ec2ff;border:1px dashed #1f6feb"></i>Viagens e caronas (previsto batido)</span>':''}<span><i style="background:#f59e0b"></i>${[...(uberOn()?['Corridas']:[]),...(ifoodOn()&&!uberOn()?['Entregas']:[])].join(' + ')||'Ganhos'} (abaixo)</span>${caronaOn()?'<span><i style="background:#fcd9a0;border:1px dashed #d98a00"></i>Viagens e caronas (abaixo)</span>':''}</div>`;
+  return s+`<div class="legend"><span><i style="background:#1f6feb"></i>${[...(uberOn()?['Corridas']:[]),...(ifoodOn()&&usoCat('ifood')?['Entregas']:[])].join(' + ')||'Ganhos'} (previsto batido)</span>${caronaOn()?'<span><i style="background:#9ec2ff;border:1px dashed #1f6feb"></i>Viagens e caronas (previsto batido)</span>':''}<span><i style="background:#f59e0b"></i>${[...(uberOn()?['Corridas']:[]),...(ifoodOn()&&usoCat('ifood')?['Entregas']:[])].join(' + ')||'Ganhos'} (abaixo)</span>${caronaOn()?'<span><i style="background:#fcd9a0;border:1px dashed #d98a00"></i>Viagens e caronas (abaixo)</span>':''}</div>`;
 }
 
 /* Custos do veículo: mês selecionado (até hoje, se for o atual) × mês anterior inteiro. Recalcula sempre a partir dos lançamentos. */
@@ -2895,7 +2895,7 @@ function vPainel(){
       ${cardKm()}
     </div>
   </div>
-  <div class="card" style="margin-bottom:12px"><h2>Ganho por dia</h2>${diasTrab?chartDias(ym,pa,pcr):'<div class="empty">Este mês ainda não tem dias lançados. Os ganhos acima vêm dos repasses semanais.</div>'}</div>
+  <div class="card" style="margin-bottom:12px"><h2>Ganho por dia</h2>${diasTrab?chartDias(ym,pa,pcr,pif):'<div class="empty">Este mês ainda não tem dias lançados. Os ganhos acima vêm dos repasses semanais.</div>'}</div>
   <div class="grid two">
     <div class="card"><h2>Últimos 6 meses</h2><div class="tblwrap"><table class="tbl num"><tr><th>Mês</th><th class="r">Apps</th>${caronaOn()?'<th class="r">Viagens e caronas</th>':''}<th class="r">Custos</th><th class="r">Resultado</th></tr>
       ${hist.map(h=>`<tr><td>${mesCurto(h.m)}</td><td class="r">${brl(h.g.valor+h.fi,1)}</td>${caronaOn()?`<td class="r">${brl(h.c,1)}</td>`:''}<td class="r">${brl(h.k,1)}</td><td class="r ${h.r>=0?'pos':'neg'}"><b>${brl(h.r,1)}</b></td></tr>`).join('')}</table></div></div>
