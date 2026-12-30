@@ -4429,7 +4429,7 @@ function corrTexto(x,nome,feito){const d=fmtBR(String(x.criado_em).slice(0,10)),
 async function corrAdminRender(box){
   let L;try{L=await corrListar();CORR_CACHE=L}catch(e){box.innerHTML='<div class="empty">Não consegui carregar os pedidos. Tente de novo em instantes.</div>';return}
   if(!invCache.length)try{await invRefreshBadge(true)}catch(e){}
-  await carregaPerfis();
+  await carregaPerfis();const uso=await usoPorPessoa();
   const F=[['novo','Novos'],['atendido','Atendidos'],['recusado','Recusados']],f=UI.corF||'novo',cnt=k=>L.filter(x=>x.status===k).length,lst=L.filter(x=>x.status===f);
   const card=x=>{const c=invCache.find(v=>String(v.email||'').toLowerCase()===String(x.email||'').toLowerCase()),nome=(x.user_id&&PERFIS[x.user_id])||(c&&c.name)||'',em=x.campo==='email';
     const dest=em&&x.status==='novo'?x.valor_novo:(em&&x.status==='atendido'?x.valor_novo:x.email);
@@ -4439,7 +4439,7 @@ async function corrAdminRender(box){
     let bt=x.origem==='auto'?(x.desfeito_em?'':`<button type="button" class="btn sm sec" data-cx="desfazer" data-id="${esc(x.id)}">↩ Desfazer</button>`):`<a class="btn sm" data-ml="${esc(x.id)}" href="${esc(invMailLink(dest,em&&x.status==='novo'?'Confirme o seu novo e-mail no Rodaliq':'Sua correção de dados no Rodaliq',txt))}" target="_blank" rel="noopener">${em&&x.status==='novo'?'✉ Pedir confirmação no novo e-mail':'✉ '+(x.status==='atendido'?'Avisar por e-mail':'Responder por e-mail')}</a><button type="button" class="btn sm" data-zc="${esc(x.id)}">💬 WhatsApp</button>`;
     if(x.status==='novo'){bt+=(em&&!ehMaster())?'<span class="small muted">Só o admin principal troca e-mail.</span>':`<button type="button" class="btn sm warn" data-cx="aplicar" data-id="${esc(x.id)}">✔ Aplicar correção</button>`;
       bt+=`<button type="button" class="btn sm sec" data-cx="recusar" data-id="${esc(x.id)}">✖ Recusar</button>`}
-    return `<div class="uCard" data-fid="${esc(x.id)}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div class="uMail">${esc(nome||x.email||'(sem nome)')}</div>${tag}</div>
+    return `<div class="uCard" data-fid="${esc(x.id)}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div class="uMail">${esc(nome||x.email||'(sem nome)')}</div>${uso(x.user_id,x.email)}${tag}</div>
       <div class="uLin">${esc(x.email||'')}${c?` · 💬 ${esc(invFmtPhone(c.whatsapp))}`:' · 💬 sem WhatsApp cadastrado'}</div>
       <div class="uLin"><b>${esc(CORR_CAMPOS[x.campo]||x.campo)}</b>: ${esc(x.valor_atual||'—')} → <b>${esc(x.campo==='celular'?invFmtPhone(corrFull(x.valor_novo)):x.valor_novo)}</b>${ant}</div>
       ${x.motivo?`<div class="small muted">Motivo: ${esc(x.motivo)}</div>`:''}
@@ -4557,13 +4557,14 @@ async function senAdminRender(box){
   if(!invCache.length)try{await invRefreshBadge(true)}catch(e){}
   const f=UI.senF||'novo',lst=L.filter(x=>x.status===f),cnt=k=>L.filter(x=>x.status===k).length;
   const sql=(email,senha)=>`update auth.users set encrypted_password = extensions.crypt('${senha}', extensions.gen_salt('bf')), updated_at = now() where lower(email) = '${String(email).toLowerCase()}';\nupdate public.tb_usuarios set trocar_senha = true where lower(email) = '${String(email).toLowerCase()}';`;
+  const uso=await usoPorPessoa();
   const card=x=>{const c=invCache.find(v=>String(v.email||'').toLowerCase()===String(x.email||'').toLowerCase()),nome=c?invPrimeiro(c):'',sg=SEN_GERADA[x.id];
     let bt='';
     if(sg){const txt=senTexto(x,sg,nome);ZAP_SEN[x.id]={fone:c?c.whatsapp:'',txt};
       bt=`<div class="note small" style="margin-top:8px">🔑 Senha temporária: <b class="senG">${esc(sg)}</b> <button type="button" class="lnk" data-sc="${esc(x.id)}">Copiar</button><br><span class="muted">Ela aparece só agora: envie em seguida.</span></div>
         <div class="ivActs" style="margin-top:8px"><a class="btn sm" data-ml="${esc(x.id)}" href="${esc(invMailLink(x.email,'Sua nova senha temporária do Rodaliq',txt))}" target="_blank" rel="noopener">✉ Enviar senha por e-mail</a><button type="button" class="btn sm" data-zs="${esc(x.id)}">💬 Enviar senha pelo WhatsApp</button></div>`}
     else bt=`<div class="ivActs" style="margin-top:8px"><button class="btn sm" data-sg="${esc(x.id)}">🔑 ${x.status==='novo'?'Gerar senha temporária':'Gerar outra senha'}</button><button class="btn sm sec" data-sq="${esc(x.id)}">↗ Abrir SQL Editor (Supabase)</button></div>`;
-    return `<div class="uCard" data-fid="${esc(x.id)}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div class="uMail">${esc(c?c.name:x.email)}</div><span class="tag ${x.status==='novo'?'r':'g'}">${x.status==='novo'?'Novo':'Atendido'}</span></div>
+    return `<div class="uCard" data-fid="${esc(x.id)}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div class="uMail">${esc(c?c.name:x.email)}</div>${uso(x.user_id,x.email)}<span class="tag ${x.status==='novo'?'r':'g'}">${x.status==='novo'?'Novo':'Atendido'}</span></div>
       <div class="uLin">${esc(x.email)}${c?` · 💬 ${esc(invFmtPhone(c.whatsapp))}${invUfOf(c.whatsapp)?' · '+esc(invUfOf(c.whatsapp)):''}`:' · 💬 sem WhatsApp cadastrado'}</div>
       <div class="uLin">Pedido: ${admData(x.criado_em)}${x.atendido_em?' · Atendido: '+admData(x.atendido_em):''}</div>${x.status==='atendido'?avisadoLin(x.id):''}${bt}</div>`};
   box.innerHTML=`<h3 style="margin:0">🔑 Pedidos de senha</h3>
@@ -6715,7 +6716,7 @@ async function recAdminRender(box){
   box.innerHTML='<div class="empty">Carregando…</div>';
   try{REC_TODOS=await recTodos()}catch(e){box.innerHTML='<div class="empty">Não consegui carregar os recados. Tente de novo em instantes.</div>';return}
   await carregaPerfis();let us=[];try{us=await admUsuarios()}catch(e){}
-  const mail=new Map(us.map(u=>[u.user_id,u.email]));
+  const mail=new Map(us.map(u=>[u.user_id,u.email]));const uso=await usoPorPessoa();
   if(REC_ABERTA){const c=recConversas().find(x=>x.user_id===REC_ABERTA.user_id);if(c)return recConversaRender(box,c,mail.get(c.user_id));REC_ABERTA=null}
   const L=recConversas(),pend=L.filter(c=>c.pend);
   const f=UI.recF||(pend.length?'pend':'todos'),lst=f==='pend'?pend:L;
@@ -6723,7 +6724,7 @@ async function recAdminRender(box){
     +(lst.length?lst.map(c=>{const nm=recNomeDe(c.user_id,mail.get(c.user_id)),u=c.ultima;
       return `<div class="rcLin${c.pend?' nova':''}" data-rc="${esc(c.user_id)}" data-fid="${esc(c.user_id)}">${c.pend?'<div class="rcPt"></div>':''}<div class="rcB">
         <div class="rcT"><b>${esc(nm)}<span class="rcTag ${c.canal==='colaborador'?'ts':'ad'}">${c.canal==='colaborador'?'colaborador':'usuário'}</span></b><span>${esc(admData(c.quando))}</span></div>
-        <div class="rcP">${u.autor==='admin'?'Você: ':''}${esc(u.texto)}</div></div></div>`}).join('')
+        <div class="rcP">${u.autor==='admin'?'Você: ':''}${esc(u.texto)}</div>${uso(c.user_id)}</div></div>`}).join('')
       :`<div class="empty">${f==='pend'?'Nenhum recado esperando resposta.':'Ninguém escreveu ainda.'}</div>`);
   box.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{UI.recF=b.dataset.rf;recAdminRender(box)});
   box.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{REC_ABERTA={user_id:b.dataset.rc};recAdminRender(box)});
@@ -7492,6 +7493,9 @@ function pfResumo(n){if(!n.inf)return 'não informado';const l=[];
 function usoEtqs(n){const t=m=>`<span class="rcTag uso${m?' nf':''}">`;if(!n.inf)return t(1)+'Perfil não informado</span>';if(!n.usos)return t(1)+'Uso não informado</span>';
   return [['corridas','Corridas'],['entregas','Entregas'],['pessoal','Uso pessoal'],['carona','Viagens']].filter(x=>n.usos.includes(x[0])).map(x=>t()+x[1]+'</span>').join('')}
 async function usoMapa(){if(!ehPrincipal())return null;try{return await pfMapa()}catch(e){return null}}
+// linha de etiquetas para listas de pedidos e recados: só para quem ainda tem conta (de quem foi excluído o perfil é apagado)
+async function usoPorPessoa(){const M=await usoMapa();if(!M)return ()=>'';let us=[];try{us=await admUsuarios()}catch(e){}
+  return (uid,email)=>{const u=us.find(v=>uid?v.user_id===uid:String(v.email||'').toLowerCase()===String(email||'').toLowerCase());return u&&!u.excluido_em?`<span class="uUso">${usoEtqs(pfNorm(M[u.user_id]))}</span>`:''}}
 async function openInvitesModal(host){ // V48: com host, a tela é montada dentro da aba 🛡 Admin
   ['#bellMenu','#optMenu','#perfMenu','#fabMenu'].forEach(s=>{const m=$(s);if(m)m.classList.add('hidden')});
   const ov=host||document.createElement('div');if(!host)ov.className='ov';const now0=new Date();
