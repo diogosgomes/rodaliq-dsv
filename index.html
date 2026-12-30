@@ -1125,12 +1125,15 @@ const CFG_PADRAO={metaDiaria:150,diasMeta:[0,1,2,3,4,5,6],diasSemRodar:[],precoC
 // V151: veículo só pode ser excluído quando não tem nenhum lançamento (nem despesa programada ou lembrete) e não é o único
 const veicUsos=n=>!!n&&(['tb_corridas','tb_repasses','tb_carona','tb_custos','tb_multas'].some(tb=>(S[tb]||[]).some(r=>r.veiculo===n))||(cfg().reservas||[]).some(r=>r.veiculo===n)||(cfg().lembretes||[]).some(l=>l.veiculo===n));
 const VEIC_PEND='Veículo não cadastrado: complete em ⚙ Opções > Veículos';
+// descrição automática do veículo: marca + modelo; na bicicleta, "comum"/"elétrica" sozinho não descreve nada
+const veicDescAuto=(t,ma,mo)=>t==='bicicleta'&&/^(comum|elétrica)$/i.test(String(mo||'').trim())?'Bicicleta '+mo.trim().toLowerCase():((ma||'')+' '+(mo||'')).trim();
 function migraVeiculos(bruto){const c=cfg();let mud=false;
   if(!(bruto&&Array.isArray(bruto.veiculos))){
     const nomes=[...new Set(['tb_corridas','tb_repasses','tb_carona','tb_custos','tb_multas'].flatMap(tb=>(S[tb]||[]).map(r=>String(r.veiculo||'').trim())).filter(Boolean))];
     if(nomes.length){c.veiculos=nomes.map(n=>({nome:n,desc:VEIC_PEND,desde:'',ativo:true,pendente:true}));if(!nomes.includes(c.veiculoPadrao))c.veiculoPadrao=nomes[0];mud=true}}
   if(!(bruto&&Array.isArray(bruto.condutores))){const inf=[...new Set((S.tb_multas||[]).map(r=>String(r.infrator||'').trim()).filter(Boolean))];if(inf.length){c.condutores=inf;mud=true}}
   if(bruto&&!('caronaIda' in bruto)){c.caronaIda='Val → Brasília';c.caronaVolta='Brasília → Val';if(!('precoCarona' in bruto))c.precoCarona=10;mud=true} // V49: trajeto vira configuração; quem já usava mantém o seu
+  (c.veiculos||[]).forEach(v=>{if(v.tipo==='bicicleta'&&/^(comum|elétrica)$/i.test(String(v.desc||'').trim())){v.desc=veicDescAuto(v.tipo,'',v.desc);mud=true}});
   if(mud)salvar('tb_config')}
 function semVeiculo(){if(VEICS().length)return false;
   const ov=document.createElement('div');ov.className='ov';ov.innerHTML=`<div class="modal" style="max-width:420px"><h2>🚗 Cadastre seu veículo primeiro</h2><p class="small">Os lançamentos são separados por veículo (ganhos, custos, manutenção${semMultasV()?'':' e multas'}). Cadastre o seu para continuar.</p><div class="mfoot"><button class="btn sec" id="svN">Agora não</button><button class="btn" id="svS">＋ Cadastrar veículo</button></div></div>`;
@@ -3973,7 +3976,7 @@ function formVeic(opt){opt=opt||{};
     <div class="mfoot"><button class="btn sec" id="vCan">Cancelar</button><button class="btn" id="vOk">Salvar</button></div></div>`;
     ov.querySelectorAll('[data-vsug]').forEach(inp=>{const i=+inp.dataset.vi,box=ov.querySelector(`[data-vsl="${i}"]`);
       let cur=[];const fecha=()=>box.classList.add('hidden');
-      const escolhe=k=>{if(k==='x'){fecha();return}const it=cur[+k];if(!it)return;ler();Object.assign(tmp[i],{nome:it.n,tipo:it.t,marca:it.ma,modelo:it.mo,motor:it.m,desc:(it.ma+' '+it.mo).trim()});draw()};
+      const escolhe=k=>{if(k==='x'){fecha();return}const it=cur[+k];if(!it)return;ler();Object.assign(tmp[i],{nome:it.n,tipo:it.t,marca:it.ma,modelo:it.mo,motor:it.m,desc:veicDescAuto(it.t,it.ma,it.mo)});draw()};
       const marca=n=>{const its=[...box.querySelectorAll('[data-k]')];if(!its.length)return;n=Math.max(0,Math.min(its.length-1,n));its.forEach(d=>d.classList.remove('on'));its[n].classList.add('on');its[n].scrollIntoView({block:'nearest'});box.dataset.on=String(n)};
       const mostra=all=>{const q=inp.value.trim(),l=all===true?vLista():vSug(q);
         box.innerHTML=l.map((v,k)=>`<div data-k="${k}" role="option"><b>${esc(v.n)}</b> <small>${esc((v.ma+' '+v.mo).trim())} · ${esc(v.t==='moto'?'Moto':v.t==='bicicleta'?'Bicicleta':'Carro')} · ${esc(motorTxt(v.m))}</small></div>`).join('')+(q&&all!==true?`<div data-k="x"><small>Outro: usar “${esc(q)}” e cadastrar manualmente</small></div>`:'');box.classList.remove('hidden');
@@ -7982,7 +7985,7 @@ function primeiroAcesso(auto,ini){
   const obVis=()=>{const t=(ov.querySelector('#obT')||{}).value,m=(ov.querySelector('#obE')||{}).value,aw=ov.querySelector('#obAw'),kw=ov.querySelector('#obKw');if(aw)aw.style.display=t==='bicicleta'?'none':'';if(kw)kw.style.display=t==='bicicleta'&&m!=='eletrico'?'none':''};
   const sugVeic=()=>{const inp=ov.querySelector('#obN'),box=ov.querySelector('[data-vsl="ob"]'),car=ov.querySelector('[data-vcar="ob"]');if(!inp||!box)return;let cur=[];const fecha=()=>box.classList.add('hidden');
     const escolhe=k=>{if(k==='x'){fecha();return}const it=cur[+k];if(!it)return;const st=ov.querySelector('#obT');if(![...st.options].some(o=>o.value===it.t))st.insertAdjacentHTML('beforeend',`<option value="${it.t}">${it.t==='bicicleta'?'Bicicleta':it.t==='moto'?'Moto':'Carro'}</option>`);
-      inp.value=it.n;st.value=it.t;ov.querySelector('#obMa').value=it.ma;ov.querySelector('#obMo').value=it.mo;ov.querySelector('#obE').innerHTML=motOpts(it.t,it.m);ov.querySelector('#obD').value=(it.ma+' '+it.mo).trim();const dt=ov.querySelector('details');if(dt)dt.open=true;obVis();fecha()};
+      inp.value=it.n;st.value=it.t;ov.querySelector('#obMa').value=it.ma;ov.querySelector('#obMo').value=it.mo;ov.querySelector('#obE').innerHTML=motOpts(it.t,it.m);ov.querySelector('#obD').value=veicDescAuto(it.t,it.ma,it.mo);const dt=ov.querySelector('details');if(dt)dt.open=true;obVis();fecha()};
     const marca=n=>{const its=[...box.querySelectorAll('[data-k]')];if(!its.length)return;n=Math.max(0,Math.min(its.length-1,n));its.forEach(d=>d.classList.remove('on'));its[n].classList.add('on');its[n].scrollIntoView({block:'nearest'});box.dataset.on=String(n)};
     const mostra=all=>{const q=inp.value.trim(),l=all===true?vLista():vSug(q);
       box.innerHTML=l.map((x,k)=>`<div data-k="${k}" role="option"><b>${esc(x.n)}</b> <small>${esc((x.ma+' '+x.mo).trim())} · ${esc(x.t==='moto'?'Moto':x.t==='bicicleta'?'Bicicleta':'Carro')} · ${esc(motorTxt(x.m))}</small></div>`).join('')+(q&&all!==true?`<div data-k="x"><small>Outro: usar “${esc(q)}” e cadastrar manualmente</small></div>`:'');box.classList.remove('hidden');
