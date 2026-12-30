@@ -3193,7 +3193,7 @@ function vCustos(){
     ${semMultasV()?'':kpi('Multas pagas',brl(sum(m.filter(r=>r.virtual),r=>r.valor)),'pelo mês do pagamento · lance na aba Multas')}
     ${temEnergia(comb.length)?kpi(nomeEn(1),brl(sum(comb,r=>r.valor)),detEn(comb)||'Nenhum lançamento'):''}
     ${!temEnergia(comb.length)?'':escopoEn().c?kpi('Preço médio do litro',lt?brl(vl/lt):'—',lt?'nos abastecimentos com litros':'Informe os litros'):''}${escopoEn().r?(()=>{const ck=comb.filter(r=>+r.kwh>0),kw=sum(ck,r=>r.kwh);return kpi('⚡ Preço médio do kWh',kw?brl(sum(ck,r=>r.valor)/kw):'—',kw?'nas recargas com kWh':'Informe os kWh')})():''}
-    ${kpi('Manutenção',brl(sum(m.filter(r=>r.cat==='Manutenção'),r=>r.valor)),'')}
+    ${kpi('Manutenção',brl(sum(m.filter(r=>['Manutenção','Revisão','Troca de óleo'].includes(r.cat)),r=>r.valor)),'')}
     ${kpi(soBikeV()?'Seguro':'Seguro + estacionamento',brl(sum(m.filter(r=>r.cat==='Seguro'||r.cat==='Estacionamento'),r=>r.valor)),'')}
   </div>
   <div class="cusBusca"><div class="field" style="margin:0;flex:1 1 220px"><label for="cusQ">Buscar despesa</label><input class="inp" type="search" id="cusQ" placeholder="${soBikeV()?'Oficina, descrição, valor…':'Posto, oficina, descrição, valor…'}" autocomplete="off" value="${esc(B.q)}"></div>
@@ -9099,6 +9099,8 @@ function mvLembretes(){
   const L=[];
   mvLembretesCad().filter(l=>!l.veiculo||mvFv({veiculo:l.veiculo})).forEach(l=>{const d=mvProximaData(l);L.push({ic:'🔔',nome:l.nome,det:l.veiculo||'',data:d,dias:mvDiasAte(d),ord:mvDiasAte(d),id:l.id})});
   if(recVe('reservas'))reservas().filter(r=>!rvQuitada(r)).forEach(r=>{const p=rvProx(r);if(!p||!p.venc)return;if(r.veiculo&&!mvFv({veiculo:r.veiculo}))return;const d=mvDiasAte(p.venc);if(d>90)return;L.push({ic:'📅',nome:r.nome,det:'Despesa programada · '+brl(p.valor),data:p.venc,dias:d,ord:d,auto:'reservas'})});
+  // multa em aberto, vencida ou a vencer em até 10 dias (mesma regra da faixa de alerta)
+  if(!semMultasV())S.tb_multas.filter(r=>!r.pagto&&dataIso(r.venc)).forEach(r=>{if(r.veiculo&&!mvFv({veiculo:r.veiculo}))return;const d=mvDiasAte(r.venc);if(d>10)return;L.push({ic:'🚨',nome:'Multa a pagar',det:[r.motivo,brl(r.vDesc||r.vOrig),r.veiculo].filter(Boolean).join(' · '),data:r.venc,dias:d,ord:d,auto:'multas'})});
   const cn=cfg().cnh&&cfg().cnh.validade;if(cn&&!foraBR()){const d=mvDiasAte(cn);if(d<=120)L.push({ic:'🪪',nome:'CNH vence',det:'Renovação',data:cn,dias:d,ord:d,auto:'cnh'})}
   mvVeics().forEach(v=>{const cur=Math.max(0,...mvLeituras(v).map(x=>x.km));if(!cur)return;
     CATS_KM.forEach(cat=>{const u=S.tb_custos.filter(r=>r.veiculo===v&&r.cat===cat&&+r.proxKm>0).sort((a,b)=>b.data.localeCompare(a.data))[0];if(!u)return;
