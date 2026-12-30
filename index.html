@@ -1781,6 +1781,8 @@ const unEn=r=>ehRec2(r)?'kWh':(r.combustivel==='GNV'?'m³':'L'),ehLt=r=>+r.litro
 const ehRec2=r=>/^recarga/i.test(r.combustivel||'')||+r.kwh>0;
 // que energia os veículos do filtro atual usam (para os textos dos cartões)
 function escopoEn(){const vs=cfg().veiculos.filter(v=>UI.veic==='Todos'?v.ativo!==false:v.nome===UI.veic).map(v=>motorDe(v.nome));if(!vs.length)return{c:true,r:false};return{c:vs.some(usaLitro),r:vs.some(usaRec)}}
+// o cartão de energia só aparece se algum veículo do filtro abastece ou recarrega, ou se há combustível lançado (bicicleta comum não)
+const temEnergia=cb=>{const e=escopoEn();return !!cb||((e.c||e.r)&&!bikeComumV())};
 const deEn=()=>{const e=escopoEn();return e.r&&!e.c?'da recarga':(e.r?'do combustível e da recarga':'do combustível')};
 function nomeEn(cap){const e=escopoEn(),t=e.c&&e.r?'combustível e recarga':(e.r?'recarga':'combustível');return cap?t[0].toUpperCase()+t.slice(1):t}
 // resumo textual dos lançamentos de energia (abastecimentos, recargas, litros, kWh e preços médios)
@@ -2883,7 +2885,7 @@ function vPainel(){
       const ab=custosMes(ym).filter(r=>r.cat==='Combustível'),en=escopoEn();
       const fc=foraUso(cb,sum(doMes(despTrab(),ym).filter(fVeic).filter(r=>r.cat==='Combustível'),r=>r.valor)); // o quadro mostra tudo o que foi abastecido
       const kComb=kpi((en.r&&!en.c?'⚡ ':'⛽ ')+nomeEn(1),brl(cb),(detEn(ab)||(en.r&&!en.c?'Nenhuma recarga lançada no mês':en.r?'Nenhum abastecimento ou recarga lançado no mês':'Nenhum abastecimento lançado no mês'))+(fc?'<br><b>Inclui '+brl(fc)+' de uso pessoal ou família.</b>':''));
-      if(bikeComumV()&&!cb)return '';
+      if(!temEnergia(cb))return '';
       return `<div class="par">${kComb}${kpiComb('Ganhos × '+nomeEn(),'o total do mês ('+[...(uberOn()?['Corridas']:[]),...(ifoodOn()?['Entregas']:[]),...(caronaOn()?['viagens e caronas']:[])].join(' + ')+')',G.valor+vCar+vIf,cb,partes,'',ym)}</div>`})()}`)}
   <div class="grid two" style="margin-bottom:12px">
     <div class="card"><h2>Dia a dia do mês</h2><div class="cal">${cal}</div>
@@ -2905,6 +2907,7 @@ const combMes=ym=>r2(sum(custosMes(ym).filter(r=>r.cat==='Combustível'),r=>r.va
 const pctTxt=(v,c)=>{const p=Math.round(v/c*100);return p>999?'999%+':p+'%'};
 // card de cobertura do combustível do mês (o tanque é um só: cada ganho mostra quanto do combustível pagaria sozinho)
 function kpiComb(titulo,quem,valor,comb,partes,hl,ym){
+  if(!temEnergia(comb))return '';
   const en=escopoEn(),eN=nomeEn();
   if(!comb)return kpi(titulo,'—',(en.r&&!en.c?'Sem recargas lançadas neste mês. Lance as recargas':(en.r?'Lance os abastecimentos e as recargas':'Lance os abastecimentos'))+' em Custos para ver quanto '+deEn()+' do mês '+quem+' paga.');
   const sobra=r2(valor-comb);
@@ -3187,8 +3190,8 @@ function vCustos(){
     ${kpi('Custos no mês',brl(sum(m,r=>r.valor)),m.length+(m.length===1?' lançamento':' lançamentos'),'hl')}
     ${usoTrab()?(()=>{const al=alimDesp().filter(r=>String(r.data).startsWith(ym));return kpi('🍽 Alimentação',brl(sum(al,r=>r.valor)),'fora do custo do veículo'+(recVe('relatorios')?' · veja em Relatórios, item 3':'')+(al.length?' · '+al.length+(al.length===1?' lançamento':' lançamentos'):''))})():''}
     ${semMultasV()?'':kpi('Multas pagas',brl(sum(m.filter(r=>r.virtual),r=>r.valor)),'pelo mês do pagamento · lance na aba Multas')}
-    ${kpi(nomeEn(1),brl(sum(comb,r=>r.valor)),detEn(comb)||'Nenhum lançamento')}
-    ${escopoEn().c?kpi('Preço médio do litro',lt?brl(vl/lt):'—',lt?'nos abastecimentos com litros':'Informe os litros'):''}${escopoEn().r?(()=>{const ck=comb.filter(r=>+r.kwh>0),kw=sum(ck,r=>r.kwh);return kpi('⚡ Preço médio do kWh',kw?brl(sum(ck,r=>r.valor)/kw):'—',kw?'nas recargas com kWh':'Informe os kWh')})():''}
+    ${temEnergia(comb.length)?kpi(nomeEn(1),brl(sum(comb,r=>r.valor)),detEn(comb)||'Nenhum lançamento'):''}
+    ${!temEnergia(comb.length)?'':escopoEn().c?kpi('Preço médio do litro',lt?brl(vl/lt):'—',lt?'nos abastecimentos com litros':'Informe os litros'):''}${escopoEn().r?(()=>{const ck=comb.filter(r=>+r.kwh>0),kw=sum(ck,r=>r.kwh);return kpi('⚡ Preço médio do kWh',kw?brl(sum(ck,r=>r.valor)/kw):'—',kw?'nas recargas com kWh':'Informe os kWh')})():''}
     ${kpi('Manutenção',brl(sum(m.filter(r=>r.cat==='Manutenção'),r=>r.valor)),'')}
     ${kpi(soBikeV()?'Seguro':'Seguro + estacionamento',brl(sum(m.filter(r=>r.cat==='Seguro'||r.cat==='Estacionamento'),r=>r.valor)),'')}
   </div>
@@ -3608,7 +3611,7 @@ function relModelo(){
     rows:[...(uOn?[...META_PLAT.map(pf).filter((x,i)=>i<2||x[1]),...pfOut(cor)]:[]),...(ifOn?(()=>{const er=[...PLAT_ENT.map(n=>pfL(n,ifc.filter(r=>r.plataforma===n))),...pfOut(ifc)].filter(r=>r[1]);return er.length?er:[['Entregas',0,null,0,0,null,null]]})():[]),...(caronaOn()?[['Viagens e caronas',vCar,tot?vCar/tot:null,car.length,null,null,car.length?vCar/car.length:null]]:[])]});
   const cats={};cus.forEach(r=>{cats[r.cat]=cats[r.cat]||{v:0,n:0};cats[r.cat].v+=+r.valor||0;cats[r.cat].n++});
   const comb=cus.filter(r=>r.cat==='Combustível'),cl=comb.filter(ehLt),lt=sum(cl,r=>r.litros);
-  sec.push({id:'custos',t:'Custos por categoria',kpis:[['Total de custos',brl(vCus)],[nomeEn(1),brl(sum(comb,r=>r.valor))],...(escopoEn().c?[['Litros abastecidos',lt?lt.toLocaleString('pt-BR')+' L':'—'],['Preço médio do litro',lt?brl(sum(cl,r=>r.valorCheio??r.valor)/lt):'—']]:[]),...(escopoEn().r?(()=>{const ck=comb.filter(r=>+r.kwh>0),kw=sum(ck,r=>r.kwh);return[['kWh recarregados',kw?kw.toLocaleString('pt-BR')+' kWh':'—'],['Preço médio do kWh',kw?brl(sum(ck,r=>r.valorCheio??r.valor)/kw):'—']]})():[]),['Custo por R$ 1 ganho',tot?brl(vCus/tot):'—']],
+  sec.push({id:'custos',t:'Custos por categoria',kpis:[['Total de custos',brl(vCus)],...(temEnergia(comb.length)?[[nomeEn(1),brl(sum(comb,r=>r.valor))]]:[]),...(escopoEn().c?[['Litros abastecidos',lt?lt.toLocaleString('pt-BR')+' L':'—'],['Preço médio do litro',lt?brl(sum(cl,r=>r.valorCheio??r.valor)/lt):'—']]:[]),...(escopoEn().r?(()=>{const ck=comb.filter(r=>+r.kwh>0),kw=sum(ck,r=>r.kwh);return[['kWh recarregados',kw?kw.toLocaleString('pt-BR')+' kWh':'—'],['Preço médio do kWh',kw?brl(sum(ck,r=>r.valorCheio??r.valor)/kw):'—']]})():[]),['Custo por R$ 1 ganho',tot?brl(vCus/tot):'—']],
     cols:[['Categoria'],['Valor','money'],['% dos custos','pct'],['Lançamentos','int']],rows:Object.entries(cats).filter(x=>x[1].v>=0.005).sort((a,b)=>b[1].v-a[1].v).map(([c,o])=>[c==='Combustível'?nomeEn(1):catRot(c),o.v,vCus?o.v/vCus:null,o.n])});
   if(fora){const tx=avisoUso(fora)+' Veja a divisão em '+mvNome()+'.';sec.filter(x=>['lanc','resumo','custos'].includes(x.id)).forEach(x=>{x.nota=(x.nota?x.nota+' ':'')+tx;if(x.id==='resumo')x.aviso=tx})}
   if(nivelVe('pessoal')){const sv=relSecViagens(F,'Só o custo da viagem, sem somar de novo nos totais. Desgaste estimado = (manutenção + depreciação dos últimos 12 meses) ÷ km do período.');if(sv)sec.push(sv)}
@@ -8056,7 +8059,7 @@ function passosLista(){
   const n=pfNorm(simEnt()?PERFIL_SIM_ENT:(PERFIL_MOT||{})),ent=ifoodOn()&&n.inf&&pfEnt(n),pas=!ent||pfPass(n),bike=ehBikeV(cfg().veiculoPadrao);
   const ks=!usoTrab()?['veic','custo','litros','traj','lemb']:!ent?['veic','meta','dia','custo','litros','carne','cnh']
     :[ 'veic','meta',...(pas?['dia']:[]),'ifd','ift','custo',...(bike?[]:['litros']),...(pas?['carne']:[]),'cnh'];
-  return ks.filter(k=>((k!=='carne'&&k!=='ift')||recVe('impostos'))&&(k!=='cnh'||!foraBR())).map(k=>PASSOS_TODOS[k]).map(p=>simEnt()?{...p,ok:()=>SIM_ENT.feitos.has(p.k)}:p);
+  return ks.filter(k=>(k!=='litros'||!bikeComumV())&&((k!=='carne'&&k!=='ift')||recVe('impostos'))&&(k!=='cnh'||!foraBR())).map(k=>PASSOS_TODOS[k]).map(p=>simEnt()?{...p,ok:()=>SIM_ENT.feitos.has(p.k)}:p);
 }
 function cardPassos(){
   if(simEnt()?SIM_ENT.off:cfg().passosOk)return '';const st=passosLista().map(p=>({...p,feito:!!p.ok()})),n=st.filter(p=>p.feito).length;
@@ -8785,6 +8788,7 @@ function mvChips(){const vs=VEICS();if(vs.length<2)return '';
   return `<div class="subtabs">${['Todos',...vs].map(v=>`<button class="chip${(UI.mv&&vs.includes(UI.mv)?UI.mv:'Todos')===v?' on':''}" data-mv="veic:${esc(v)}">${v==='Todos'?'Todos os veículos':esc(v)}</button>`).join('')}</div>`}
 // V164: cartão do combustível do mês (Painel do uso pessoal), igual ao dos outros perfis
 function mvCardComb(M){const en=escopoEn(),ab=M.L.filter(r=>r.cat==='Combustível'),cb=r2(sum(ab,r=>r.valor));
+  if(!temEnergia(ab.length))return '';
   return kpi((en.r&&!en.c?'⚡ ':'⛽ ')+nomeEn(1),brl(cb),detEn(ab)||(en.r&&!en.c?'Nenhuma recarga lançada no mês':en.r?'Nenhum abastecimento ou recarga lançado no mês':'Nenhum abastecimento lançado no mês'))}
 // V164: despesas programadas no Painel do uso pessoal (só aparece para quem tem a funcionalidade)
 function mvDpCard(ym){
