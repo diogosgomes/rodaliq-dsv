@@ -7629,7 +7629,7 @@ function funilPedido(ev){try{if(!invProd()||!DB)return;const d=new Date(),dia=d.
   // V122: perguntas do perfil (tipo de trabalho, EAR, CNH carro/moto, veículo)
   // V133: o formulário público acompanha os níveis das funcionalidades: só mostra a opção (e o aviso de MEI, que fala do Carnê-Leão) quando a funcionalidade está liberada para todos
   let NIVP={pessoal:true,ifood:false,carona:true,impostos:true};$('#invRegH').textContent=TXT_REG_AJUDA;
-  const pfSync=()=>{const us=[...$('#invUso').querySelectorAll('input:checked')].map(x=>x.value),trab=us.includes('corridas')||us.includes('entregas');
+  const pfSync=()=>{const us=[...$('#invUso').querySelectorAll('input:checked')].map(x=>x.value),trab=us.includes('corridas')||us.includes('entregas');bikeOpc($('#invVeic'),us);
     $('#invEarBox').classList.toggle('hidden',!trab);$('#invRegBox').classList.toggle('hidden',!(trab&&NIVP.impostos));if(!(trab&&NIVP.impostos))form.querySelectorAll('input[name=invReg]').forEach(x=>{x.checked=false});if(!trab)form.querySelectorAll('input[name=invEar]').forEach(x=>{x.checked=false});
     $('#invVeL').textContent=trab?'Qual veículo você usa para trabalhar?':'Qual veículo você usa?';$('#invVcL').textContent='Qual a categoria da sua CNH?';$('#invCatSemL').classList.toggle('hidden',trab);if(trab){const cs=form.querySelector('input[name=invCat][value=sem]');if(cs)cs.checked=false}
     const sem=(form.querySelector('input[name=invEar]:checked')||{}).value==='sem_cnh';$('#invVcBox').classList.toggle('hidden',sem);if(sem)form.querySelectorAll('input[name=invCat]').forEach(x=>{x.checked=false})};
@@ -8472,6 +8472,8 @@ function usoPessoalOculta(cont,guardado){const box=cont&&cont.querySelector('inp
   let inc=lab.parentNode.querySelector('.usoPInc');if(!inc){inc=document.createElement('div');inc.className='small muted usoPInc';inc.style.cssText='width:100%;padding:2px 0';lab.insertAdjacentElement('beforebegin',inc)}
   if(oculta)inc.textContent='✓ Uso pessoal e família: já está incluído em '+[['corridas','Corridas'],['entregas','Entregas']].filter(([k])=>cont.querySelector('input[value="'+k+'"]:checked')).map(x=>x[1]).join(' e ');
   inc.style.display=oculta?'':'none'}
+// quem marcou Corridas sem Entregas não tem a opção Bicicleta: corrida de passageiro é de carro ou moto
+function bikeOpc(cont,us){const c=cont&&cont.querySelector('input[value="bicicleta"]');if(!c)return;const off=us.includes('corridas')&&!us.includes('entregas');c.closest('label').classList.toggle('hidden',off);if(off)c.checked=false}
 function usoOpcoes(atuais){ // viagens e caronas só aparece para quem tem esse nível liberado
   const l=[...(nivelVe('pessoal')||(atuais||[]).includes('pessoal')?[['pessoal','Uso pessoal e família','Trabalho, escola, passeios e viagens. Quero saber quanto o meu veículo custa.']]:[]),
     ['corridas','Corridas','Motorista de aplicativo: Uber, 99, inDrive e outros apps de transporte.'],
@@ -8509,13 +8511,13 @@ function formCnh(opt){opt=opt||{};const OB=!!opt.obrig; // OB = primeira entrada
     <div class="mfoot">${OB?'':'<button type="button" class="btn sec" id="pfCancel">Cancelar</button>'}<span style="flex:1"></span><button type="button" class="btn" id="pfOk">${OB?'Continuar':'Salvar'}</button></div></div>`;
   if(OB)ov.id='usoAsk';
   let cat=cat0;
-  usoPessoalOculta(ov.querySelector('#pfUs'),us0.includes('pessoal'));
+  usoPessoalOculta(ov.querySelector('#pfUs'),us0.includes('pessoal'));bikeOpc(ov.querySelector('#pfV'),us0);
   ov.__fechar=OB?(()=>{}):(()=>fechaComPerda(ov,()=>{ov.remove();if(PF_SIM){PERFIL_MOT=PF_SIM.antes;PF_SIM=null}}));if(!OB)marcaPerda(ov);
   ov.addEventListener('mousedown',e=>{if(e.target===ov)ov.__fechar()});
   const rd=nm=>(ov.querySelector(`input[name=${nm}]:checked`)||{}).value||null,fecha=()=>{ov.remove();if(PF_SIM){PERFIL_MOT=PF_SIM.antes;PF_SIM=null}},err=t=>{ov.querySelector('#pfErr').textContent=t};
   const usosSel=()=>[...ov.querySelectorAll('input[name=pfU]:checked')].map(x=>x.value);
   ov.addEventListener('change',e=>{
-    if(e.target.name==='pfU'){usoPessoalOculta(ov.querySelector('#pfUs'),us0.includes('pessoal'));const t=usoTrabDe(usosSel());ov.querySelector('#pfEarBox').classList.toggle('hidden',!t);{const rb=ov.querySelector('#pfRegBox');if(rb)rb.classList.toggle('hidden',!t)}ov.querySelector('#pfVL').textContent=t?'Qual veículo você usa para trabalhar?':'Qual veículo você usa?';ov.querySelector('#pfSemBox').classList.toggle('hidden',t);ov.querySelector('#pfEarPBox').classList.toggle('hidden',t)}
+    if(e.target.name==='pfU'){usoPessoalOculta(ov.querySelector('#pfUs'),us0.includes('pessoal'));bikeOpc(ov.querySelector('#pfV'),usosSel());const t=usoTrabDe(usosSel());ov.querySelector('#pfEarBox').classList.toggle('hidden',!t);{const rb=ov.querySelector('#pfRegBox');if(rb)rb.classList.toggle('hidden',!t)}ov.querySelector('#pfVL').textContent=t?'Qual veículo você usa para trabalhar?':'Qual veículo você usa?';ov.querySelector('#pfSemBox').classList.toggle('hidden',t);ov.querySelector('#pfEarPBox').classList.toggle('hidden',t)}
     if(e.target.name==='pfE'||e.target.name==='pfEP'){const o=e.target.name==='pfE'?'pfEP':'pfE';ov.querySelectorAll(`input[name=${o}]`).forEach(x=>x.checked=x.value===e.target.value)} // as duas perguntas de EAR andam juntas
     if(e.target.name==='pfU'||e.target.name==='pfE'||e.target.id==='pfSem'){const t=usoTrabDe(usosSel());ov.querySelector('#pfCnh').classList.toggle('hidden',t?rd('pfE')==='sem_cnh':ov.querySelector('#pfSem').checked)}
     if(e.target.closest('#pfV')&&e.target.checked)ov.querySelectorAll('#pfV input').forEach(x=>{if(x!==e.target&&(e.target.value==='nenhum'||x.value==='nenhum'))x.checked=false})});
