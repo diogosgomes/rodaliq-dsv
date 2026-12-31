@@ -2995,10 +2995,21 @@ function proximasManut(){
 }
 // V101: Troca de óleo e Revisão — km atual (V139: última leitura informada), alerta por veículo e margem de 10% do intervalo (mínimo 100 km)
 // V137: avisos ao lançar hodômetro: lançamento repetido e hodômetro fora de ordem com as outras leituras. O aviso aparece uma vez; tocar em Salvar de novo confirma.
+// consumo impossível = erro de digitação no km ou nos litros. Híbrido plug-in, elétrico, bicicleta e "outro" ficam de fora
+const consLim=vn=>{const v=cfg().veiculos.find(x=>x.nome===vn);if(!v)return 0;const m=motorDe(vn);if(m==='eletrico'||usaRec(m))return 0;const t=v.tipo||'carro';return t==='carro'?35:t==='moto'?80:0};
+function consCiclo(o,ign){ // consumo do tanque que este abastecimento fecha, só quando passa do limite
+  const lim=consLim(o.veiculo);if(!lim||o.cat!=='Combustível'||o.cheio===false||!(+o.litros>0))return null;
+  const x0=ign?S.tb_custos.find(x=>x.id===ign):null;
+  if(x0&&x0.data===o.data&&x0.veiculo===o.veiculo&&(+x0.km||0)===(+o.km||0)&&(+x0.kmTrecho||0)===(+o.kmTrecho||0)&&(+x0.litros||0)===+o.litros)return null;
+  const L=S.tb_custos.filter(x=>x.id!==ign&&x.veiculo===o.veiculo&&x.cat==='Combustível'&&x.data&&(x.data<o.data||(x.data===o.data&&(!(+o.km>0)||(+x.km>0&&+x.km<+o.km))))).sort((a,b)=>a.data.localeCompare(b.data)||((+a.km||0)-(+b.km||0)));
+  let i=L.length-1;while(i>=0&&L[i].cheio===false)i--;if(i<0)return null;
+  const anc=L[i],acc=L.slice(i+1).concat(o);if(!acc.every(x=>+x.litros>0))return null;
+  const odo=+o.km>0&&+anc.km>0&&+o.km>+anc.km,km=odo?+o.km-+anc.km:(acc.every(x=>+x.kmTrecho>0)?sum(acc,x=>+x.kmTrecho):0),cons=km/sum(acc,x=>+x.litros);
+  return cons>lim?{cons,de:anc.data,odo}:null}
 function kmAvLanc(o,ign){
   const km=+o.km>0?+o.km:0,tr=(o.cat==='Combustível'&&+o.kmTrecho>0)?+o.kmTrecho:0;
   if(!(km||tr)||!o.veiculo||!o.data)return '';
-  const key=[o.veiculo,o.data,o.cat,km||('t'+tr)].join('|');
+  const key=[o.veiculo,o.data,o.cat,km||('t'+tr),+o.litros||0].join('|');
   if(UI.__kmAv===key){UI.__kmAv=null;return ''}
   const L=S.tb_custos.filter(x=>x.id!==ign&&x.veiculo===o.veiculo&&x.data);let msg='';
   if(L.find(x=>x.data===o.data&&x.cat===o.cat&&(km?+x.km===km:+x.kmTrecho===tr)))
@@ -3015,6 +3026,9 @@ function kmAvLanc(o,ign){
     if(!msg&&vk&&+vk.kmRef>km&&vk.kmRefData&&o.data>=vk.kmRefData&&!(ant&&+ant.km===km&&ant.data===o.data&&ant.veiculo===o.veiculo))
       msg='o '+(bikeOdo(o.veiculo)?'km':'hodômetro')+' informado ('+fmtNum(km)+' km) é menor que o do veículo ('+fmtNum(+vk.kmRef)+' km, de '+fmtBR(vk.kmRefData)+'). Confira o km.';
   }
+  const cs=msg.startsWith('já existe')?null:consCiclo(o,ign);
+  if(cs){const c=fmtNum(Math.round(cs.cons*10)/10)+' km/l desde o abastecimento de '+fmtD(cs.de);
+    msg=msg?msg+' Além disso, o consumo ficaria em '+c+'.':'com '+(cs.odo?'este hodômetro':'estes km')+', o consumo ficaria em '+c+'. Confira o km e os litros.'}
   if(!msg)return '';
   UI.__kmAv=key;return 'Atenção: '+msg+' Se estiver certo, toque em Salvar de novo.';
 }
@@ -9024,7 +9038,9 @@ const mvViagens=()=>cfg().viagens||[];
 function mvConsumo(veic){const L=S.tb_custos.filter(r=>r.veiculo===veic&&r.cat==='Combustível'&&+r.km>0&&+r.litros>0).sort((a,b)=>String(a.data).localeCompare(String(b.data))||a.km-b.km);
   if(L.length<2)return null;const km=+L[L.length-1].km-+L[0].km,lt=sum(L.slice(1),r=>+r.litros);return km>0&&lt>0?km/lt:null}
 function mvPrecoLitro(veic){const L=S.tb_custos.filter(r=>r.veiculo===veic&&r.cat==='Combustível'&&+r.litros>0&&+r.valor>0).sort((a,b)=>String(b.data).localeCompare(String(a.data)));return L.length?L[0].valor/L[0].litros:null}
-function mvCombEst(veic,km){const c=mvConsumo(veic),p=mvPrecoLitro(veic);return c&&p&&km>0?{lt:km/c,preco:p,cons:c,valor:km/c*p}:null}
+const consFora=veic=>{const c=mvConsumo(veic),m=consLim(veic);return c&&m&&c>m?c:0};
+const consForaTx=veic=>`Não foi possível estimar o combustível: o consumo calculado (${fmtNum(Math.round(consFora(veic)*10)/10)} km/l) está fora do normal. Confira os lançamentos ou digite o valor.`;
+function mvCombEst(veic,km){const c=mvConsumo(veic),p=mvPrecoLitro(veic);return c&&!consFora(veic)&&p&&km>0?{lt:km/c,preco:p,cons:c,valor:km/c*p}:null}
 function mvViagemTotal(v){const dk=mvDesgasteKm(v.veiculo),desg=v.desg!=null&&v.desg!==''?+v.desg:(dk&&v.km?dk*v.km:0),
     ce=v.status==='plan'&&(v.comb==null||v.comb==='')?mvCombEst(v.veiculo,+v.km):null,comb=ce?ce.valor:(+v.comb||0);
   return{desg,auto:!(v.desg!=null&&v.desg!==''),comb,ce,total:comb+(+v.ped||0)+(+v.outros||0)+desg}}
@@ -9077,8 +9093,8 @@ function formViagem(r,modo){
       const n=k=>parseBRL(f.g(k).value)||0,km=parseFloat(String(f.g('km').value).replace(/\./g,'').replace(',','.'))||0,dv=f.g('desg').value.trim(),cv=f.g('comb').value.trim(),pes=parseInt(f.g('pessoas').value)||0,
         T=mvViagemTotal({veiculo:f.g('veiculo').value,km,comb:cv===''?null:n('comb'),ped:n('ped'),outros:n('outros'),desg:dv===''?null:n('desg'),status:modo});
       const lP=modo==='feita'&&lancEl.querySelector('#vgLanc').checked,lC=modo==='feita'&&lancEl.querySelector('#vgLancC').checked,lancTot=(lP?n('ped')+n('outros'):0)+(lC?n('comb'):0),ceF=modo==='feita'&&est.on?mvCombEst(veic,km):null;
-      const linhaComb=modo==='feita'?(ceF?`Combustível estimado pelo seu consumo médio (${fmtNum(Math.round(ceF.cons*10)/10)} km/l) e pelo último abastecimento (${brl(ceF.preco)} por litro). É só uma estimativa: se souber o valor real, digite.`:cv===''?'Sem consumo médio ainda (faltam abastecimentos com litros e km): digite o combustível, se quiser.':''):modo==='plan'?(T.ce?`Combustível estimado: ${brl(T.ce.valor)} (${fmtNum(Math.round(T.ce.lt*10)/10)} litros × ${brl(T.ce.preco)} por litro, consumo médio de ${fmtNum(Math.round(T.ce.cons*10)/10)} km/l). Pode digitar outro valor.`:cv===''?'Sem consumo médio ainda (faltam abastecimentos com litros e km): digite o combustível.':''):'';
-      const semKm=!(km>0),espC=semKm&&cv===''&&(modo==='plan'||(est.auto&&!est.touched))&&!!(mvConsumo(veic)&&mvPrecoLitro(veic)),espD=semKm&&dv===''&&!!mvDesgasteKm(veic),
+      const linhaComb=modo==='feita'?(ceF?`Combustível estimado pelo seu consumo médio (${fmtNum(Math.round(ceF.cons*10)/10)} km/l) e pelo último abastecimento (${brl(ceF.preco)} por litro). É só uma estimativa: se souber o valor real, digite.`:cv===''?(consFora(veic)?consForaTx(veic):'Sem consumo médio ainda (faltam abastecimentos com litros e km): digite o combustível, se quiser.'):''):modo==='plan'?(T.ce?`Combustível estimado: ${brl(T.ce.valor)} (${fmtNum(Math.round(T.ce.lt*10)/10)} litros × ${brl(T.ce.preco)} por litro, consumo médio de ${fmtNum(Math.round(T.ce.cons*10)/10)} km/l). Pode digitar outro valor.`:cv===''?(consFora(veic)?consForaTx(veic):'Sem consumo médio ainda (faltam abastecimentos com litros e km): digite o combustível.'):''):'';
+      const semKm=!(km>0),espC=semKm&&cv===''&&(modo==='plan'||(est.auto&&!est.touched))&&!!(mvConsumo(veic)&&!consFora(veic)&&mvPrecoLitro(veic)),espD=semKm&&dv===''&&!!mvDesgasteKm(veic),
         pedeKm=espC||espD?'Digite a distância para o Rodaliq estimar '+[espC?'o combustível':'',espD?'o desgaste':''].filter(Boolean).join(' e ')+'.':'',linhaTx=[espC?'':linhaComb,pedeKm].filter(Boolean).join(' ');
       const linha=sc?(pedeKm||''):linhaTx;
       pv.innerHTML=`${modo==='plan'?'Custo total estimado':'Custo da viagem'}: <b>${brl(T.total)}</b>${km>0?' · '+brl(T.total/km)+' por km':''}${pes>1?`<br><b>${brl(T.total/pes)} por pessoa</b>`:''}${T.auto&&T.desg?mvAvisoIni(mvBike(f.g('veiculo').value)?null:(mvDesgBase(f.g('veiculo').value)||{}).km):''}<div class="small muted" style="font-weight:400;margin-top:2px">${linha?linha+' ':''}O custo soma ${sc?'':'combustível, pedágio, '}estacionamento, outros gastos e desgaste${T.desg?' ('+brl(T.desg)+(T.auto?', '+(mvBaseTx(mvDesgBase(f.g('veiculo').value))||'estimado'):'')+')':espD?'':' (sem desgaste estimado: digite um valor ou informe a depreciação)'}. ${modo==='plan'?'É só uma estimativa: nada entra em Custos.':lancTot>0?'Entram em Custos e no custo do mês: '+brl(lancTot)+'.':'Nada entra em Custos: a viagem fica só como registro.'}</div>`};
