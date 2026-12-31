@@ -3009,6 +3009,9 @@ function kmAvLanc(o,ign){
     if(a)msg='o '+(bikeOdo(o.veiculo)?'km':'hodômetro')+' informado ('+fmtNum(km)+' km) é menor que o de '+fmtBR(a.data)+' ('+fmtNum(+a.km)+' km), de data anterior. Confira o km e a data.';
     else if(b)msg='o '+(bikeOdo(o.veiculo)?'km':'hodômetro')+' informado ('+fmtNum(km)+' km) é maior que o de '+fmtBR(b.data)+' ('+fmtNum(+b.km)+' km), de data posterior. Confira o km e a data.';
     const vk=cfg().veiculos.find(y=>y.nome===o.veiculo),ant=ign?S.tb_custos.find(x=>x.id===ign):null;
+    // leitura de data anterior maior que o km informado no veículo depois: o hodômetro não anda para trás
+    if(!msg&&vk&&+vk.kmRef>0&&vk.kmRefData&&o.data<vk.kmRefData&&km>+vk.kmRef&&!(ant&&+ant.km===km&&ant.data===o.data&&ant.veiculo===o.veiculo))
+      msg='o '+(bikeOdo(o.veiculo)?'km':'hodômetro')+' informado ('+fmtNum(km)+' km) é maior que o do veículo ('+fmtNum(+vk.kmRef)+' km, de '+fmtBR(vk.kmRefData)+'), de data posterior. Confira o km e a data.';
     if(!msg&&vk&&+vk.kmRef>km&&vk.kmRefData&&o.data>=vk.kmRefData&&!(ant&&+ant.km===km&&ant.data===o.data&&ant.veiculo===o.veiculo))
       msg='o '+(bikeOdo(o.veiculo)?'km':'hodômetro')+' informado ('+fmtNum(km)+' km) é menor que o do veículo ('+fmtNum(+vk.kmRef)+' km, de '+fmtBR(vk.kmRefData)+'). Confira o km.';
   }
