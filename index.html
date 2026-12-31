@@ -8054,6 +8054,7 @@ function primeiroAcesso(auto,ini){
   const prox=()=>{if(passo<G.length-1){passo++;draw()}else fim()};
   ov.addEventListener('change',e=>{if(e.target.id==='obE')obVis();if(e.target.id==='obT'){const se=ov.querySelector('#obE');if(se){const t=e.target.value,at=se.value;se.innerHTML=motOpts(t,at);if(!se.value||se.selectedIndex<0)se.value=t==='bicicleta'?'semmotor':'flex'}obEx();obVis()}});
   ov.addEventListener('input',e=>{if(e.target.id==='obK'){const dg=e.target.value.replace(/\D/g,'');e.target.value=dg?fmtNum(+dg):''}});
+  ov.addEventListener('focusout',e=>{if(e.target.id==='obM'&&e.target.value.trim()!=='')e.target.value=brl(parseBRL(e.target.value),1)}); // a meta do Guia formata ao sair do campo, como em Metas e preferências
   draw();document.body.appendChild(ov);ov.__fechar=fim;
   ov.addEventListener('click',e=>{e.stopPropagation();const t=e.target;
     if(t.id==='obOk'){if(grava())prox()}else if(t.id==='obPular')prox();else if(t.id==='obVoltar'){passo--;draw()}else if(t.id==='obPularTudo')fim();
