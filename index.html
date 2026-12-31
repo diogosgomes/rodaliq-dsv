@@ -8228,12 +8228,12 @@ function agEventos(a,b){const out=[];
   return out}
 // itens automáticos: CNH, DARF, multas, despesas programadas (só leitura; abrem a aba certa)
 function agAuto(a,b){const out=[],hj=hoje();
-  const c=cfg().cnh;if(!foraBR()&&c&&c.validade&&c.validade>=a&&c.validade<=b)out.push({dia:c.validade,t:'🪪 CNH vence',tab:'cnh'});
+  const c=cfg().cnh;if(!foraBR()&&c&&c.validade&&c.validade>=a&&c.validade<=b)out.push({dia:c.validade,t:c.validade<hj?'🪪 CNH vencida':'🪪 CNH vence',tab:'cnh'});
   try{const ano=+mesAtual().slice(0,4);if(!recOff('impostos'))[ano-1,ano,ano+1].forEach(an=>linhasAno(an).forEach(l=>{if(l.darf>0&&!l.reg.pago&&l.venc>=a&&l.venc<=b)out.push({dia:l.venc,t:'🧾 DARF de '+mesNome(l.ym)+' · '+brl(l.darf),tab:'impostos'})}))}catch(e){}
   if(recVe('pessoal'))(cfg().lembretes||[]).forEach(l=>{if(!l.data)return;const nm='🔔 '+l.nome+(l.veiculo?' · '+l.veiculo:'');
     if(l.anual){for(let y=+a.slice(0,4);y<=+b.slice(0,4);y++){const d=y+l.data.slice(4);if(d>=l.data&&d>=a&&d<=b)out.push({dia:d,t:nm,tab:'meuveiculo'})}}
     else if(l.data>=a&&l.data<=b)out.push({dia:l.data,t:nm,tab:'meuveiculo'})}); // V165: lembretes cadastrados em Meu veículo
-  (semMultasV()?[]:S.tb_multas).filter(r=>!r.pagto&&dataIso(r.venc)&&r.venc>=a&&r.venc<=b).forEach(r=>out.push({dia:r.venc,t:'🚨 Multa vence · '+brl(r.vDesc??r.vOrig)+' · '+r.motivo,tab:'multas'}));
+  (semMultasV()?[]:S.tb_multas).filter(r=>!r.pagto&&dataIso(r.venc)&&r.venc>=a&&r.venc<=b).forEach(r=>out.push({dia:r.venc,t:(r.venc<hj?'🚨 Multa vencida · ':'🚨 Multa vence · ')+brl(r.vDesc??r.vOrig)+' · '+r.motivo,tab:'multas'}));
   if(!recOff('reservas'))reservas().forEach(r=>rvParc(r).forEach((p,k,A)=>{if(!p.pago&&p.venc>=a&&p.venc<=b)out.push({dia:p.venc,t:'📅 '+r.nome+(A.length>1?' ('+(k+1)+'/'+A.length+')':'')+' · '+brl(p.valor),tab:'reservas'})}));
   return out}
 function agDiaItens(a,b){return [...agEventos(a,b).map(e=>({dia:e.dia,hora:e.hora||'',t:agTxt(e)+(e.tipo==='aniversario'&&e.ano>0?' ('+e.ano+' anos)':''),id:e.id,obs:e.obs})),...agAuto(a,b)].sort((x,y)=>x.dia.localeCompare(y.dia)||String(x.hora||'99').localeCompare(String(y.hora||'99')))}
@@ -9142,7 +9142,7 @@ function mvLembretes(){
   if(recVe('reservas'))reservas().filter(r=>!rvQuitada(r)).forEach(r=>{const p=rvProx(r);if(!p||!p.venc)return;if(r.veiculo&&!mvFv({veiculo:r.veiculo}))return;const d=mvDiasAte(p.venc);if(d>90)return;L.push({ic:'📅',nome:r.nome,det:'Despesa programada · '+brl(p.valor),data:p.venc,dias:d,ord:d,auto:'reservas'})});
   // multa em aberto, vencida ou a vencer em até 10 dias (mesma regra da faixa de alerta)
   if(!semMultasV())S.tb_multas.filter(r=>!r.pagto&&dataIso(r.venc)).forEach(r=>{if(r.veiculo&&!mvFv({veiculo:r.veiculo}))return;const d=mvDiasAte(r.venc);if(d>10)return;L.push({ic:'🚨',nome:'Multa a pagar',det:[r.motivo,brl(r.vDesc||r.vOrig),r.veiculo].filter(Boolean).join(' · '),data:r.venc,dias:d,ord:d,auto:'multas'})});
-  const cn=cfg().cnh&&cfg().cnh.validade;if(cn&&!foraBR()){const d=mvDiasAte(cn);if(d<=120)L.push({ic:'🪪',nome:'CNH vence',det:'Renovação',data:cn,dias:d,ord:d,auto:'cnh'})}
+  const cn=cfg().cnh&&cfg().cnh.validade;if(cn&&!foraBR()){const d=mvDiasAte(cn);if(d<=120)L.push({ic:'🪪',nome:d<0?'CNH vencida':'CNH vence',det:'Renovação',data:cn,dias:d,ord:d,auto:'cnh'})}
   mvVeics().forEach(v=>{const cur=Math.max(0,...mvLeituras(v).map(x=>x.km));if(!cur)return;
     CATS_KM.forEach(cat=>{const u=S.tb_custos.filter(r=>r.veiculo===v&&r.cat===cat&&+r.proxKm>0).sort((a,b)=>b.data.localeCompare(a.data))[0];if(!u)return;
       const falta=u.proxKm-cur,lim=Math.max(500,(+u.interv||0)*0.1);if(falta>lim)return;
