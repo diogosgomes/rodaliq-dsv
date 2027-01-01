@@ -768,6 +768,12 @@ body.prtOn #view .bar i{background:repeating-linear-gradient(45deg,#000 0 3px,#f
 body.prtOn #view .cal .d{border:1px solid #777!important;background:#fff!important}
 body.prtOn #view table{width:100%;border-collapse:collapse}body.prtOn #view thead{display:table-header-group}body.prtOn #view tr{break-inside:avoid}
 body.prtOn #view th,body.prtOn #view td{border-bottom:1px solid #999!important}
+/* Multas no PDF: 9 colunas não cabiam na folha A4 e Valor, Vencimento e Pagamento saíam cortados */
+body.prtOn #view .tblwrap{overflow:visible!important}
+body.prtOn #view table:has([data-del^="tb_multas"]){font-size:9.5px}
+body.prtOn #view table:has([data-del^="tb_multas"]) :is(th,td){padding:4px 3px!important;white-space:normal!important;letter-spacing:0!important;font-size:inherit!important}
+body.prtOn #view table:has([data-del^="tb_multas"]) :is(th,td) :is(.small,.tag,b,div,span){font-size:inherit!important}
+body.prtOn #view table:has([data-del^="tb_multas"]) :is(td,th).r{white-space:nowrap!important}
 body.prtOn #view .grid.cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 body.prtOn #printHead{display:block;margin:0 0 10px;padding-bottom:8px;border-bottom:2px solid #000}
 body.prtOn #printHead .phTop{display:flex;align-items:center;gap:8px;font-size:11px}
@@ -2775,13 +2781,13 @@ function hojeBloco(){
 function monthPicker(min){const lock=!!min&&UI.mes<=min;return `<div class="mpick"${min?` data-min="${min}"`:''}><button data-mp="-1" aria-label="Mês anterior"${lock?' disabled':''}>‹</button><span>${mesNome(UI.mes)}</span><button data-mp="1" aria-label="Próximo mês">›</button></div>`}
 function veicPicker(){return `<select class="inp auto" id="vPick">${['Todos',...VEICS()].map(v=>`<option${v===UI.veic?' selected':''}>${v==='Todos'?'Todos os veículos':esc(v)}</option>`).join('')}</select>`}
 function kpi(l,v,s,cls=''){return `<div class="card kpi ${cls}"><div class="l">${moRot(l)}</div><div class="v num">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`}
-function groups(lista,{key,chave,cab,linha,vazio,todos}){
+function groups(lista,{key,chave,cab,linha,vazio,todos,corpo}){
   if(!lista.length)return `<div class="card empty">${vazio}</div>`;
   const g={};lista.forEach(r=>{const m=(r[key]||'0000-00').slice(0,7);(g[m]=g[m]||[]).push(r)});
   const meses=Object.keys(g).sort().reverse();
   if(UI.open[chave]===undefined)UI.open[chave]=g[mesAtual()]?mesAtual():null;
   return meses.map(m=>{const rows=g[m].sort((a,b)=>(b[key]||'').localeCompare(a[key]||''));const op=todos||UI.open[chave]===m;
-    return `<div class="mgroup"><div class="mhead" data-grp="${chave}" data-m="${m}"><span class="sg">${op?'−':'+'}</span><span class="t">${mesNome(m)}</span><span class="sp"></span>${cab(rows,m)}</div>${op?`<div class="mbody">${rows.map(linha).join('')}</div>`:''}</div>`}).join('');
+    return `<div class="mgroup"><div class="mhead" data-grp="${chave}" data-m="${m}"><span class="sg">${op?'−':'+'}</span><span class="t">${mesNome(m)}</span><span class="sp"></span>${cab(rows,m)}</div>${op?`<div class="mbody">${corpo?corpo(rows):rows.map(linha).join('')}</div>`:''}</div>`}).join('');
 }
 function cardSemMeta(ym){
   if(temMeta())return ym<mesAtual()?'<div class="note small" style="margin-bottom:12px">Este mês não tinha meta definida.</div>':'';
@@ -3287,10 +3293,14 @@ function vMultas(){
   </div>
   <div class="note" style="margin-bottom:12px">Os pontos ficam na CNH por <b>12 meses contados da data da infração</b> e expiram no dia seguinte a completar esse prazo. Limites de suspensão do CTB: 20 pontos (com 2+ gravíssimas), 30 (com 1 gravíssima) ou 40 (sem gravíssima); quem tem EAR na CNH fica no limite de 40.</div>`;
   if(!L.length)return (UI.voltaMultas?'<button type="button" class="voltaPill" data-mv="volta-multas" style="margin:0 0 8px">← Voltar ao Painel</button>':'')+h+'<div class="card empty">Nenhuma multa lançada.</div>';
-  h+=`${selo}<div class="card"><div class="tblwrap"><table class="tbl"><tr><th>Data da infração</th><th>Descrição da Infração</th><th>Veículo / Responsável</th><th class="r">Pontos</th><th>Pontos expiram em</th><th class="r">Valor</th><th>Vencimento</th><th>Pagamento</th><th></th></tr>
-  ${LT.map(r=>{const s=statusMulta(r);const d=s.exp?dias(s.exp):0;
+  const linhaM=r=>{const s=statusMulta(r);const d=s.exp?dias(s.exp):0;
     const val=!r.pontos?'<span class="tag g">sem pontos</span>':!s.exp?'—':s.ativa?`<b class="num">${fmtBR(s.exp)}</b><div><span class="tag a">⚠ ativos · ${d===1?'falta 1 dia':'faltam '+d+' dias'}</span></div>`:`<span class="num">${fmtBR(s.exp)}</span><div><span class="tag b">✓ expirados</span></div>`;
-    return `<tr${s.paga?'':` class="mAb" data-ed="tb_multas:${r.id}"`}><td class="num">${fmtBR(r.ocorr)}${r.hora?' às '+esc(r.hora):''}<div class="small muted">${esc(r.orgao||'')}${r.auto?' · '+esc(r.auto):''}</div>${r.notif?`<div class="small muted">notificação ${fmtBR(r.notif)}</div>`:''}</td><td>${esc(r.motivo||'')}${r.local?`<div class="small muted">${esc(r.local)}</div>`:''}${r.vaf?`<div class="small muted">${fmtNum(r.vaf)} km/h${r.vperm?' (permitida '+fmtNum(r.vperm)+')':''}</div>`:''}</td><td>${esc(r.veiculo)}${r.infrator?`<div class="small muted">${esc(r.infrator)}</div>`:''}</td><td class="r num">${r.pontos||'—'}</td><td>${val}</td><td class="r num" style="white-space:nowrap">${brl(r.vPago??r.vDesc??r.vOrig)}${r.vOrig&&r.vDesc?`<div class="small muted">multa ${brl(r.vOrig)}</div>`:''}</td><td class="num" style="white-space:nowrap">${r.venc?fmtBR(r.venc):r.vencRuim?'<span class="tag r">⚠ data inválida</span>':s.paga?'—':'<span class="tag g">sem vencimento</span>'}</td><td>${s.paga?`<span class="tag b">✓ paga ${fmtD(r.pagto)}</span>`:`<span class="tag ${r.venc&&r.venc<hj?'r':'a'}">${r.venc&&r.venc<hj?'🚨 vencida há '+(-dias(r.venc))+(dias(r.venc)===-1?' dia':' dias'):'⚠ a pagar'}</span><div><button type="button" class="btn sm sec" style="margin-top:6px" data-multapaga="${r.id}" title="Marcar como paga">✓ Paguei</button></div>`}</td><td style="white-space:nowrap"><button class="ib" data-ed="tb_multas:${r.id}" aria-label="Editar">✎</button> <button class="ib" data-del="tb_multas:${r.id}" aria-label="Excluir">🗑</button></td></tr>`}).join('')}</table></div></div>`;
+    return `<tr${s.paga?'':` class="mAb" data-ed="tb_multas:${r.id}"`}><td class="num">${fmtBR(r.ocorr)}${r.hora?' às '+esc(r.hora):''}<div class="small muted">${esc(r.orgao||'')}${r.auto?' · '+esc(r.auto):''}</div>${r.notif?`<div class="small muted">notificação ${fmtBR(r.notif)}</div>`:''}</td><td>${esc(r.motivo||'')}${r.local?`<div class="small muted">${esc(r.local)}</div>`:''}${r.vaf?`<div class="small muted">${fmtNum(r.vaf)} km/h${r.vperm?' (permitida '+fmtNum(r.vperm)+')':''}</div>`:''}</td><td>${esc(r.veiculo)}${r.infrator?`<div class="small muted">${esc(r.infrator)}</div>`:''}</td><td class="r num">${r.pontos||'—'}</td><td>${val}</td><td class="r num" style="white-space:nowrap">${brl(r.vPago??r.vDesc??r.vOrig)}${r.vOrig&&r.vDesc?`<div class="small muted">multa ${brl(r.vOrig)}</div>`:''}</td><td class="num" style="white-space:nowrap">${r.venc?fmtBR(r.venc):r.vencRuim?'<span class="tag r">⚠ data inválida</span>':s.paga?'—':'<span class="tag g">sem vencimento</span>'}</td><td>${s.paga?`<span class="tag b">✓ paga ${fmtD(r.pagto)}</span>`:`<span class="tag ${r.venc&&r.venc<hj?'r':'a'}">${r.venc&&r.venc<hj?'🚨 vencida há '+(-dias(r.venc))+(dias(r.venc)===-1?' dia':' dias'):'⚠ a pagar'}</span><div><button type="button" class="btn sm sec" style="margin-top:6px" data-multapaga="${r.id}" title="Marcar como paga">✓ Paguei</button></div>`}</td><td style="white-space:nowrap"><button class="ib" data-ed="tb_multas:${r.id}" aria-label="Editar">✎</button> <button class="ib" data-del="tb_multas:${r.id}" aria-label="Excluir">🗑</button></td></tr>`};
+  const tabM=rows=>`<div class="tblwrap"><table class="tbl"><tr><th>Data da infração</th><th>Descrição da Infração</th><th>Veículo / Responsável</th><th class="r">Pontos</th><th>Pontos expiram em</th><th class="r">Valor</th><th>Vencimento</th><th>Pagamento</th><th></th></tr>
+  ${rows.map(linhaM).join('')}</table></div>`;
+  // Lista separada pelo mês da infração (como em Custos). "Só em aberto" continua numa lista única, por vencimento
+  h+=UI.multaAb&&nAb?`${selo}<div class="card">${tabM(LT)}</div>`:groups(L,{key:'ocorr',chave:'multas',todos:!!UI.prtTodos,corpo:tabM,
+    cab:rows=>`<span class="small muted">${qtMultas(rows.length)}</span><b class="num">${brl(sum(rows,r=>r.vPago??r.vDesc??r.vOrig))}</b>`});
   h+=`<div class="note am small" style="margin-top:12px">\u26A0 ${TXT_SEM_ORGAO}</div>`;
   return (UI.voltaMultas?'<button type="button" class="voltaPill" data-mv="volta-multas" style="margin:0 0 8px">← Voltar ao Painel</button>':'')+h;
 }
@@ -9374,7 +9384,7 @@ function printTemDados(){
   if(UI.tab==='painel')return true;
   if(UI.tab==='meuveiculo')return doMes(todasDespesas(),UI.mes).some(r=>mvVeics().includes(r.veiculo));
   const v=document.getElementById('view');if(!v)return false;
-  return UI.tab==='multas'?!!v.querySelector('table.tbl td'):!!v.querySelector('.mhead[data-m="'+UI.mes+'"]')} // .mhead: o mês escolhido tem lançamentos (recolhido ou aberto; as linhas só existem no mês aberto)
+  return UI.tab==='multas'?!!v.querySelector('table.tbl td,.mhead[data-grp="multas"]'):!!v.querySelector('.mhead[data-m="'+UI.mes+'"]')} // .mhead: o mês escolhido tem lançamentos (recolhido ou aberto; as linhas só existem no mês aberto)
 function printBotao(){
   if(!printOk()||!printTemDados())return;const tb=document.querySelector('#view .toolbar');if(!tb)return;const pri=UI.tab==='painel';
   tb.insertAdjacentHTML('beforeend',`<button type="button" class="btn sm prtBtn${pri?' prtD':''}" data-print="1">🖨 Imprimir / salvar em PDF</button>`);
@@ -9382,9 +9392,11 @@ function printBotao(){
 function imprimirAba(){
   if(!printOk())return;
   // listas por mês: o PDF leva só o mês escolhido no seletor, aberto; a tela volta ao que estava depois de imprimir
-  const aberto={};document.querySelectorAll('#view .mhead[data-grp]').forEach(h=>{aberto[h.dataset.grp]=UI.open[h.dataset.grp]});
+  // Multas não tem seletor de mês: o PDF leva todas, com todos os meses abertos
+  const todasM=UI.tab==='multas';if(todasM){UI.prtTodos=true;render()}
+  const aberto={};if(!todasM)document.querySelectorAll('#view .mhead[data-grp]').forEach(h=>{aberto[h.dataset.grp]=UI.open[h.dataset.grp]});
   const chs=Object.keys(aberto);if(chs.length){chs.forEach(k=>{UI.open[k]=UI.mes});render()}
-  document.querySelectorAll('#view .mgroup').forEach(g=>{const h=g.querySelector('.mhead');if(h&&h.dataset.m!==UI.mes)g.classList.add('prtOutro')}); // PDF sem o título dos outros meses
+  if(!todasM)document.querySelectorAll('#view .mgroup').forEach(g=>{const h=g.querySelector('.mhead');if(h&&h.dataset.m!==UI.mes)g.classList.add('prtOutro')}); // PDF sem o título dos outros meses
   const aba=PRINT_ABAS[UI.tab],sub=(UI.sub||{})[UI.tab],mp=document.querySelector('#view .mpick span'),mes=mp?mp.textContent.trim():'',
     veic=UI.veic==='Todos'?'todos os veículos':UI.veic,pl=UI.tab==='corridas'&&(META_PLAT.includes(UI.corrPlat)||UI.corrPlat===OUTROS)?UI.corrPlat:'';
   const sb=(UI.tab==='corridas'||UI.tab==='ifood')?(sub==='repasses'?'Repasses semanais':'Diário'):'';
@@ -9398,7 +9410,7 @@ function imprimirAba(){
   const t0=document.title,tema0=document.documentElement.getAttribute('data-tema');
   document.title=pad(ag.getDate())+pad(ag.getMonth()+1)+String(ag.getFullYear()).slice(2)+'_'+pad(ag.getHours())+pad(ag.getMinutes())+'_Rodaliq_'+[aba,sb,mes||'todos os períodos',pl,veic].filter(Boolean).join(' ').replace(/[^\p{L}\p{N}]+/gu,'_').replace(/^_+|_+$/g,''); // ex.: 181226_2302_Rodaliq_Painel_Dezembro_2026_todos_os_veículos
   document.documentElement.setAttribute('data-tema','claro');document.body.classList.add('prtOn');
-  let feito=false;const fim=()=>{if(feito)return;feito=true;if(chs.length){chs.forEach(k=>{UI.open[k]=aberto[k]});render()}document.body.classList.remove('prtOn');document.title=t0;if(tema0)document.documentElement.setAttribute('data-tema',tema0);hd.remove();ft.remove();window.removeEventListener('afterprint',fim)};
+  let feito=false;const fim=()=>{if(feito)return;feito=true;if(chs.length){chs.forEach(k=>{UI.open[k]=aberto[k]});render()}if(todasM){UI.prtTodos=false;render()}document.body.classList.remove('prtOn');document.title=t0;if(tema0)document.documentElement.setAttribute('data-tema',tema0);hd.remove();ft.remove();window.removeEventListener('afterprint',fim)};
   window.addEventListener('afterprint',fim);setTimeout(()=>window.print(),60);setTimeout(fim,120000)}
 function render(){
   vigiaDesativacao(); // a cada tela desenhada (no máximo uma conferência a cada 5 s)
