@@ -509,7 +509,8 @@ body:has(#fabMenu:not(.hidden)) .ov{overflow:hidden!important}
 .menu,.fabMenu{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .fgrid .full{grid-column:1/-1}
-.kmBox{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:0 12px;padding:0 12px 12px;border-radius:12px;margin-top:12px;border:2px solid transparent}.kmBox.dest{border-color:var(--blue);background:var(--blueSoft)}.kmBox .kmTx{grid-column:1/-1;margin-top:10px;font-weight:600;color:var(--ink)}.kmBox .field.full{grid-column:1/-1}.kmBox .field.hidden{display:none}@media(max-width:520px){.kmBox{grid-template-columns:1fr}}
+.kmBox{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:0 12px;padding:0 12px 12px;border-radius:12px;margin-top:12px;border:2px solid transparent}.kmBox.dest{border-color:var(--blue);background:var(--blueSoft)}.kmBox .kmTx{grid-column:1/-1;margin-top:10px;font-weight:600;color:var(--ink)}.kmBox .field.full{grid-column:1/-1}
+.kmBox.dest [data-w=km] label,.kmBox.dest [data-w=kmT] label{color:var(--amberInk)}.kmBox .field.hidden{display:none}@media(max-width:520px){.kmBox{grid-template-columns:1fr}}
 .fgrid.fg2{grid-template-columns:1fr 1fr}.fgrid .secT{margin:12px 0 4px;padding-top:10px;border-top:1px solid var(--line);font-weight:700;font-size:13px;color:var(--ink)}.fgrid .secT:first-child{margin-top:4px;border-top:0;padding-top:0}
 @media(max-width:520px){.fgrid{grid-template-columns:1fr}}
 .mfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
@@ -2681,7 +2682,9 @@ function formCusto(r){
     Wk('kmModo').classList.toggle('hidden',!cb);Wk('km').classList.toggle('hidden',tr);Wk('kmT').classList.toggle('hidden',!tr);Wk('cheio').classList.toggle('hidden',!cb);
     const vz=cb&&!(tr?f.g('kmT').value.trim():f.g('km').value.trim());kb.classList.toggle('dest',cb);
     const el=vEletr(f.g('veiculo').value);kt.style.display=cb&&vz?'':'none';kt.textContent=el?'Informe o km na recarga para ver quantos km rodou com ela, o consumo e o custo por km.':'Informe o km no abastecimento para ver quantos km rodou com o combustível, o consumo e o custo por km.';
-    [...f.g('kmModo').options].forEach(o=>{if(o.value!=='Odômetro')o.textContent=el?'Km desde a última recarga':o.value});const lk=Wk('kmT').querySelector('label');if(lk)lk.textContent='Km rodados '+desdeAb(f.g('veiculo').value);
+    [...f.g('kmModo').options].forEach(o=>{if(o.value!=='Odômetro')o.textContent=el?'Km desde a última recarga':o.value});const lk=Wk('kmT').querySelector('label');if(lk)lk.textContent='Km rodados '+desdeAb(f.g('veiculo').value)+' (recomendado)';
+    // no abastecimento o km é recomendado (dá o consumo); nas demais categorias segue opcional
+    const lkm=Wk('km').querySelector('label');if(lkm)lkm.textContent='Km do veículo ('+(cb?'recomendado':'opcional')+')';
     const lc=Wk('cheio').querySelector('label');if(lc)lc.textContent=el?'Bateria':'Tanque';f.g('cheio').nextSibling.textContent=el?' Carregou até o fim':' Completou o tanque';const hc=f.ov.querySelector('#h_cheio');if(hc)hc.textContent=el?'Desmarque se carregou só uma parte. O consumo é calculado entre recargas até o fim.':'Desmarque se abasteceu só uma parte. O consumo é calculado entre abastecimentos com o tanque completo.';
     const h=f.ov.querySelector('#h_km');if(h){let t='';if(cb&&!tr){const u=ultKm(f.g('veiculo').value,f.g('data').value||hoje()),k=nI(f.g('km').value);if(u)t='Último km informado: '+fmtNum(u.km)+' em '+fmtBR(u.d)+(k>u.km?'. Rodados desde então: '+fmtNum(k-u.km)+' km':'')+'.'}if(mvBikeSem(f.g('veiculo').value))t='Total marcado no ciclocomputador, não o km de um passeio. Se não tiver, deixe em branco.';h.textContent=t}
     const h2=f.ov.querySelector('#h_kmT');if(h2)h2.textContent=tr?(el?'Do seu hodômetro parcial (trip), desde a recarga anterior.':'Do seu hodômetro parcial (trip), desde o abastecimento anterior.'):''};
