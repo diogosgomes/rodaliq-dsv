@@ -400,6 +400,7 @@ footer .lnk{font-size:12px;font-weight:500;color:var(--muted)}
 .prevT{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}.prevT th{text-align:right;font-weight:600;padding:2px 0}.prevT th:first-child,.prevT td:first-child{text-align:left}.prevT td{text-align:right;padding:3px 0;border-top:1px solid var(--line)}.prevT b{color:var(--ink)}
 .prevComo{margin-top:8px;padding:6px 8px;background:var(--blueSoft);border-radius:8px;font-size:11.5px;line-height:1.4;color:var(--ink)}
 .cmpM{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);line-height:1.5}.cmpM b{color:var(--ink)}.cmpM .neg b{color:var(--red)}.cmpM .pos b{color:var(--blue2)}
+.cmpA{line-height:1.5}.cmpA .neg b{color:var(--red)}.cmpA .pos b{color:var(--blue2)}
 .cmpBar{height:6px;background:var(--line);border-radius:9px;margin-top:6px;overflow:hidden}.cmpBar i{display:block;height:100%;background:var(--blue)}.cmpBar i.over{background:var(--red)}
 .novInfo{margin:0 0 8px}.novInfo .lnk{font-size:12px}.novInfo ul{margin:6px 0 0;padding:8px 10px 8px 24px;background:var(--blueSoft);border-radius:10px;font-size:12px;line-height:1.45;color:var(--ink)}.novInfo li{margin:2px 0}
 .btn.ivDelBtn{background:var(--red);border-color:var(--red);color:#fff}
@@ -2801,14 +2802,19 @@ function chartDias(ym,pa,pcr,pif){
   return s+`<div class="legend"><span><i style="background:#1f6feb"></i>${[...(uberOn()?['Corridas']:[]),...(ifoodOn()&&usoCat('ifood')?['Entregas']:[])].join(' + ')||'Ganhos'} (previsto batido)</span>${caronaOn()?'<span><i style="background:#9ec2ff;border:1px dashed #1f6feb"></i>Viagens e caronas (previsto batido)</span>':''}<span><i style="background:#f59e0b"></i>${[...(uberOn()?['Corridas']:[]),...(ifoodOn()&&usoCat('ifood')?['Entregas']:[])].join(' + ')||'Ganhos'} (abaixo)</span>${caronaOn()?'<span><i style="background:#fcd9a0;border:1px dashed #d98a00"></i>Viagens e caronas (abaixo)</span>':''}</div>`;
 }
 
-/* Custos do veículo: mês selecionado (até hoje, se for o atual) × mês anterior inteiro. Recalcula sempre a partir dos lançamentos. */
+/* Custos do veículo: primeiro o mês do filtro, embaixo o anterior (inteiro) como referência. Mês em andamento não diz
+   "a menos": só quanto do anterior já saiu. Os dois meses usam o mesmo recorte do número grande (despTrab: sem a parte pessoal). */
 function cmpMesPassado(ym,vAtual){
-  const pm=addMes(ym,-1),pc=custosMes(pm),pv=sum(pc,r=>r.valor),nome=mesNome(pm),curto=MESES[+pm.slice(5,7)-1].toLowerCase();
-  if(!pc.length)return `<div class="cmpM">${nome}: sem custos lançados</div>`;
-  const dif=Math.round((vAtual-pv)*100)/100,pct=pv>0?Math.round(vAtual/pv*100):null;
-  const txt=dif>0?`<span class="neg"><b>▲ ${brl(dif)} a mais</b></span>`:dif<0?`<span class="pos"><b>▼ ${brl(-dif)} a menos</b></span>`:'<b>= igual</b>';
-  return `<div class="cmpM">${nome}: <b>${brl(pv)}</b> · ${pc.length} ${pc.length===1?'lançamento':'lançamentos'}<br>${txt}${pct!=null?` · ${pct}% de ${curto}`:''}`+
-    (pct!=null?`<div class="cmpBar" role="img" aria-label="${pct}% de ${curto}"><i class="${pct>100?'over':''}" style="width:${Math.min(pct,100)}%"></i></div>`:'')+`</div>`;
+  const cur=mesAtual(),pm=addMes(ym,-1),pc=doMes(despTrab(),pm).filter(fVeic).filter(r=>+r.valor>0),pv=sum(pc,r=>r.valor);
+  const nm=a=>mesNome(a).split('/')[0],curto=nm(pm).toLowerCase(),andando=ym===cur,nome=nm(ym)+(andando?' até hoje':'');
+  if(!pc.length)return{nome,sel:'',ant:`<div class="cmpM">${mesNome(pm)}: sem custos lançados</div>`};
+  const dif=Math.round((vAtual-pv)*100)/100,pct=Math.round(vAtual/pv*100),mais=`<span class="neg"><b>▲ ${brl(dif)} a mais</b></span>`;
+  const bar=`<div class="cmpBar" role="img" aria-label="${pct}% de ${curto}"><i class="${dif>0?'over':''}" style="width:${Math.min(pct,100)}%"></i></div>`;
+  let sel='';
+  if(andando)sel=dif>0?`${mais} que ${curto} inteiro${bar}`:vAtual>0?`<b>${pct<1?'menos de 1':pct}%</b> do total de ${curto}${bar}`:'';
+  else if(ym<cur)sel=`${dif>0?mais:dif<0?`<span class="pos"><b>▼ ${brl(-dif)} a menos</b></span>`:'<b>= igual</b>'} · ${pct}% de ${curto}${bar}`;
+  return{nome,sel:sel?`<div class="cmpA">${sel}</div>`:'',
+    ant:`<div class="cmpM">${mesNome(pm)}${andando?' (mês inteiro)':''}: <b>${brl(pv)}</b> · ${pc.length} ${pc.length===1?'lançamento':'lançamentos'}</div>`};
 }
 /* ---------- telas ---------- */
 function faltaDias(o){
@@ -2886,7 +2892,7 @@ function vPainel(){
   ${blocoTanque(ym)}
   ${bloco('🧾 Despesas e resultado do mês',filtroTxt,`
     ${(()=>{const ce=cardsExtras(ym,G,vMeta,vCus,res,cus,pd,ehMesAtual,decorridos,n).split(/§1|§2/);return `<div class="grid cards pdTop">
-    ${(()=>{const mu=cus.filter(r=>r.virtual);return kpi('Custos do veículo',brl(vCus),(nl=>nl+(nl===1?' lançamento':' lançamentos'))(cus.filter(r=>+r.valor>0).length)+(mu.length&&!semMultasV()?'<br>inclui multas pagas '+brl(sum(mu,r=>r.valor)):'')+cmpMesPassado(ym,vCus)+(()=>{const f=foraUso(sum(custosMes(ym),r=>r.valor),vCus);return f?'<div id="pnCustos" style="margin-top:6px">'+avisoUso(f)+' <button class="lnk" data-mv="ir-mv-uso">Veja a divisão em '+esc(mvNome())+'</button></div>':''})())})()}
+    ${(()=>{const mu=cus.filter(r=>r.virtual),cm=cmpMesPassado(ym,vCus);return kpi('Custos do veículo',brl(vCus),(nl=>cm.nome+' · '+nl+(nl===1?' lançamento':' lançamentos'))(cus.filter(r=>+r.valor>0).length)+(mu.length&&!semMultasV()?'<br>inclui multas pagas '+brl(sum(mu,r=>r.valor)):'')+cm.sel+cm.ant+(()=>{const f=foraUso(sum(custosMes(ym),r=>r.valor),vCus);return f?'<div id="pnCustos" style="margin-top:6px">'+avisoUso(f)+' <button class="lnk" data-mv="ir-mv-uso">Veja a divisão em '+esc(mvNome())+'</button></div>':''})())})()}
     ${kpi('Resultado líquido',`<span class="${res>=0?'pos':'neg'}">${brl(res)}</span>`,'Ganhos'+(ifoodOn()?' (inclui entregas)':'')+(caronaOn()?' + viagens e caronas':'')+' − custos do veículo<br>'+brl(vMeta)+' (entradas do mês) − '+brl(vCus)+' (custos)','hl')}
     ${ce[0]}</div>${ce[1]}${ce[2]}`})()}
     ${(()=>{const cb=combMes(ym);let partes;if(G.fonte==='diário'){const c=doMes(S.tb_corridas,ym).filter(fVeic);partes=[...(uberOn()?porPlat(c.filter(fPlat),META_PLAT).filter(([,v],i)=>i<2||v):[]),...(ifoodOn()?[['Entregas',vIf]]:[]),...(caronaOn()?[['Viagens e caronas',vCar]]:[])]}else partes=[...(uberOn()?[['Corridas (repasses)',G.valor]]:[]),...(ifoodOn()?[['Entregas',vIf]]:[]),...(caronaOn()?[['Viagens e caronas',vCar]]:[])];
