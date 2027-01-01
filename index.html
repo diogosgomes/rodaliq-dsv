@@ -2803,18 +2803,19 @@ function chartDias(ym,pa,pcr,pif){
 }
 
 /* Custos do veículo: primeiro o mês do filtro, embaixo o anterior (inteiro) como referência. Mês em andamento não diz
-   "a menos": só quanto do anterior já saiu. Os dois meses usam o mesmo recorte do número grande (despTrab: sem a parte pessoal). */
+   "a menos": só quanto do anterior já saiu. Os dois meses usam o mesmo recorte do número grande (despTrab: sem a parte pessoal); a linha do anterior diz quanto ficou de fora. */
 function cmpMesPassado(ym,vAtual){
   const cur=mesAtual(),pm=addMes(ym,-1),pc=doMes(despTrab(),pm).filter(fVeic).filter(r=>+r.valor>0),pv=sum(pc,r=>r.valor);
   const nm=a=>mesNome(a).split('/')[0],curto=nm(pm).toLowerCase(),andando=ym===cur,nome=nm(ym)+(andando?' até hoje':'');
-  if(!pc.length)return{nome,sel:'',ant:`<div class="cmpM">${mesNome(pm)}: sem custos lançados</div>`};
+  const fora=foraUso(sum(doMes(todasDespesas(),pm).filter(fVeic),r=>r.valor),pv),tFora=fora?` · fora ${brl(fora)} de uso pessoal`:'';
+  if(!pc.length)return{nome,sel:'',ant:`<div class="cmpM">${mesNome(pm)}: ${fora?'sem custos de trabalho':'sem custos lançados'}${tFora}</div>`};
   const dif=Math.round((vAtual-pv)*100)/100,pct=Math.round(vAtual/pv*100),mais=`<span class="neg"><b>▲ ${brl(dif)} a mais</b></span>`;
   const bar=`<div class="cmpBar" role="img" aria-label="${pct}% de ${curto}"><i class="${dif>0?'over':''}" style="width:${Math.min(pct,100)}%"></i></div>`;
   let sel='';
   if(andando)sel=dif>0?`${mais} que ${curto} inteiro${bar}`:vAtual>0?`<b>${pct<1?'menos de 1':pct}%</b> do total de ${curto}${bar}`:'';
   else if(ym<cur)sel=`${dif>0?mais:dif<0?`<span class="pos"><b>▼ ${brl(-dif)} a menos</b></span>`:'<b>= igual</b>'} · ${pct}% de ${curto}${bar}`;
   return{nome,sel:sel?`<div class="cmpA">${sel}</div>`:'',
-    ant:`<div class="cmpM">${mesNome(pm)}${andando?' (mês inteiro)':''}: <b>${brl(pv)}</b> · ${pc.length} ${pc.length===1?'lançamento':'lançamentos'}</div>`};
+    ant:`<div class="cmpM">${mesNome(pm)}${andando?' (mês inteiro)':''}: <b>${brl(pv)}</b> · ${pc.length} ${pc.length===1?'lançamento':'lançamentos'}${tFora}</div>`};
 }
 /* ---------- telas ---------- */
 function faltaDias(o){
