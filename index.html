@@ -52,7 +52,7 @@ a{color:var(--blue)}
 .donoBtn{background:none;border:0;padding:4px;color:var(--muted);cursor:pointer;border-radius:10px;line-height:0}.donoBtn{display:inline-flex;align-items:center;gap:6px}.donoTx{font-size:12px;font-weight:600;line-height:1.1;text-align:left;max-width:92px}.donoBtn:hover{color:var(--ink);background:var(--card)}.donoW{animation:donoOnda 3.2s linear infinite}@keyframes donoOnda{from{transform:translateX(0)}to{transform:translateX(20px)}}@media (prefers-reduced-motion:reduce){.donoW{animation:none}}
 .brand .t1{font-weight:700;font-size:18px;letter-spacing:-.2px}
 .brand .t1 b{color:var(--blue)}
-.festas{margin:-2px 0 8px 52px;font-size:13px;font-weight:600;color:#b45309}
+.festas{margin:12px 0;text-align:center;font-size:13px;font-weight:600;color:#b45309}
 .brand .t1.wm{font-family:'Space Grotesk',Inter,sans-serif;font-size:24px;letter-spacing:-.02em;line-height:1.05}
 .idot{position:relative;display:inline-block}
 .idot::after{content:'';position:absolute;left:50%;top:.08em;width:.17em;height:.17em;border-radius:50%;background:var(--amber);transform:translateX(-50%)}
@@ -608,6 +608,7 @@ body.lpOn #login{display:none!important}
 #landing .lpBrand .t1{font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:24px;letter-spacing:-.02em;line-height:1.05;color:#fff}
 #landing .lpBrand .t1 b{color:#5b9bff}
 #landing .lpSl{font-size:11.5px;color:#9fb3d9;margin-top:2px}
+#landing .lpFestas{margin:-2px 0 8px;text-align:center;font-size:13px;font-weight:600;color:#ffcd5a}
 #landing h1{font-size:25px;line-height:1.25;font-weight:600;margin:0 0 12px}
 #landing .lpLead{font-size:15px;line-height:1.6;color:#c9d6ee;margin:0 0 12px}
 #landing .lpLead b{color:#fff;font-weight:700}
@@ -786,6 +787,7 @@ body.prtOn #printHead .phS{font-size:11px}
 <div id="landing" class="hidden" role="region" aria-label="Apresentação do Rodaliq">
   <div class="lpHero"><div class="lpIn">
     <div class="lpBrand"><span id="lpLogo"></span><div><div class="t1">roda<b>l<span class="idot">ı</span>q</b></div><div class="lpSl">Gestão para quem “roda”</div></div></div>
+    <div id="lpFestas" class="lpFestas hidden"></div>
     <h1>Ganhos e custos do seu veículo, num só lugar</h1>
     <p class="lpLead">Para quem roda por <b>aplicativo</b>, quem faz <b>entregas</b> e quem tem o veículo para <b>uso pessoal</b> e quer saber quanto ele custa.</p>
     <div class="lpGr"><svg viewBox="0 0 40 52" width="16" height="21" aria-hidden="true"><defs><clipPath id="lpCp"><path d="M7 4h26l-3 40a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z"/></clipPath></defs><g clip-path="url(#lpCp)"><path d="M-40 24q10-6 20 0t20 0 20 0 20 0V60H-40z" fill="#3B82F6"/></g><path d="M7 4h26l-3 40a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z" fill="none" stroke="#e6edf9" stroke-width="2.6" stroke-linejoin="round"/></svg><b>Gratuito</b>, com contribuição <b>voluntária</b>.</div>
@@ -1074,10 +1076,12 @@ const sum=(a,f)=>a.reduce((s,x)=>s+(+f(x)||0),0);
 function toast(msg,ms){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),ms||2600);return t}
 /* V155: gorro de Natal na logo e "Boas festas!" no login/convite, até 23:59 de 31/12/2026 (horário de Brasília); depois somem sozinhos */
 const natalOn=()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date())<='2026-12-31'}catch(e){return new Date()<new Date('2027-01-01T03:00:00Z')}};
+/* "Feliz 2027!" na página inicial e no login/criar conta/convite, de 01/01 até 23:59 de 10/01/2027 (horário de Brasília); depois some sozinho */
+const anoNovoOn=()=>{try{const d=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date());return d>='2027-01-01'&&d<='2027-01-10'}catch(e){const n=new Date();return n>=new Date('2027-01-01T03:00:00Z')&&n<new Date('2027-01-11T03:00:00Z')}};
 const GORRO='<g transform="rotate(-16 36 10)"><path d="M6 12 C8 -10 26 -26 52 -24 C66 -23 74 -14 72 -4 C64 -10 56 -4 52 12 Z" fill="#d62828" stroke="#7a1010" stroke-width="2" stroke-linejoin="round"/><rect x="0" y="8" width="62" height="17" rx="8.5" fill="#fff" stroke="#c9d3e6" stroke-width="2"/><circle cx="72" cy="-4" r="9" fill="#fff" stroke="#c9d3e6" stroke-width="2"/></g>';
 function logoSVG(sz,gorro){const g=gorro&&natalOn();return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" aria-hidden="true"${g?' style="overflow:visible"':''}><rect width="100" height="100" rx="24" fill="#1f6feb"/><path d="M22 66 A28 28 0 0 1 78 66" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M50 66 L67 45" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="66" r="7.5" fill="#f59e0b"/><path d="M22 82 H78" stroke="#bfd4ff" stroke-width="4" stroke-dasharray="9 7" stroke-linecap="round"/>${g?GORRO:''}</svg>`}
 function emblemaSVG(w){return `<svg width="${w}" height="${Math.round(w*1.15)}" viewBox="0 0 200 230" role="img" aria-label="Emblema Rodaliq"><path d="M100 6 L186 34 V112 C186 168 148 204 100 224 C52 204 14 168 14 112 V34 Z" fill="#14213d"/><path d="M100 18 L174 42 V112 C174 160 142 192 100 210 C58 192 26 160 26 112 V42 Z" fill="none" stroke="#1f6feb" stroke-width="4"/><g transform="translate(50 34)"><path d="M22 66 A28 28 0 0 1 78 66" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M50 66 L67 45" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="66" r="7.5" fill="#f59e0b"/><path d="M22 82 H78" stroke="#bfd4ff" stroke-width="4" stroke-dasharray="9 7" stroke-linecap="round"/></g><text x="100" y="148" text-anchor="middle" font-family="Space Grotesk, Inter, sans-serif" font-weight="700" font-size="30" letter-spacing="2" fill="#fff">RODALIQ</text><rect x="72" y="162" width="56" height="6" rx="3" fill="#f59e0b"/><text x="100" y="180" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="8" letter-spacing="0.6" fill="#bfd4ff">GESTÃO PARA</text><text x="100" y="191" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="8" letter-spacing="0.6" fill="#bfd4ff">QUEM “RODA”</text></svg>`}
-$('#logoL').innerHTML=logoSVG(40,1);{const e=$('#lpLogo');if(e)e.innerHTML=logoSVG(38,1)}$('#seloLogin').innerHTML=emblemaSVG(64);$('#logoH').innerHTML=logoSVG(34,1);{const f=$('#festas');if(f&&natalOn())f.classList.remove('hidden')}
+$('#logoL').innerHTML=logoSVG(40,1);{const e=$('#lpLogo');if(e)e.innerHTML=logoSVG(38,1)}$('#seloLogin').innerHTML=emblemaSVG(64);$('#logoH').innerHTML=logoSVG(34,1);{const f=$('#festas');if(f&&natalOn())f.classList.remove('hidden');if(anoNovoOn()){const t='🎆 Feliz 2027! Boas estradas.',l=$('#lpFestas');[f,l].forEach(e=>{if(e){e.textContent=t;e.classList.remove('hidden')}})}}
 
 
 /* proteção leve (seleção e cópia continuam livres) */
