@@ -2807,7 +2807,7 @@ function chartDias(ym,pa,pcr,pif){
 function cmpMesPassado(ym,vAtual){
   const cur=mesAtual(),pm=addMes(ym,-1),pc=doMes(despTrab(),pm).filter(fVeic).filter(r=>+r.valor>0),pv=sum(pc,r=>r.valor);
   const nm=a=>mesNome(a).split('/')[0],curto=nm(pm).toLowerCase(),andando=ym===cur,nome=nm(ym)+(andando?' até hoje':'');
-  const fora=foraUso(sum(doMes(todasDespesas(),pm).filter(fVeic),r=>r.valor),pv),tFora=fora?` · fora ${brl(fora)} de uso pessoal`:'';
+  const fora=foraUso(sum(doMes(todasDespesas(),pm).filter(fVeic),r=>r.valor),pv),tFora=fora?` · fora ${brl(fora)} de uso pessoal ou família`:'';
   if(!pc.length)return{nome,sel:'',ant:`<div class="cmpM">${mesNome(pm)}: ${fora?'sem custos de trabalho':'sem custos lançados'}${tFora}</div>`};
   const dif=Math.round((vAtual-pv)*100)/100,pct=Math.round(vAtual/pv*100),mais=`<span class="neg"><b>▲ ${brl(dif)} a mais</b></span>`;
   const bar=`<div class="cmpBar" role="img" aria-label="${pct}% de ${curto}"><i class="${dif>0?'over':''}" style="width:${Math.min(pct,100)}%"></i></div>`;
@@ -2872,6 +2872,9 @@ function vPainel(){
     let ent=0;const meses=new Set([...corVis(),...repVis()].filter(f).map(r=>r.data.slice(0,7)));
     ['u','i'].forEach(g=>{const ehI=x=>g==='i'?fIfood(x):fPlat(x);meses.forEach(m=>{const c=corVis().filter(r=>f(r)&&ehI(r)&&r.data.startsWith(m));ent+=c.length?sum(c,r=>r.valor):sum(repVis().filter(r=>f(r)&&ehI(r)&&r.data.startsWith(m)),r=>r.valor)})});
     const cr=sum(carVis().filter(f),r=>r.valor),k=sum(despTrab().filter(f),r=>r.valor);return{v,ent,cr,k,s:ent+cr-k}}).filter(x=>x.ent||x.cr||x.k);
+  // as duas tabelas somam só o trabalho: avisam quanto ficou de fora, como os cartões
+  const nUso=f=>f?`<div class="small muted" style="margin-top:6px">${avisoUso(f)}</div>`:'';
+  const f6=foraUso(sum(hist,h=>sum(custosMes(h.m),r=>r.valor)),sum(hist,h=>h.k)),fcb=foraUso(sum(todasDespesas().filter(r=>cb.some(x=>x.v.nome===r.veiculo)),r=>r.valor),sum(cb,x=>x.k));
   const T=totaisGerais();
   const filtroTxt=mesNome(ym)+' · '+(UI.veic==='Todos'?'todos os veículos':UI.veic);
   return `${avisoPerfil()}${cardPassos()}
@@ -2913,9 +2916,9 @@ function vPainel(){
   <div class="card" style="margin-bottom:12px"><h2>Ganho por dia</h2>${diasTrab?chartDias(ym,pa,pcr,pif):'<div class="empty">Este mês ainda não tem dias lançados. Os ganhos acima vêm dos repasses semanais.</div>'}</div>
   <div class="grid two">
     <div class="card"><h2>Últimos 6 meses</h2><div class="tblwrap"><table class="tbl num"><tr><th>Mês</th><th class="r">Apps</th>${caronaOn()?'<th class="r">Viagens e caronas</th>':''}<th class="r">Custos</th><th class="r">Resultado</th></tr>
-      ${hist.map(h=>`<tr><td>${mesCurto(h.m)}</td><td class="r">${brl(h.g.valor+h.fi,1)}</td>${caronaOn()?`<td class="r">${brl(h.c,1)}</td>`:''}<td class="r">${brl(h.k,1)}</td><td class="r ${h.r>=0?'pos':'neg'}"><b>${brl(h.r,1)}</b></td></tr>`).join('')}</table></div></div>
+      ${hist.map(h=>`<tr><td>${mesCurto(h.m)}</td><td class="r">${brl(h.g.valor+h.fi,1)}</td>${caronaOn()?`<td class="r">${brl(h.c,1)}</td>`:''}<td class="r">${brl(h.k,1)}</td><td class="r ${h.r>=0?'pos':'neg'}"><b>${brl(h.r,1)}</b></td></tr>`).join('')}</table></div>${nUso(f6)}</div>
     <div class="card"><h2>Custo-benefício por veículo</h2><div class="small muted" style="margin-bottom:6px">Tudo o que já foi lançado (não depende do mês nem do filtro).</div><div class="tblwrap"><table class="tbl num"><tr><th>Veículo</th><th class="r">Apps</th>${caronaOn()?'<th class="r">Viagens e caronas</th>':''}<th class="r">Custos</th><th class="r">Saldo</th></tr>
-      ${cb.map(x=>`<tr><td><b>${esc(x.v.nome)}</b>${x.v.desde?`<div class="small muted">desde ${fmtBR(x.v.desde)}</div>`:''}</td><td class="r">${brl(x.ent,1)}</td>${caronaOn()?`<td class="r">${brl(x.cr,1)}</td>`:''}<td class="r">${brl(x.k,1)}</td><td class="r ${x.s>=0?'pos':'neg'}"><b>${brl(x.s,1)}</b></td></tr>`).join('')||`<tr><td colspan="${caronaOn()?5:4}" class="muted">Sem lançamentos.</td></tr>`}</table></div></div>
+      ${cb.map(x=>`<tr><td><b>${esc(x.v.nome)}</b>${x.v.desde?`<div class="small muted">desde ${fmtBR(x.v.desde)}</div>`:''}</td><td class="r">${brl(x.ent,1)}</td>${caronaOn()?`<td class="r">${brl(x.cr,1)}</td>`:''}<td class="r">${brl(x.k,1)}</td><td class="r ${x.s>=0?'pos':'neg'}"><b>${brl(x.s,1)}</b></td></tr>`).join('')||`<tr><td colspan="${caronaOn()?5:4}" class="muted">Sem lançamentos.</td></tr>`}</table></div>${nUso(fcb)}</div>
   </div>`;
 }
 const combMes=ym=>r2(sum(custosMes(ym).filter(r=>r.cat==='Combustível'),r=>r.valor));
