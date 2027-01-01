@@ -443,6 +443,7 @@ html[data-tema="escuro"] .tbl tr.tot td{background:#1A2640}
 /* V152: a plataforma das entregas aparece escrita, com borda contínua (iFood) ou tracejada (99Food): não depende de cor */
 .tag.pEnt{background:transparent;border:2px solid var(--ink);color:var(--ink)}.tag.pEnt.dash{border-style:dashed}
 html[data-tema="escuro"] .tag.g{background:#26334F;color:#C9D3E6}
+.tag.tst{background:var(--ink);color:var(--card);border:2px solid var(--ink)}body.prtOn #view .tag.tst{color:#000!important}
 html[data-tema="escuro"] .note{color:#C9D8F2}
 html[data-tema="escuro"] .ib:hover,html[data-tema="escuro"] .chip:hover{background:#1F2D4D}
 html[data-tema="escuro"] .toast{background:#E8EEF8;color:#0B1222}
@@ -6036,6 +6037,7 @@ function admRelLiga(box){
 }
 /* ---------- V48: aba 🛡 Admin (só administradores) ---------- */
 const ADMIN_MASTER='rodaliq.app@gmail.com';
+const ehContaTeste=e=>new RegExp('^(rodaliq\\.app|'+ADMIN_MASTER.split('@')[0]+')\\+[^@]+@gmail\\.com$','i').test(String(e||'').trim()); // etiqueta Teste em Usuários ativos
 let SOU_MASTER=false,MASTER_IDS=new Set();
 const ehMasterReal=()=>invProd()?(SOU_MASTER||String(LOGADO||'').toLowerCase()===ADMIN_MASTER):true; // no HMO o cadastro de admin é simulado
 const ehPrincipalReal=()=>invProd()?String(LOGADO||'').toLowerCase()===ADMIN_MASTER:true; // V101: a aba Masters é só do admin supremo
@@ -7191,7 +7193,8 @@ async function montaAdmin(){const box=$('#admBox');if(!box)return;const sub=UI.a
       sub2=exc?'Excluído em '+admData(u.excluido_em):(invProd()&&!ehAdm(u)?'Último lançamento: '+(INAT[u.user_id]?admData(INAT[u.user_id]):'nenhum'):'Último uso: '+admData(u.ultimo_uso)),
       ini=String(nm||u.email||'?').trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
     const tagD=dsAna?`<span class="tag r">${dsAna.motivo===EXC_ANA?'Desativada para análise':'Acesso desativado'}</span>`:'';
-    return `<div class="uCard uCp"><button type="button" class="uHd" aria-expanded="false"><span class="uAv" aria-hidden="true">${FOTOS[u.user_id]?`<img alt="" src="${FOTOS[u.user_id]}">`:esc(ini)}</span><span class="uNm"><b>${esc(nm||u.email||'(sem e-mail)')}</b><small>${esc(sub2)}</small>${PFMAP?`<span class="uUso">${usoEtqs(pfNorm(PFMAP[u.user_id]))}${tagP}${tagS}${tagD}</span>`:''}</span><span class="uTg">${PFMAP?'':tagP+tagS+tagD}</span><span class="uCv" aria-hidden="true">▾</span></button><div class="uDt"><div class="uLin">${esc(u.email||'(sem e-mail)')}${c?` · 💬 ${esc(invFmtPhone(c.whatsapp))}${invUfOf(c.whatsapp)?' · '+esc(invUfOf(c.whatsapp)):''}`:' · sem pedido de convite com este e-mail'}</div>
+    const tagT=!exc&&ehContaTeste(u.email)?'<span class="tag tst">Teste</span>':'';
+    return `<div class="uCard uCp"><button type="button" class="uHd" aria-expanded="false"><span class="uAv" aria-hidden="true">${FOTOS[u.user_id]?`<img alt="" src="${FOTOS[u.user_id]}">`:esc(ini)}</span><span class="uNm"><b>${esc(nm||u.email||'(sem e-mail)')}</b><small>${esc(sub2)}</small>${PFMAP?`<span class="uUso">${usoEtqs(pfNorm(PFMAP[u.user_id]))}${tagT}${tagP}${tagS}${tagD}</span>`:''}</span><span class="uTg">${PFMAP?'':tagT+tagP+tagS+tagD}</span><span class="uCv" aria-hidden="true">▾</span></button><div class="uDt"><div class="uLin">${esc(u.email||'(sem e-mail)')}${c?` · 💬 ${esc(invFmtPhone(c.whatsapp))}${invUfOf(c.whatsapp)?' · '+esc(invUfOf(c.whatsapp)):''}`:' · sem pedido de convite com este e-mail'}</div>
       ${!exc&&invProd()&&!ehAdm(u)?(()=>{const d=inatDias(u,INAT),t=INAT[u.user_id];return `<div class="uLin">Último lançamento: <b>${t?admData(t):'nenhum'}</b> · ${d} ${d===1?'dia':'dias'} sem lançar${d>=INAT_DIAS?' <span class="tag r">inativo</span>':d>=INAT_DIAS-INAT_AVISO?' <span class="tag a">avisar</span>':''}</div>`})():''}
       ${PFMAP?(()=>{const n=pfNorm(PFMAP[u.user_id]),at=pfAtencao(n);return `<div class="uLin">🪪 Perfil: <b>${esc(pfResumo(n))}</b>${at.length?` · <span class="tag a">⚠ ${esc(at.join('; '))}</span>`:''}</div>`})():''}
       <div class="uLin">Cadastro: ${admData(u.criado_em)}${exc?` · <b>Excluído em ${admData(u.excluido_em)}</b>`:` · Último login: ${admData(u.ultimo_login)} · Último uso: ${admData(u.ultimo_uso)}`}</div>
