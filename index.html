@@ -6364,6 +6364,7 @@ const AUTO_DEF=[{k:'cadastro',nome:'Cadastro público por e-mail e senha',desc:'
 AUTO_DEF.push({k:'push',nome:'Avisos no celular (push)',get desc(){return 'Quando chega um pedido que precisa de você (convite, exclusão, senha, correção de dados, recado, contribuição'+(recVe('parceiros')?' ou candidatura de parceiro':'')+'), o app manda um aviso curto para o seu celular, mesmo com o app fechado. Só o admin supremo recebe. O aviso não traz dados da pessoa.'},nota:{manual:'Manual: nenhum aviso é enviado. Os pedidos continuam aparecendo só dentro do app.',sim:'Simulação: nada é enviado; o registro abaixo anota o aviso que teria saído.',auto:'Automático: cada novo pedido envia um aviso ao(s) aparelho(s) ativado(s) em Opções › Avisos neste aparelho.'}});
 const AUTO_MODOS=[['manual','Manual'],['sim','Simulação'],['auto','Automático']];
 const autoModo=k=>{const a=AJU.auto||{};return a.geral==='off'?'manual':(a[k]||'manual')};
+const loteUmClique=()=>invProd()&&autoModo('convite')==='auto';
 async function autoLogListar(){
   if(!invProd())return (await DB.collection('autolog').get()).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
   const {data,error}=await DB.from('tb_auto_log').select('*').order('ts',{ascending:false}).limit(200);if(error)throw error;return data||[]}
@@ -7419,16 +7420,35 @@ const invWaLink=r=>'https://wa.me/'+r.whatsapp+'?text='+encodeURIComponent(`Olá
 // ---------- V81: criar a conta a partir do pedido de convite ----------
 // Uma senha diferente por pessoa: senha unica e mais segura do que um padrao
 // previsivel circulando no WhatsApp. Ela aparece uma vez so, no painel de resultado.
-async function invCriarContas(pedidos){
+// Ritmo da criação em lote no modo de 1 clique (cada conta manda um e-mail pelo Supabase): 25 por lote,
+// 5 minutos entre lotes e 50 contas por hora, contando as criadas uma a uma. Vale por aparelho.
+const LOTE_MAX=25,LOTE_ESPERA=5*6e4,LOTE_HORA=50,LOTE_CHAVE='rdq.loteConv';
+const loteHist=()=>{try{const h=JSON.parse(localStorage.getItem(LOTE_CHAVE)||'[]');return Array.isArray(h)?h:[]}catch(e){return window.__LOTE_MEM||[]}};
+const loteGrava=h=>{window.__LOTE_MEM=h;try{localStorage.setItem(LOTE_CHAVE,JSON.stringify(h))}catch(e){}};
+function loteRegistra(n,lote,quando){const agora=Date.now(),h=loteHist().filter(x=>agora-x.t<36e5&&x.t!==quando);h.push({t:agora,n,l:lote?1:0});loteGrava(h);return agora}
+function loteCalc(hist,agora,novos){
+  const h=hist.filter(x=>agora-x.t<36e5).sort((a,b)=>a.t-b.t),soma=h.reduce((s,x)=>s+x.n,0);
+  let livre=0;h.forEach(x=>{if(x.l)livre=Math.max(livre,x.t+LOTE_ESPERA)});
+  if(soma>=LOTE_HORA){let s=soma;for(const x of h){s-=x.n;if(s<LOTE_HORA){livre=Math.max(livre,x.t+36e5);break}}}
+  const soltas=h.filter(x=>!x.l&&agora-x.t<LOTE_ESPERA),nSoltas=soltas.reduce((s,x)=>s+x.n,0); // o Supabase aceita cerca de 30 a cada 5 min
+  if(nSoltas>=30)livre=Math.max(livre,soltas[0].t+LOTE_ESPERA);
+  if(livre>agora)return {espera:Math.ceil((livre-agora)/6e4),qtd:0};
+  return {espera:0,qtd:Math.max(0,Math.min(LOTE_MAX,novos,LOTE_HORA-soma,30-nSoltas))}}
+const loteFalta=m=>m===1?'Falta 1 minuto para o próximo lote.':`Faltam ${m} minutos para o próximo lote.`;
+const loteRotulo=r=>r.espera?`⏳ Próximo lote em ${r.espera} min`:`✓ Criar ${r.qtd} ${r.qtd===1?'conta':'contas'}`;
+let LOTE_TM=null;
+async function invCriarContas(pedidos,emLote){
   const itens=pedidos.map(r=>({pedido:r.id,senha:geraSenha(),_r:r}));
   let res;
   if(invProd()&&autoModo('convite')==='auto'){ // V112: convite com 1 clique (sem senha provisória)
     const {data,error}=await DB.rpc('rodaliq_convite_enviar',{p_pedidos:pedidos.map(r=>r.id)});if(error)throw error;
     res=[];
+    const nCriadas=(data||[]).filter(d=>d.ok).length,marca=nCriadas?loteRegistra(nCriadas,emLote):0;
     for(const d of (data||[])){const r=pedidos.find(x=>x.id===d.pedido)||{};let ok=!!d.ok,erro=d.erro;
       if(ok){try{const tkA=await tsToken();const e=await DB.auth.resetPasswordForEmail(String(r.email||d.email).trim().toLowerCase(),{redirectTo:location.origin+location.pathname,captchaToken:tkA});if(e.error)throw e.error;await invSetStatus(r.id,'avisado');r.status='avisado';autoRegistra('convite')}
         catch(er){ok=false;erro='Conta criada, mas o e-mail não saiu ('+String((er&&er.message)||'erro').slice(0,60)+'). Use “Pedidos de senha” ou gere o acesso de novo.'}}
       res.push({r,senha:null,ok,erro,enviado:ok})}
+    if(marca)loteRegistra(nCriadas,emLote,marca); // os 5 minutos contam a partir do último e-mail
     audit('Criacao de contas','Admin',`${res.filter(x=>x.ok).length} convite(s) enviado(s) por e-mail · ${res.filter(x=>!x.ok).length} falha(s)`);
     return res}
   if(invProd()){
@@ -7547,8 +7567,11 @@ async function openInvitesModal(host){ // V48: com host, a tela é montada dentr
     // V81: criar em lote só aparece na aba Novos, e só para o admin principal
     const novos=list.filter(x=>inTab(x,'novo'));
     const lote=ov.querySelector('#ivLote');
+    const rl=loteUmClique()?loteCalc(loteHist(),Date.now(),novos.length):null;
     if(lote)lote.innerHTML=(filter==='novo'&&!busca&&novos.length&&ehMaster())
-      ? `<div class="note small" style="margin-bottom:10px"><b>${novos.length} pedido(s) aguardando.</b> Criar a conta leva segundos; avisar cada pessoa, não. Por isso o app cria todas de uma vez e deixa a lista de quem falta avisar na aba 📣 A avisar.<div style="margin-top:8px"><button type="button" class="btn sm" id="ivLoteBtn">✓ Criar as contas dos ${novos.length} novos</button></div></div>`
+      ? (rl
+        ? `<div class="note small" style="margin-bottom:10px"><b>${novos.length} pedido(s) aguardando.</b> O app cria até ${LOTE_MAX} por vez e envia o e-mail “Criar minha senha”. Espere 5 minutos entre um lote e outro.<div style="margin-top:8px"><button type="button" class="btn sm" id="ivLoteBtn">${loteRotulo(rl)}</button></div></div>`
+        : `<div class="note small" style="margin-bottom:10px"><b>${novos.length} pedido(s) aguardando.</b> Criar a conta leva segundos; avisar cada pessoa, não. Por isso o app cria todas de uma vez e deixa a lista de quem falta avisar na aba 📣 A avisar.<div style="margin-top:8px"><button type="button" class="btn sm" id="ivLoteBtn">✓ Criar as contas dos ${Math.min(novos.length,50)} novos</button></div></div>`)
       : '';
     tabs.innerHTML=[['novo','Novos'],['convidado','📣 A avisar'],['avisado','Avisados'],['recusado','Recusados'],['arquivado','Arquivados'],['todos','Todos'],['lixeira','🗑 Lixeira']].map(([k,t])=>`<button type="button" data-t="${k}" class="chip${!busca&&filter===k?' on':''}">${t} (${cnt(k)})</button>`).join('');
     const items0=busca?list.filter(match):list.filter(x=>inTab(x,filter));
@@ -7599,15 +7622,21 @@ async function openInvitesModal(host){ // V48: com host, a tela é montada dentr
     if(n){calM+=+n.dataset.n;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}calSel=null;drawCal()}
     else if(d){const v=+d.dataset.d;calSel=calSel===v?null:v;drawCal()}});
   search.addEventListener('input',()=>{q=search.value;draw()});
-  ov.addEventListener('click',async e=>{const b=e.target.closest('#ivLoteBtn');if(!b)return;
-    const novos=list.filter(x=>inTab(x,'novo'));
+  ov.querySelector('#ivLote').addEventListener('click',async e=>{const b=e.target.closest('#ivLoteBtn');if(!b)return;
+    const umClique=loteUmClique(),todos=list.filter(x=>inTab(x,'novo')).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)); // os mais antigos primeiro
+    if(!todos.length)return;
+    let qtd=50;
+    if(umClique){const r=loteCalc(loteHist(),Date.now(),todos.length);if(r.espera){toast(loteFalta(r.espera));draw();return}qtd=r.qtd}
+    const novos=todos.slice(0,qtd);
     if(!novos.length)return;
-    if(!await confirma(`Criar a conta de <b>${novos.length} pessoa(s)</b>, cada uma com a sua própria senha provisória?<br><br>As senhas aparecem uma vez só, na tela seguinte. Quem já tiver conta é apenas pulado.`,'Criar '+novos.length+' conta(s)'))return;
+    if(!await confirma(umClique?`Criar a conta de <b>${novos.length} pessoa(s)</b> e enviar a cada uma o e-mail <b>Criar minha senha</b>?`:`Criar a conta de <b>${novos.length} pessoa(s)</b>, cada uma com a sua própria senha provisória?<br><br>As senhas aparecem uma vez só, na tela seguinte. Quem já tiver conta é apenas pulado.`,'Criar '+novos.length+' conta(s)'))return;
     b.disabled=true;b.textContent='Criando…';
-    try{const res=await invCriarContas(novos);invResultado(res,()=>{draw();atualizaSino()})}
+    try{const res=await invCriarContas(novos,true);invResultado(res,()=>{draw();atualizaSino()})}
     catch(ex){toast('Não foi possível criar: '+((ex&&ex.message)||ex))}
     finally{b.disabled=false}
     invCache=list;draw()});
+  clearInterval(LOTE_TM);LOTE_TM=setInterval(()=>{const b=ov.querySelector('#ivLoteBtn');if(!ov.isConnected){clearInterval(LOTE_TM);return}
+    if(!b||b.disabled||!loteUmClique())return;const t=loteRotulo(loteCalc(loteHist(),Date.now(),list.filter(x=>inTab(x,'novo')).length));if(b.textContent!==t)b.textContent=t},10000);
   ov.querySelector('#ivPf').addEventListener('click',e=>{const b=e.target.closest('[data-pf]'),x=e.target.closest('[data-pfx]');if(x){pfSel.clear();draw();return}if(b){const k=b.dataset.pf;pfSel.has(k)?pfSel.delete(k):pfSel.add(k);draw()}});
   tabs.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){filter=b.dataset.t;q='';search.value='';draw()}});
   body.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;
