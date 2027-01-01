@@ -7656,7 +7656,9 @@ async function openInvitesModal(host){ // V48: com host, a tela é montada dentr
         PF_SIM={nome:r.name,antes:PERFIL_MOT};PERFIL_MOT=r.cnh_ear?{trabalha:r.motorista,tipo_trabalho:r.tipo_trabalho||null,cnh_ear:r.cnh_ear,cnh_categoria:r.cnh_categoria||null,cnh_carro:!!r.cnh_carro,cnh_moto:!!r.cnh_moto,veiculos:r.veiculos||[],regime:r.regime||null,origem:'convite'}:null;formCnh();return}
       if(a==='criar'){
         if(!ehMaster()){toast('Só o admin supremo cria contas.');return}
-        if(CRIANDO)return;CRIANDO=true;try{
+        if(CRIANDO)return;
+        if(loteUmClique()){const w=loteCalc(loteHist(),Date.now(),1);if(w.espera){toast(loteFalta(w.espera));return}} // mesma trava do lote (25 em 5 min, 50 por hora)
+        CRIANDO=true;try{
         if(!await confirma(invProd()&&autoModo('convite')==='auto'?`Criar a conta de <b>${esc(r.name)}</b> (${esc(r.email)}) e enviar o e-mail <b>Criar minha senha</b>?<br><br>A pessoa cria a própria senha pelo link (válido por 24 horas). Não há senha provisória.`:`Criar a conta de <b>${esc(r.name)}</b> (${esc(r.email)}) com uma senha provisória?<br><br>A senha aparece uma vez só, na tela seguinte.`,'Criar conta'))return;
         b.disabled=true;b.textContent='Criando…';
         try{const res=await invCriarContas([r]);invResultado(res,()=>{draw();atualizaSino()})}
