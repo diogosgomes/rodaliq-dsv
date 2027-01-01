@@ -9121,7 +9121,7 @@ function formViagem(r,modo){
   modo=modo||(r.status==='plan'?'plan':'feita');
   const troca=novo||r.status==='plan'; // viagem feita que já existe não volta a ser simulação
   // V149: lançar em Custos separado para (pedágio, estacionamento e outros) e (combustível); combustível já estimado
-  const est={on:!!r.combEst,touched:false,auto:novo},logaAbast=v=>S.tb_custos.some(c=>c.veiculo===v&&c.cat==='Combustível');
+  const est={on:!!r.combEst,touched:false,auto:novo||(r.status==='plan'&&(r.comb==null||r.comb===''))},logaAbast=v=>S.tb_custos.some(c=>c.veiculo===v&&c.cat==='Combustível');
   const lcs=mvCustosLanc(r).map(id=>S.tb_custos.find(c=>c.id===id)),inicial=novo||!!r.marcar||r.status==='plan';
   const defP=inicial?true:lcs.some(c=>c&&c.cat!=='Combustível'),defC=inicial?!logaAbast(r.veiculo):lcs.some(c=>c&&c.cat==='Combustível');let cMan=false;
   const semComb=vn=>{const v=cfg().veiculos.find(x=>x.nome===vn);return !!v&&bikeSemKm(v)&&!(r.comb>0&&r.veiculo===vn)};
@@ -9135,7 +9135,7 @@ function formViagem(r,modo){
       if(modo==='feita'&&String(o.data)>hoje())return 'Uma viagem feita não pode ter data futura. Use “Vou fazer (simular)”.';
       const lancP=modo==='feita'&&!!(f.ov.querySelector('#vgLanc')&&f.ov.querySelector('#vgLanc').checked),lancC=modo==='feita'&&!!(f.ov.querySelector('#vgLancC')&&f.ov.querySelector('#vgLancC').checked),lanc=lancP||lancC,uso=usoCod(o.uso)==='pessoal'?'pessoal':'familia';
       const obs=String(o.obs||'').trim().slice(0,300);
-      const l=cfg().viagens||(cfg().viagens=[]),reg={id:r.id||uid('vg'),nome,...(obs?{obs}:{}),data:o.data,veiculo:o.veiculo,km:o.km,comb:modo==='plan'&&o.comb==null?null:(o.comb||0),ped:o.ped||0,outros:o.outros||0,pessoas:o.pessoas>0?o.pessoas:null,desg:o.desg==null?null:o.desg,status:modo,usoLanc:uso,...(est.on&&o.comb>0?{combEst:true}:{})},i=l.findIndex(x=>x.id===reg.id);
+      const l=cfg().viagens||(cfg().viagens=[]),reg={id:r.id||uid('vg'),nome,...(obs?{obs}:{}),data:o.data,veiculo:o.veiculo,km:o.km,comb:modo==='plan'&&(o.comb==null||est.on)?null:(o.comb||0),ped:o.ped||0,outros:o.outros||0,pessoas:o.pessoas>0?o.pessoas:null,desg:o.desg==null?null:o.desg,status:modo,usoLanc:uso,...(modo==='feita'&&est.on&&o.comb>0?{combEst:true}:{})},i=l.findIndex(x=>x.id===reg.id);
       if(modo==='feita'){mvCustosLanc(r).forEach(id=>remover('tb_custos',id));reg.custoIds=[];
         if(lanc){const base={data:o.data,veiculo:o.veiculo,uso,obs:'Viagem: '+nome};
           [['Combustível',reg.comb,'Combustível da viagem'+(reg.combEst?' (estimado)':''),lancC],['Estacionamento',reg.ped,semComb(o.veiculo)?'Estacionamento da viagem':'Pedágio e estacionamento da viagem',lancP],['Outros',reg.outros,'Outros gastos da viagem',lancP]].forEach(([cat,v,desc,on])=>{if(on&&v>0){const id=uid('k');reg.custoIds.push(id);upsert('tb_custos',Object.assign({id,cat,valor:v,desc:desc+' · '+nome},base))}})}}
@@ -9144,6 +9144,7 @@ function formViagem(r,modo){
     onDel:r.id?async()=>{await viagemApagaCustos(r);cfg().viagens=mvViagens().filter(x=>x.id!==r.id);salvar('tb_config');render()}:null});
   try{const mod=f.ov.querySelector('.modal'),fg=mod.querySelector('.fgrid'),W=k=>mod.querySelector('[data-w='+k+']'),h2=mod.querySelector('h2'),sub=mod.querySelector('form>.small.muted'),sv=mod.querySelector('button[type=submit]');
     const sw=document.createElement('div');sw.className='full';fg.insertBefore(sw,W('nome'));
+    const ntEst=document.createElement('div');ntEst.className='small muted hidden vgEst';ntEst.textContent='Estimado pelo seu consumo. Pode trocar.';W('comb').appendChild(ntEst);
     const lancEl=document.createElement('div');lancEl.className='full';lancEl.innerHTML=`<div style="background:var(--amberSoft,#fff4dc);color:var(--amberInk,#8a5200);border:1px solid var(--amber,#e0b64a);border-radius:10px;padding:10px;display:grid;gap:10px"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="vgLanc" ${defP?'checked':''} style="width:20px;height:20px;margin-top:2px"><span><b id="vgPedT">Lançar pedágio, estacionamento e outros em Custos</b><br><span class="small" style="color:inherit">São gastos que você pagou de verdade: entram em Custos com o “Uso do gasto” escolhido, sem digitar duas vezes.</span></span></label><label id="vgCombL" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="vgLancC" ${defC?'checked':''} style="width:20px;height:20px;margin-top:2px"><span><b>Lançar também o combustível em Custos</b><br><span class="small" style="color:inherit" id="vgCTx"></span></span></label><div id="vgIrAbBox" style="padding-left:28px"><button type="button" class="btn sec sm" id="vgIrAb">＋ Lançar abastecimento agora</button></div><div class="small" style="color:inherit">O desgaste do veículo (manutenção e depreciação, estimados por km) entra no custo da viagem, mas é só uma estimativa e não vai para Custos.</div></div>`;fg.insertBefore(lancEl,W('desg'));
     const pv=document.createElement('div');pv.className='full small';pv.style.cssText='font-weight:600;background:var(--blueSoft,#eef4ff);border-radius:10px;padding:10px';fg.appendChild(pv);
     const calc=()=>{const veic=f.g('veiculo').value,kmv=parseFloat(String(f.g('km').value).replace(/\./g,'').replace(',','.'))||0;
@@ -9151,11 +9152,12 @@ function formViagem(r,modo){
       if(sc){f.g('comb').value='';est.on=false;lancEl.querySelector('#vgLancC').checked=false}
       const lbP=W('ped').querySelector('label');if(lbP)lbP.textContent=moRot(sc?'Estacionamento (R$)':'Pedágio e estacionamento (R$)');
       lancEl.querySelector('#vgPedT').textContent=sc?'Lançar estacionamento e outros em Custos':'Lançar pedágio, estacionamento e outros em Custos';
-      if(modo==='feita'&&est.auto&&!est.touched){const ce0=mvCombEst(veic,kmv),elc=f.g('comb');if(ce0){elc.value=brl(ce0.valor,1);est.on=true}else if(est.on){elc.value='';est.on=false}}
+      if(est.auto&&!est.touched){const ce0=sc?null:mvCombEst(veic,kmv),elc=f.g('comb');if(ce0){elc.value=brl(ce0.valor,1);est.on=true}else if(est.on){elc.value='';est.on=false}}
+      ntEst.classList.toggle('hidden',!est.on);
       const vE=motorDe(veic)==='eletrico',vPl=vE?'as recargas':'os abastecimentos',vUn=vE?'a recarga que repõe a bateria':'o abastecimento que repõe o tanque',vEs=vE?'essa recarga':'esse abastecimento',cTx=lancEl.querySelector('#vgCTx');
       if(cTx){const h=logaAbast(veic)?'Se você lança '+vPl+' deste veículo em Custos, o combustível desta viagem já entra n'+vUn+' (confira se seus lançamentos de combustível estão atualizados). Marcando aqui, ele conta duas vezes. Marque só se não for lançar '+vEs+'.':'Se você não lança '+vPl+' deste veículo em Custos, nada mais vai registrar o combustível desta viagem: marque para ele entrar no custo do mês. Se passar a lançar '+vPl+', deixe desmarcado.';if(cTx.innerHTML!==h)cTx.innerHTML=h;const bAb=lancEl.querySelector('#vgIrAb');if(bAb)bAb.textContent='＋ Lançar '+(vE?'recarga':'abastecimento')+' agora'}
       const n=k=>parseBRL(f.g(k).value)||0,km=parseFloat(String(f.g('km').value).replace(/\./g,'').replace(',','.'))||0,dv=f.g('desg').value.trim(),cv=f.g('comb').value.trim(),pes=parseInt(f.g('pessoas').value)||0,
-        T=mvViagemTotal({veiculo:f.g('veiculo').value,km,comb:cv===''?null:n('comb'),ped:n('ped'),outros:n('outros'),desg:dv===''?null:n('desg'),status:modo});
+        T=mvViagemTotal({veiculo:f.g('veiculo').value,km,comb:cv===''||(modo==='plan'&&est.on)?null:n('comb'),ped:n('ped'),outros:n('outros'),desg:dv===''?null:n('desg'),status:modo});
       const lP=modo==='feita'&&lancEl.querySelector('#vgLanc').checked,lC=modo==='feita'&&lancEl.querySelector('#vgLancC').checked,lancTot=(lP?n('ped')+n('outros'):0)+(lC?n('comb'):0),ceF=modo==='feita'&&est.on?mvCombEst(veic,km):null;
       const linhaComb=modo==='feita'?(ceF?`Combustível estimado${ceF.ini?' (estimativa inicial)':''} pelo seu consumo médio (${fmtNum(Math.round(ceF.cons*10)/10)} km/l) e pelo último abastecimento (${brl(ceF.preco)} por litro). É só uma estimativa: se souber o valor real, digite.`:cv===''?(consFora(veic)?consForaTx(veic):semEstTx(veic)):''):modo==='plan'?(T.ce?`Combustível estimado${T.ce.ini?' (estimativa inicial)':''}: ${brl(T.ce.valor)} (${fmtNum(Math.round(T.ce.lt*10)/10)} litros × ${brl(T.ce.preco)} por litro, consumo médio de ${fmtNum(Math.round(T.ce.cons*10)/10)} km/l). Pode digitar outro valor.`:cv===''?(consFora(veic)?consForaTx(veic):semEstTx(veic)):''):'';
       const semKm=!(km>0),espC=semKm&&cv===''&&(modo==='plan'||(est.auto&&!est.touched))&&!!(mvConsumo(veic)&&!consFora(veic)&&mvPrecoLitro(veic)),espD=semKm&&dv===''&&!!mvDesgasteKm(veic),
@@ -9171,6 +9173,8 @@ function formViagem(r,modo){
       if(sv)sv.textContent=modo==='plan'?'Salvar como viagem planejada':'Salvar';calc()};
     sw.addEventListener('click',e=>{const b=e.target.closest('[data-md]');if(!b)return;modo=b.dataset.md;pinta()});
     fg.addEventListener('input',e=>{if(e.target===f.g('comb')){est.touched=true;est.on=false}});
+    // campo apagado: ao sair dele, a estimativa volta
+    f.g('comb').addEventListener('blur',()=>{if(f.g('comb').value.trim()===''){est.touched=false;est.auto=true;calc()}});
     lancEl.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#vgIrAb');if(!a)return;e.preventDefault();
       formCusto({data:'',cat:'Combustível',veiculo:f.g('veiculo').value,combustivel:''});const ovC=[...document.querySelectorAll('.ov')].pop();if(!ovC||ovC===f.ov)return;
       const mo2=new MutationObserver(()=>{if(!document.body.contains(ovC)){mo2.disconnect();if(!cMan&&inicial)lancEl.querySelector('#vgLancC').checked=!logaAbast(f.g('veiculo').value);calc()}});mo2.observe(document.body,{childList:true})});
