@@ -50,10 +50,11 @@ a{color:var(--blue)}
 .loginCard{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:28px;width:100%;max-width:380px}
 .brand{display:flex;align-items:center;gap:10px}
 .donoBtn{background:none;border:0;padding:4px;color:var(--muted);cursor:pointer;border-radius:10px;line-height:0}.donoBtn{display:inline-flex;align-items:center;gap:6px}.donoTx{font-size:12px;font-weight:600;line-height:1.1;text-align:left;max-width:92px}.donoBtn:hover{color:var(--ink);background:var(--card)}
-/* o copo visível sem disputar a tela: só um contorno âmbar fino; estreito para caber ao lado do logo em 360px */
-#donoBtn{min-height:42px;padding:2px 6px 2px 5px;gap:4px;border:1.5px solid var(--amber);border-radius:999px;color:var(--ink)}
-#donoBtn svg{width:20px;height:28px}
-#donoBtn .donoTx{font-size:11.5px;font-weight:600;max-width:87px}.donoW{animation:donoOnda 3.2s linear infinite}@keyframes donoOnda{from{transform:translateX(0)}to{transform:translateX(20px)}}@media (prefers-reduced-motion:reduce){.donoW{animation:none}}
+/* o copo visível sem disputar a tela nem com o logo: contorno âmbar fino e pequeno; o ::after mantém a área de toque */
+#donoBtn{position:relative;min-height:32px;padding:1px 9px 1px 7px;gap:4px;border:1.5px solid var(--amber);border-radius:999px;color:var(--ink)}
+#donoBtn::after{content:'';position:absolute;inset:-6px -2px}
+#donoBtn svg{width:15px;height:20px}
+#donoBtn .donoTx{font-size:10.5px;font-weight:600;max-width:82px}.donoW{animation:donoOnda 3.2s linear infinite}@keyframes donoOnda{from{transform:translateX(0)}to{transform:translateX(20px)}}@media (prefers-reduced-motion:reduce){.donoW{animation:none}}
 .brand .t1{font-weight:700;font-size:18px;letter-spacing:-.2px}
 .brand .t1 b{color:var(--blue)}
 .festas{margin:12px 0;text-align:center;font-size:13px;font-weight:600;color:#b45309}
