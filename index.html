@@ -398,7 +398,8 @@ html[data-tema="escuro"] .ivOk{color:#4ADE80}
 .kpi .dica{margin-top:6px;padding:6px 8px;background:var(--amberSoft);color:var(--amberInk);border-radius:8px;font-size:11.5px;line-height:1.4}
 .lnk{display:inline;width:auto;border:0;background:none;color:var(--blue);padding:0;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 footer .lnk{font-size:12px;font-weight:500;color:var(--muted)}
-.convIg{display:flex;align-items:center;gap:10px;padding:12px 14px;margin:0 0 14px;border-radius:14px;background:color-mix(in srgb,var(--blue) 8%,var(--card));border:1px solid color-mix(in srgb,var(--blue) 35%,var(--card))}.convIg>svg{color:var(--blue);flex:none}.convIg .ct{flex:1 1 0;min-width:0;display:flex;flex-direction:column}.convIg a.btn{text-decoration:none;white-space:nowrap;flex:none}.convIg .cx{background:none;border:0;color:var(--muted);font-size:18px;min-width:36px;min-height:36px;flex:none;cursor:pointer}@media print{.convIg{display:none!important}}
+.passosIg{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);color:var(--ink);font-size:14px}.passosIg .lnk{font-size:14px}
+.menu a.mIg{display:flex;align-items:center;gap:8px;margin:4px 0;padding:9px 10px;border-radius:10px;color:var(--ink);text-decoration:none;background:color-mix(in srgb,var(--blue) 8%,var(--card));border:1px solid color-mix(in srgb,var(--blue) 35%,var(--card))}.menu a.mIg svg{color:var(--blue);flex:none}
 .lgIg{display:inline-flex;align-items:center;gap:5px;margin-top:10px;color:var(--muted);text-decoration:none}.lgIg:hover,.lgIg:focus-visible{color:#2f6df6}#login:has(#fLogin.hidden) .lgIg{display:none}
 .kpi .lnk{margin-top:6px;font-size:12px;display:inline-block}
 .kpi.wide{grid-column:1/-1}.prevT td{white-space:nowrap}
@@ -982,6 +983,7 @@ body.prtOn #printHead .phS{font-size:11px}
         <button data-m="parc" class="hidden">🤝 Parceiros do Rodaliq</button>
         <div class="sep"></div>
         <button data-m="falar" class="hidden">✉️ Falar com o Rodaliq<span class="mCount hidden" id="falarN"></span></button>
+        <a class="mIg" id="mIg" href="https://www.instagram.com/rodaliq.app/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg><b>Instagram do Rodaliq</b></a>
         <div class="small muted hidden" id="optVer" style="padding:6px 12px 4px">Rodaliq <b id="optVerN"></b></div>
       </div>
     </div>
@@ -1051,7 +1053,7 @@ body.prtOn #printHead .phS{font-size:11px}
 
 <script>
 "use strict";
-const VERSAO='V176';
+const VERSAO='V175';
 /* ---------- utilidades ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2858,13 +2860,6 @@ function cardHoje(o){
   const lMes=bat?'✓ Hoje você fez o necessário para fechar o mês ('+brl(alvo)+')':'Para fechar o mês, hoje: <b>'+brl(alvo)+'</b>'+(h>0?' · faltam '+brl(alvo-h):'');
   const linhas=igual?[lPrev]:bat&&bp?[alvo>p?lMes:lPrev]:[lPrev,lMes];
   return kpi('Hoje',brl(h),linhas.join('<br>')+partes+lnk+`<div class="bar${bat?'':' am'}"><i style="width:${alvo?Math.min(100,h/alvo*100):100}%"></i></div>`,'hl')}
-/* V176: convite discreto para o Instagram no Painel; fechado no ✕, não volta neste aparelho */
-const CONV_IG='rq_conv_ig';
-function conviteIg(){
-  try{if(localStorage.getItem(CONV_IG))return''}catch(e){}
-  return `<div class="convIg" id="convIg"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg><div class="ct"><b>Siga o Rodaliq no Instagram</b><span class="small muted">Novidades do app por lá.</span></div><a class="btn sm" href="https://www.instagram.com/rodaliq.app/" target="_blank" rel="noopener noreferrer">Ver perfil</a><button type="button" class="cx" data-conv-ig="x" aria-label="Fechar o convite" title="Fechar">✕</button></div>`;
-}
-document.addEventListener('click',e=>{if(!e.target.closest('[data-conv-ig]'))return;try{localStorage.setItem(CONV_IG,'1')}catch(x){}const c=document.getElementById('convIg');if(c)c.remove()});
 function vPainel(){
   {const g=mesGuard();if(g)return g}
   const ym=UI.mes,G=ganhosMes(ym),car=caronaMes(ym),cus=doMes(despTrab(),ym).filter(fVeic),MT=(migraMeta(),metaDe(ym)),meta=MT.p,IF=ifoodMes(ym),pif=porDiaIf(ym);
@@ -2920,7 +2915,6 @@ function vPainel(){
     ${ehMesAtual?cardHoje({metaMes,vMeta,hojeV,alvoHoje,plano:meta,faltaMes,futuros,folgaHoje,hojeNoPlano,partes:legJunta(appsHoje>0?legParte('corridas',appsHoje,'Corridas '):'',carHoje>0?legParte('carona',carHoje,'Viagens e caronas '):'',(pif[hj]||0)>0?legParte('ifood',pif[hj],'Entregas '):'')}):''}
     ${kpi('Meta do mês'+(ym<mesAtual()?' 🔒 encerrado':''),brl(vMeta)+' <span class="small muted">/ '+brl(metaMes)+'</span>',(ym<mesAtual()?(vMeta>=metaMes-0.005?'✓ Bateu · passou '+brl(Math.max(0,vMeta-metaMes)):'✗ Não bateu · faltaram '+brl(faltaMes))+'<br>':(vMeta>=metaMes-0.005?'✓ Meta do mês batida'+(vMeta-metaMes>0.005?' · passou '+brl(vMeta-metaMes):'')+'<br>'+(ehMesAtual&&futuros?`<div class="folga">↪ Você pode folgar ${futuros===1?'<b class="dest">o dia</b> que resta':'os <b class="dest">'+futuros+' dias</b> que restam'}${hojeNoPlano&&!folgaHoje&&!(hojeV>0)?' depois de hoje':''}</div>`:''):'Faltam '+brl(faltaMes)+(restam&&ehMesAtual?`${faltaDias({restam,necDia,futuros,hojeV,alvoHoje,emHoje:hojeNoPlano&&!folgaHoje})}${diasFolgaMes>0?`<div class="folga">↪ Você tem <b class="dest">${diasFolgaMes} ${diasFolgaMes===1?'folga':'folgas'}</b> sem sair do plano</div>`:necDia>meta+0.005?'<div class="folga">↪ Sem folga: o mês está abaixo do previsto</div>':''}`:'<br>')))+(MT.alt?`<div class="folga">✎ Meta alterada em ${fmtD(MT.alt.em)} (era ${brl(MT.alt.era)})</div>`:'')+legJunta(legParte('corridas',G.valor,'Corridas '),legParte('carona',vCar,'Viagens e caronas '),legParte('ifood',vIf,'Entregas '))+`<div class="bar${pctMes>=100?'':' am'}"><i style="width:${pctMes}%"></i></div>`)}
     ${kpi('Dias com previsto batido',diasBat+' <span class="small muted">de '+plN(diasTrab,'trabalhado','trabalhados')+'</span>',diasTrab?'Até hoje o esperado era '+brl(metaAteHoje):'Lance os dias para acompanhar')}`)}
-  ${conviteIg()}
   ${blocoGanhos(ym,filtroTxt,G,IF,car)}
   ${blocoTanque(ym)}
   ${bloco('🧾 Despesas e resultado do mês',filtroTxt,`
@@ -8202,7 +8196,7 @@ function cardPassos(){
   return `<div class="card passos"><div class="passosHd"><h2 style="margin:0">🚀 Primeiros passos</h2><span class="small muted"><b>${n} de ${st.length}</b> concluídos</span></div>${sub?`<div class="small muted" style="margin:-2px 0 6px">${sub}</div>`:''}
     <div class="onbBar"><i style="width:${n/st.length*100}%"></i></div>
     ${ASSIST_ON&&(ent||!usoTrab())?`<div style="margin:4px 0 8px"><button class="btn" data-acao="${usoTrab()?'guia-ent':'guia-pes'}">▶ Começar o passo a passo</button></div>`:''}<div class="passosL">${st.map(p=>p.feito?`<span class="pOk">✓ ${p.t}</span>`:`<button class="pTodo" data-acao="passo:${p.k}">☐ ${p.t} ›</button>`).join('')}</div>
-    <div class="small muted" style="margin-top:6px">Cada item pendente abre o lançamento certo. <button class="lnk" data-acao="${ent?'guia-ifood':'guia'}">${ent?'Ver o guia de Entregas':'Ver o guia completo'}</button> · <button class="lnk" data-acao="passos-off">Dispensar</button></div></div>`;
+    <div class="small muted" style="margin-top:6px">Cada item pendente abre o lançamento certo. <button class="lnk" data-acao="${ent?'guia-ifood':'guia'}">${ent?'Ver o guia de Entregas':'Ver o guia completo'}</button> · <button class="lnk" data-acao="passos-off">Dispensar</button></div><div class="passosIg"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg><b>Siga o Rodaliq no Instagram</b><span aria-hidden="true">·</span><a class="lnk" href="https://www.instagram.com/rodaliq.app/" target="_blank" rel="noopener noreferrer">Ver perfil</a></div></div>`;
 }
 
 /* ---------- 6. Reservas para despesas grandes ---------- */
@@ -9334,7 +9328,7 @@ function vPainelPessoal(){ // Painel de quem usa o veículo só no dia a dia: cu
   const ym=UI.mes;
   return `${cardPassos()}${mvDesde()}<div class="toolbar">${monthPicker(mvInicio())}</div>${mvChips()}${mesNota(mvVeics())}
     ${(()=>{if(!caronaOn())return '';const c=caronaMes(ym);return c.length?`<div class="note small" style="margin-bottom:10px">🚗 Você lançou <b>${c.length}</b> ${c.length===1?'viagem ou carona':'viagens e caronas'} neste mês (<b>${brl(sum(c,r=>r.valor))}</b>). Esse valor não entra em meta nem é tratado como ganho. <button class="lnk" data-mv="ir-carona">Abrir Viagens e caronas</button></div>`:''})()}
-    ${mvTopo(ym,1)}<div style="height:12px"></div>${conviteIg()}${mvLembretesHtml(4)}`}
+    ${mvTopo(ym,1)}<div style="height:12px"></div>${mvLembretesHtml(4)}`}
 $('#view').addEventListener('click',e=>{
   const b=e.target.closest('[data-mv]');if(!b)return;const [a,x]=b.dataset.mv.split(/:(.*)/s);
   if(a==='veic'){UI.mv=x;render();return}
@@ -9632,6 +9626,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#optWrap'))$('#optMe
 const MENU_ACOES={foto:formFoto,falar:formFalar,apoio:formApoiar,corrigir:async()=>{try{await ajuCarregar()}catch(e){}meusDados()},excluir:formExcluirConta,cfg:formCfg,veic:formVeic,perc:formPercursos,parc:formParceiros,cnh:formCnh,tema:formTema,onb:()=>primeiroAcesso(false),termos:()=>verTermos(),aud:verAuditoria,pass:formSenha,mfa:mfaTela,prevap:()=>prevApoiador(true),avisos:()=>formAvisos(),exp:exportar,imp:()=>$('#impFile').click(),desf:desfazImportacao,out:sair,outall:sairTodos};
 const menuClique=id=>e=>{const b=e.target.closest('[data-m]');if(!b)return;$(id).classList.add('hidden');const f=MENU_ACOES[b.dataset.m];if(f)f()};
 $('#optMenu').onclick=menuClique('#optMenu');
+$('#mIg').addEventListener('click',()=>$('#optMenu').classList.add('hidden'));
 $('#perfMenu').onclick=menuClique('#perfMenu');
 $('#perfBtn').onclick=e=>{e.stopPropagation();$('#bellMenu').classList.add('hidden');$('#optMenu').classList.add('hidden');const m=$('#perfMenu');m.classList.toggle('hidden');if(!m.classList.contains('hidden')){rastro('aviso:perfil');posMenu(m,$('#perfBtn'))}};;
 (()=>{const h=(location.hash||'').slice(1);if(['painel','corridas','carona','custos','multas','impostos','relatorios','rodacalc','reservas'].includes(h))UI.tab=h})();
