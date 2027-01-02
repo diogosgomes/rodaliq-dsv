@@ -9283,7 +9283,7 @@ function mvLembretesHtml0(max){
   h+=M.map(mvLembreteLinha).join('');
   return h+(max&&L.length>max?`<div class="small muted" style="margin-top:6px">Mais ${L.length-max} em <button class="lnk" data-mv="ir-lemb">${esc(mvNome())}</button>.</div>`:'')+'</div>'}
 function formLembrete(r){
-  r=r||{nome:'',data:'',veiculo:'',anual:false};
+  r=r||{nome:'',data:'',veiculo:VEICS().length===1?VEICS()[0]:'',anual:false}; // lembrete novo com um veículo só já vem com ele
   // bicicleta: as categorias do lembrete são as mesmas de Custos; carro e moto seguem a lista geral
   const catsLemb=v=>{const n=v||(soBikeV()?cfg().veiculoPadrao:'');if(ehBikeV(n))return catsCusto(n,r.categ);const l=CATS_FORM.filter(c=>c!=='Alimentação');return r.categ&&!l.includes(r.categ)?[...l,r.categ]:l};
   const f=openForm({titulo:r.id?'Editar lembrete':'Novo lembrete',sub:'O Rodaliq avisa quando o prazo chegar.',
