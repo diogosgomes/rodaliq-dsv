@@ -52,7 +52,9 @@ a{color:var(--blue)}
 .donoBtn{background:none;border:0;padding:4px;color:var(--muted);cursor:pointer;border-radius:10px;line-height:0}.donoBtn{display:inline-flex;align-items:center;gap:6px}.donoTx{font-size:12px;font-weight:600;line-height:1.1;text-align:left;max-width:92px}.donoBtn:hover{color:var(--ink);background:var(--card)}
 /* o copo visível sem disputar a tela nem com o logo: contorno âmbar fino e pequeno; o ::after mantém a área de toque */
 #donoBtn{position:relative;min-height:32px;padding:1px 9px 1px 7px;gap:4px;border:1.5px solid var(--amber);border-radius:999px;color:var(--ink)}
-.copoIco{display:inline-block;width:.82em;height:1.28em;vertical-align:-.22em}
+.copoIco{display:inline-block;width:.82em;height:1.28em;vertical-align:-.22em;margin-right:.25em}
+h2 .copoIco{margin-right:.4em}
+.ajIc .copoIco{margin:0}
 #donoBtn::after{content:'';position:absolute;inset:-6px -2px}
 #donoBtn svg{width:15px;height:20px}
 #donoBtn .donoTx{font-size:10.5px;font-weight:600;max-width:82px}.donoW{animation:donoOnda 3.2s linear infinite}@keyframes donoOnda{from{transform:translateX(0)}to{transform:translateX(20px)}}@media (prefers-reduced-motion:reduce){.donoW{animation:none}}
