@@ -9247,7 +9247,8 @@ function formMvAjuste(){
 // ---- lembretes
 const mvLembretesCad=()=>cfg().lembretes||[];
 const mvDiasAte=iso=>Math.round((new Date(iso+'T12:00:00')-new Date(hoje()+'T12:00:00'))/86400000);
-function mvProximaData(l){let d=l.data;if(l.anual){while(d<hoje()){const y=+d.slice(0,4)+1;d=y+d.slice(4)}}return d}
+// a data gravada é a ocorrência em aberto: só o "Lançar" (ou editar a data) passa para a seguinte
+function mvProximaData(l){return l.data}
 function mvLembretes(){
   const L=[];
   mvLembretesCad().filter(l=>!l.veiculo||mvFv({veiculo:l.veiculo})).forEach(l=>{const d=mvProximaData(l);L.push({ic:'🔔',nome:l.nome,det:l.veiculo||'',data:d,dias:mvDiasAte(d),ord:mvDiasAte(d),id:l.id})});
@@ -9289,12 +9290,14 @@ function formLembrete(r){
       {k:'categ',l:'Categoria (opcional)',t:'select',op:['',...catsLemb(r.veiculo)],help:'Será a categoria do custo quando você lançar este lembrete como gasto (botão Lançar, na lista de lembretes).'},
       {k:'anual',l:'Repetir',t:'check',txt:'Repetir todo ano',full:1}],
     val:r,onSave:o=>{const nome=String(o.nome||'').trim();if(!nome)return 'Diga o que lembrar.';if(!o.data)return 'Informe a data.';
-      const l=cfg().lembretes||(cfg().lembretes=[]),reg={id:r.id||uid('lb'),nome,data:o.data,veiculo:o.veiculo||'',categ:o.categ||'',anual:!!o.anual},i=l.findIndex(x=>x.id===reg.id);if(i>=0)l[i]=reg;else l.push(reg);
+      const l=cfg().lembretes||(cfg().lembretes=[]),reg={id:r.id||uid('lb'),nome,data:o.data,veiculo:o.veiculo||'',categ:o.categ||'',anual:!!o.anual},i=l.findIndex(x=>x.id===reg.id);
+      if(reg.anual){const mudou=!r.id||o.data!==r.data;reg.dia=!mudou&&r.dia?r.dia:+o.data.slice(8);if(mudou)while(reg.data<hoje())reg.data=mvLembProx(reg)} // data nova já passada vale a próxima
+      if(i>=0)l[i]=reg;else l.push(reg);
       mvBlocoSet('lembretes',1);rastro('salvou:meuveiculo');salvar('tb_config');render()},
     onDel:r.id?()=>{cfg().lembretes=mvLembretesCad().filter(x=>x.id!==r.id);salvar('tb_config');render()}:null});
   f.g('veiculo').addEventListener('change',()=>{const s=f.g('categ'),cur=s.value,l=catsLemb(f.g('veiculo').value);s.innerHTML=['',...l].map(c=>`<option value="${esc(c)}">${esc(catRot(c))}</option>`).join('');s.value=l.includes(cur)?cur:''})}
 // V165: "Lançar" no lembrete cadastrado: abre o custo já preenchido; ao salvar, o lembrete anual vai para o ano seguinte e o que não repete é encerrado
-function mvLembProx(l){const d=mvProximaData(l);return (+d.slice(0,4)+1)+d.slice(4)}
+function mvLembProx(l){const y=+l.data.slice(0,4)+1,m=l.data.slice(5,7),dia=l.dia||+l.data.slice(8);return y+'-'+m+'-'+String(Math.min(dia,new Date(y,+m,0).getDate())).padStart(2,'0')}
 function mvLancarLembrete(id){const l=mvLembretesCad().find(y=>y.id===id);if(!l)return;
   formCusto({data:hoje(),cat:l.categ||'Outros',veiculo:l.veiculo||cfg().veiculoPadrao,desc:l.nome,_lemb:l.id})}
 function mvLembAvanca(id){const l=mvLembretesCad().find(y=>y.id===id);if(!l)return;
