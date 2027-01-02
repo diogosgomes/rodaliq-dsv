@@ -1337,8 +1337,8 @@ function alertas(){
     else if(v&&v<=lim){const du=diasUteis(hj,v);out.push({n:'a',t:`Multa vence em ${du} ${du===1?'dia útil':'dias úteis'} (${fmtBR(v)}): ${val}${mDesc(r)} (${r.veiculo}).`,tab:'multas',multa:r.id})}
     else if(!v)out.push({n:'a',t:`Multa a pagar sem vencimento informado${r.motivo?': '+r.motivo:''} (${r.veiculo}).`,tab:'multas',multa:r.id})});
   // V165: lembretes cadastrados em Meu veículo avisam também no sino (vermelho em 15 dias ou menos, amarelo em 30)
-  if(recVe('pessoal'))(cfg().lembretes||[]).forEach(l=>{const d=mvProximaData(l),dias=mvDiasAte(d),nm='“'+l.nome+'”'+(l.veiculo?' ('+l.veiculo+')':'');if(dias>30)return;
-    out.push({n:dias<=15?'r':'a',lemb:l.id,tab:'meuveiculo',t:dias<0?`Lembrete ${nm} venceu em ${fmtBR(d)}.`:dias===0?`Lembrete ${nm} vence hoje.`:`Lembrete ${nm} vence em ${dias} ${dias===1?'dia':'dias'} (${fmtBR(d)}).`,nota:'Toque para abrir os lembretes. Quando pagar, use o botão Lançar no lembrete.'})});
+  if(recVe('pessoal'))(cfg().lembretes||[]).forEach(l=>{const d=mvProximaData(l),dias=mvDiasAte(d),nm='“'+l.nome+'”'+(l.veiculo?' ('+l.veiculo+')':'');if(dias>(l.mensal?7:30))return; // mensal avisa 7 dias antes, como as despesas programadas
+    out.push({n:dias<=(l.mensal?0:15)?'r':'a',lemb:l.id,tab:'meuveiculo',t:dias<0?`Lembrete ${nm} venceu em ${fmtBR(d)}.`:dias===0?`Lembrete ${nm} vence hoje.`:`Lembrete ${nm} vence em ${dias} ${dias===1?'dia':'dias'} (${fmtBR(d)}).`,nota:'Toque para abrir os lembretes. Quando pagar, use o botão Lançar no lembrete.'})});
   const p=pontosCnh();if(!semMultasV()&&p.pts>=Math.ceil(p.lim*.75))out.push({n:p.pts>=p.lim?'r':'a',t:`Pontos na CNH: ${p.pts} de ${p.lim} nos últimos 12 meses${p.pts>=p.lim?' (limite atingido)':''}.${p.ear?' Limite de 40 por ter EAR.':''}`,tab:'multas'});
   const c=foraBR()?null:cnhInfo();if(c&&!c.fora){
     if(c.vencida){const dv=-c.d,lim=isoOf(new Date(new Date(cfg().cnh.validade+'T12:00:00').getTime()+30*864e5));out.unshift(dv<=30?{n:'r',crit:1,t:`CNH vencida há ${dv} ${dv===1?'dia':'dias'}: você tem até ${fmtBR(lim)} para renovar sem multa.`,nota:'Depois de atualizar a validade no círculo do topo > Meu perfil, o alerta some.',tab:'cnh'}:{n:'r',crit:1,t:'CNH vencida há mais de 30 dias: dirigir agora é infração gravíssima.',nota:`Venceu em ${fmtBR(cfg().cnh.validade)}. Renove e atualize a validade: toque no círculo do topo > Meu perfil.`,tab:'cnh'})}
@@ -2665,7 +2665,7 @@ function formCusto(r){
       upsert('tb_custos',Object.assign({id:r.id||uid('k')},o));if(r._lemb)mvLembAvanca(r._lemb)},
     onDel:r.id?()=>remover('tb_custos',r.id):null});
   if(r._lemb){const l=mvLembretesCad().find(y=>y.id===r._lemb);if(l){const fg=f.ov.querySelector('.fgrid'),b=document.createElement('div');b.className='note small';b.style.cssText='margin:8px 0';
-    b.innerHTML='🔔 Lançando o lembrete “'+esc(l.nome)+'”. '+'Ao salvar, o custo entra na aba <b>Custos</b> automaticamente e '+(l.anual?'o lembrete passa para '+fmtBR(mvLembProx(l))+' (repete todo ano).':'o lembrete sai da lista, pois não se repete.');fg.parentNode.insertBefore(b,fg);
+    b.innerHTML='🔔 Lançando o lembrete “'+esc(l.nome)+'”. '+'Ao salvar, o custo entra na aba <b>Custos</b> automaticamente e '+(l.anual||l.mensal?'o lembrete passa para '+fmtBR(mvLembProx(l))+' (repete todo '+(l.mensal?'mês':'ano')+').':'o lembrete sai da lista, pois não se repete.');fg.parentNode.insertBefore(b,fg);
     const v=f.g('valor');if(v)setTimeout(()=>{try{v.focus()}catch(e){}},50)}}
   // V111: combustível, rótulos e categorias seguem a motorização do veículo escolhido
   const rebCat=()=>{const sel=f.g('cat'),nome=f.g('veiculo').value,at=sel.value,l=catsCusto(nome,r.cat);
@@ -8323,6 +8323,7 @@ function agAuto(a,b){const out=[],hj=hoje();
   try{const ano=+mesAtual().slice(0,4);if(!recOff('impostos'))[ano-1,ano,ano+1].forEach(an=>linhasAno(an).forEach(l=>{if(l.darf>0&&!l.reg.pago&&l.venc>=a&&l.venc<=b)out.push({dia:l.venc,t:'🧾 DARF de '+mesNome(l.ym)+' · '+brl(l.darf),tab:'impostos'})}))}catch(e){}
   if(recVe('pessoal'))(cfg().lembretes||[]).forEach(l=>{if(!l.data)return;const nm='🔔 '+l.nome+(l.veiculo?' · '+l.veiculo:'');
     if(l.anual){for(let y=+a.slice(0,4);y<=+b.slice(0,4);y++){const d=y+l.data.slice(4);if(d>=l.data&&d>=a&&d<=b)out.push({dia:d,t:nm,tab:'meuveiculo'})}}
+    else if(l.mensal){const x={data:l.data,dia:l.dia,mensal:true};while(x.data<=b){if(x.data>=a)out.push({dia:x.data,t:nm,tab:'meuveiculo'});x.data=mvLembProx(x)}}
     else if(l.data>=a&&l.data<=b)out.push({dia:l.data,t:nm,tab:'meuveiculo'})}); // V165: lembretes cadastrados em Meu veículo
   (semMultasV()?[]:S.tb_multas).filter(r=>!r.pagto&&dataIso(r.venc)&&r.venc>=a&&r.venc<=b).forEach(r=>out.push({dia:r.venc,t:(r.venc<hj?'🚨 Multa vencida · ':'🚨 Multa vence · ')+brl(r.vDesc??r.vOrig)+' · '+r.motivo,tab:'multas'}));
   if(!recOff('reservas'))reservas().forEach(r=>rvParc(r).forEach((p,k,A)=>{if(!p.pago&&p.venc>=a&&p.venc<=b)out.push({dia:p.venc,t:'📅 '+r.nome+(A.length>1?' ('+(k+1)+'/'+A.length+')':'')+' · '+brl(p.valor),tab:'reservas'})}));
@@ -8698,7 +8699,7 @@ function guiaEntregas(){
     custo:()=>PES?eIn('Categoria · Valor','Seguro · R$ 300,00')+`<div class="small" style="font-weight:700;margin-top:5px">Uso do gasto</div>`+eCh(['Pessoal','Família','Dividir'],1):bike()?eIn('Categoria · Valor','Manutenção · R$ 45,00')+eIn('Descrição','Troca da câmara de ar'):eIn('Categoria · Valor','Manutenção · R$ 120,00')+eIn('Descrição','Troca do kit de transmissão'),
     litros:()=>eIn('Litros · Valor','40 · R$ 220,00')+eIn('Km do veículo','10.400')+eRes('Preço por litro: R$ 5,50'),
     traj:()=>eCh(['Casa ↔ Trabalho','Casa ↔ Escola'],0)+eIn('Km de ida','6 · ✓ volta (2×)')+eCh(['Seg a sex'],0)+eRes('≈ 264 km por mês'),
-    lemb:()=>eIn('O que lembrar',foraBR()?'Seguro':'IPVA')+eIn('Data · Repetir','28/01/2027 · ✓ todo ano')+eRes('🔔 avisa quando estiver perto'),
+    lemb:()=>eIn('O que lembrar',foraBR()?'Seguro':'IPVA')+eIn('Data · Repetir','28/01/2027 · Todo ano')+eRes('🔔 avisa quando estiver perto'),
     carne:()=>eIn('Mês anterior · Rendimento bruto','R$ 4.500,00')+eRes('Imposto estimado calculado pelo app'),
     cnh:()=>eIn('Como você usa seu veículo','Entregas')+eIn('Veículo','Bicicleta')};
   const exemplo=k=>{const f=EXM[k];if(!f)return '';let h='';try{h=f()}catch(e){return ''}return h?`<div style="margin:0 0 10px;border:1px dashed var(--line);border-radius:10px;padding:8px 10px;background:var(--bg,#f8faff)"><div class="small muted" style="font-weight:800;text-transform:uppercase;letter-spacing:.4px">Exemplo</div>${h}</div>`:''};
@@ -9251,7 +9252,7 @@ const mvDiasAte=iso=>Math.round((new Date(iso+'T12:00:00')-new Date(hoje()+'T12:
 function mvProximaData(l){return l.data}
 function mvLembretes(){
   const L=[];
-  mvLembretesCad().filter(l=>!l.veiculo||mvFv({veiculo:l.veiculo})).forEach(l=>{const d=mvProximaData(l);L.push({ic:'🔔',nome:l.nome,det:l.veiculo||'',data:d,dias:mvDiasAte(d),ord:mvDiasAte(d),id:l.id})});
+  mvLembretesCad().filter(l=>!l.veiculo||mvFv({veiculo:l.veiculo})).forEach(l=>{const d=mvProximaData(l);L.push({ic:'🔔',nome:l.nome,det:l.veiculo||'',data:d,dias:mvDiasAte(d),ord:mvDiasAte(d),id:l.id,mensal:!!l.mensal})});
   if(recVe('reservas'))reservas().filter(r=>!rvQuitada(r)).forEach(r=>{const p=rvProx(r);if(!p||!p.venc)return;if(r.veiculo&&!mvFv({veiculo:r.veiculo}))return;const d=mvDiasAte(p.venc);if(d>90)return;L.push({ic:'📅',nome:r.nome,det:'Despesa programada · '+brl(p.valor),data:p.venc,dias:d,ord:d,auto:'reservas'})});
   // multa em aberto, vencida ou a vencer em até 10 dias (mesma regra da faixa de alerta)
   if(!semMultasV())S.tb_multas.filter(r=>!r.pagto&&dataIso(r.venc)).forEach(r=>{if(r.veiculo&&!mvFv({veiculo:r.veiculo}))return;const d=mvDiasAte(r.venc);if(d>10)return;L.push({ic:'🚨',nome:'Multa a pagar',det:[r.motivo,brl(r.vDesc||r.vOrig),r.veiculo].filter(Boolean).join(' · '),data:r.venc,dias:d,ord:d,auto:'multas'})});
@@ -9265,20 +9266,20 @@ function mvLembretes(){
 // V165: Lançar escrito; Editar e Excluir só com ícone (com nome ao pousar o mouse e para leitor de tela). Dentro da linha do item (classe "in") ou numa linha própria (viagens)
 const mvAcoes=(tipo,id,nome,dentro,pre)=>`<div class="mvAc${dentro?' in':''}">${pre||''}${tipo==='lembrete'?`<button type="button" class="btn sm" data-mv="lanc-lembrete:${esc(id)}" aria-label="Lançar o lembrete ${esc(nome)} como custo">Lançar</button>`:''}<button type="button" class="btn sec sm mvIc" data-mv="ed-${tipo}:${esc(id)}" aria-label="Editar ${esc(nome)}" title="Editar">✎</button><button type="button" class="btn sec sm mvIc" data-mv="ex-${tipo}:${esc(id)}" aria-label="Excluir ${esc(nome)}" title="Excluir">🗑</button></div>`;
 function mvLembreteLinha(l){
-  const venc=l.dias!=null?l.dias<0:l.km<=0,verm=venc||(l.dias!=null&&l.dias<=15),urg=l.dias!=null?l.dias<=30:l.km<=300; // V165: vermelho em 15 dias ou menos (ou vencido), amarelo em 30 dias ou menos
+  const venc=l.dias!=null?l.dias<0:l.km<=0,verm=venc||(l.dias!=null&&l.dias<=(l.mensal?0:15)),urg=l.dias!=null?l.dias<=(l.mensal?7:30):l.km<=300; // V165: vermelho em 15 dias ou menos (ou vencido), amarelo em 30 dias ou menos
   const quando=l.km!=null?(l.km<=0?'vencido':'faltam '+fmtNum(l.km)+' km'):(l.dias<0?'venceu há '+(-l.dias)+(l.dias===-1?' dia':' dias'):l.dias===0?'hoje':l.dias===1?'amanhã':'em '+l.dias+' dias');
   return `<div class="row"><div class="main"><span aria-hidden="true">${l.ic}</span> <b>${esc(l.nome)}</b><br><span class="small muted">${esc(l.det||'')}${l.data?(l.det?' · ':'')+fmtBR(l.data):''}</span></div><div style="text-align:right"><span class="tag ${verm?'r':urg?'a':'g'}">${verm?'⚠ ':''}${quando}</span></div>${l.id?mvAcoes('lembrete',l.id,l.nome,1):''}</div>`}
 function mvLembretesHtml(max){const h0=mvLembretesHtml0(max);if(max)return h0;
-  const L=mvLembretes();let nV=0,nR=0,nA=0,nK=0;
-  L.forEach(l=>{if(l.dias!=null){if(l.dias<0)nV++;else if(l.dias<=15)nR++;else if(l.dias<=30)nA++}else if(l.km!=null){if(l.km<=0)nV++;else if(l.km<=300)nK++}});
+  const L=mvLembretes();let nV=0,nR=0,nA=0,nK=0,nAv=0;
+  L.forEach(l=>{if(l.dias!=null){if(l.dias>=0&&l.dias<=(l.mensal?7:30))nAv++;if(l.dias<0)nV++;else if(l.dias<=(l.mensal?0:15))nR++;else if(l.dias<=30)nA++}else if(l.km!=null){if(l.km<=0)nV++;else if(l.km<=300)nK++}});
   const p=[];if(nV)p.push('⚠ '+nV+' '+(nV===1?'vencido':'vencidos'));if(nR+nA)p.push((nR&&!nV?'⚠ ':'')+(nR+nA)+' <span class="mvLg">'+(nR+nA===1?'vence':'vencem')+' </span>em até 30 dias');if(nK)p.push(nK+' '+(nK===1?'perto':'perto')+' dos km');
-  const cor=nV||nR?'#b3261e':(nA||nK?'#8a5a00':''),res=L.length+(p.length?' · <b'+(cor?' style="color:'+cor+'"':'')+'>'+p.join(' · ')+'</b>':'');
+  const cor=nV||nR?'#b3261e':(nAv||nK?'#8a5a00':''),res=L.length+(p.length?' · <b'+(cor?' style="color:'+cor+'"':'')+'>'+p.join(' · ')+'</b>':'');
   return mvColapsa('lembretes',h0,L.length?res:'nenhum ainda')}
 function mvLembretesHtml0(max){
   const L=mvLembretes(),M=max?L.slice(0,max):L;
   let h=`<div class="card"${max?'':' id="mvLemb" style="scroll-margin-top:72px"'}><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h2 style="margin:0">Lembretes</h2><span style="flex:1"></span>${max?'':'<button class="btn sm" data-mv="novo-lembrete">＋ Lembrete</button>'}</div>`;
   if(!M.length)return h+`<div class="small muted">Nada vencendo por agora. ${bikeComumV()?'Crie lembretes de seguro, revisão ou o que quiser.':`Crie lembretes de ${soBikeV()?'':(foraBR()?'imposto do veículo':'IPVA')+', '}seguro, revisão ou o que quiser. ${foraBR()?(recVe('reservas')?'As despesas programadas, a troca de óleo e a revisão por km':'A troca de óleo e a revisão por km'):(semMultasV()?(recVe('reservas')?'As despesas programadas, a CNH':'A CNH'):(recVe('reservas')?'As despesas programadas, as multas, a CNH':'As multas, a CNH'))+', a troca de óleo e a revisão por km'} aparecem aqui sozinhas quando estiverem perto de vencer.`}</div></div>`;
-  if(!max&&M.some(l=>l.id))h+=`<div class="small muted" style="margin:0 0 8px">${'<b>Lançar</b> registra o pagamento na aba Custos e reagenda o lembrete (se repete todo ano) ou o retira da lista.'}</div>`;
+  if(!max&&M.some(l=>l.id))h+=`<div class="small muted" style="margin:0 0 8px">${'<b>Lançar</b> registra o pagamento na aba Custos e reagenda o lembrete (se repete) ou o retira da lista.'}</div>`;
   h+=M.map(mvLembreteLinha).join('');
   return h+(max&&L.length>max?`<div class="small muted" style="margin-top:6px">Mais ${L.length-max} em <button class="lnk" data-mv="ir-lemb">${esc(mvNome())}</button>.</div>`:'')+'</div>'}
 function formLembrete(r){
@@ -9288,20 +9289,21 @@ function formLembrete(r){
   const f=openForm({titulo:r.id?'Editar lembrete':'Novo lembrete',sub:'O Rodaliq avisa quando o prazo chegar.',
     campos:[{k:'nome',l:'O que lembrar?',t:'text',req:1,full:1,ph:soBikeV()?'Ex.: seguro, revisão da bicicleta':foraBR()?'Ex.: seguro, revisão dos 20 mil km':'Ex.: IPVA, seguro, revisão dos 20 mil km'},{k:'data',l:'Data',t:'date',req:1,allowFuture:1},{k:'veiculo',l:'Veículo (opcional)',t:'select',op:['',...VEICS()]},
       {k:'categ',l:'Categoria (opcional)',t:'select',op:['',...catsLemb(r.veiculo)],help:'Será a categoria do custo quando você lançar este lembrete como gasto (botão Lançar, na lista de lembretes).'},
-      {k:'anual',l:'Repetir',t:'check',txt:'Repetir todo ano',full:1}],
-    val:r,onSave:o=>{const nome=String(o.nome||'').trim();if(!nome)return 'Diga o que lembrar.';if(!o.data)return 'Informe a data.';
-      const l=cfg().lembretes||(cfg().lembretes=[]),reg={id:r.id||uid('lb'),nome,data:o.data,veiculo:o.veiculo||'',categ:o.categ||'',anual:!!o.anual},i=l.findIndex(x=>x.id===reg.id);
-      if(reg.anual){const mudou=!r.id||o.data!==r.data;reg.dia=!mudou&&r.dia?r.dia:+o.data.slice(8);if(mudou)while(reg.data<hoje())reg.data=mvLembProx(reg)} // data nova já passada vale a próxima
+      {k:'rep',l:'Repetir',t:'select',op:['Não repetir','Todo mês','Todo ano'],full:1}],
+    val:Object.assign({},r,{rep:r.mensal?'Todo mês':r.anual?'Todo ano':'Não repetir'}),onSave:o=>{const nome=String(o.nome||'').trim();if(!nome)return 'Diga o que lembrar.';if(!o.data)return 'Informe a data.';
+      const l=cfg().lembretes||(cfg().lembretes=[]),reg={id:r.id||uid('lb'),nome,data:o.data,veiculo:o.veiculo||'',categ:o.categ||'',anual:o.rep==='Todo ano'},i=l.findIndex(x=>x.id===reg.id);
+      if(o.rep==='Todo mês')reg.mensal=true;
+      if(reg.anual||reg.mensal){const mudou=!r.id||o.data!==r.data;reg.dia=!mudou&&r.dia?r.dia:+o.data.slice(8);if(mudou)while(reg.data<hoje())reg.data=mvLembProx(reg)} // data nova já passada vale a próxima
       if(i>=0)l[i]=reg;else l.push(reg);
       mvBlocoSet('lembretes',1);rastro('salvou:meuveiculo');salvar('tb_config');render()},
     onDel:r.id?()=>{cfg().lembretes=mvLembretesCad().filter(x=>x.id!==r.id);salvar('tb_config');render()}:null});
   f.g('veiculo').addEventListener('change',()=>{const s=f.g('categ'),cur=s.value,l=catsLemb(f.g('veiculo').value);s.innerHTML=['',...l].map(c=>`<option value="${esc(c)}">${esc(catRot(c))}</option>`).join('');s.value=l.includes(cur)?cur:''})}
-// V165: "Lançar" no lembrete cadastrado: abre o custo já preenchido; ao salvar, o lembrete anual vai para o ano seguinte e o que não repete é encerrado
-function mvLembProx(l){const y=+l.data.slice(0,4)+1,m=l.data.slice(5,7),dia=l.dia||+l.data.slice(8);return y+'-'+m+'-'+String(Math.min(dia,new Date(y,+m,0).getDate())).padStart(2,'0')}
+// V165: "Lançar" no lembrete cadastrado: abre o custo já preenchido; ao salvar, o lembrete que repete vai para o mês ou ano seguinte e o que não repete é encerrado
+function mvLembProx(l){const t=+l.data.slice(5,7)-1+(l.mensal?1:12),y=+l.data.slice(0,4)+Math.floor(t/12),m=t%12+1,dia=l.dia||+l.data.slice(8);return y+'-'+String(m).padStart(2,'0')+'-'+String(Math.min(dia,new Date(y,m,0).getDate())).padStart(2,'0')}
 function mvLancarLembrete(id){const l=mvLembretesCad().find(y=>y.id===id);if(!l)return;
   formCusto({data:hoje(),cat:l.categ||'Outros',veiculo:l.veiculo||cfg().veiculoPadrao,desc:l.nome,_lemb:l.id})}
 function mvLembAvanca(id){const l=mvLembretesCad().find(y=>y.id===id);if(!l)return;
-  let msg;if(l.anual){l.data=mvLembProx(l);msg='Custo lançado na aba Custos · lembrete reagendado para '+fmtBR(l.data)}else{cfg().lembretes=mvLembretesCad().filter(y=>y.id!==id);msg='Custo lançado na aba Custos · lembrete retirado da lista'}
+  let msg;if(l.anual||l.mensal){l.data=mvLembProx(l);msg='Custo lançado na aba Custos · lembrete reagendado para '+fmtBR(l.data)}else{cfg().lembretes=mvLembretesCad().filter(y=>y.id!==id);msg='Custo lançado na aba Custos · lembrete retirado da lista'}
   salvar('tb_config');render();toast(msg,4500)}
 // ---- telas
 // V137+: o Meu veículo não navega para meses anteriores ao início do veículo (menor entre a data "Desde" e o primeiro custo/multa dos veículos escolhidos)
