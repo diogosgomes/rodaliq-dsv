@@ -9272,7 +9272,9 @@ function mvLembreteLinha(l){
 function mvLembretesHtml(max){const h0=mvLembretesHtml0(max);if(max)return h0;
   const L=mvLembretes();let nV=0,nR=0,nA=0,nK=0,nAv=0;
   L.forEach(l=>{if(l.dias!=null){if(l.dias>=0&&l.dias<=(l.mensal?7:30))nAv++;if(l.dias<0)nV++;else if(l.dias<=(l.mensal?0:15))nR++;else if(l.dias<=30)nA++}else if(l.km!=null){if(l.km<=0)nV++;else if(l.km<=300)nK++}});
-  const p=[];if(nV)p.push('⚠ '+nV+' '+(nV===1?'vencido':'vencidos'));if(nR+nA)p.push((nR&&!nV?'⚠ ':'')+(nR+nA)+' <span class="mvLg">'+(nR+nA===1?'vence':'vencem')+' </span>em até 30 dias');if(nK)p.push(nK+' '+(nK===1?'perto':'perto')+' dos km');
+  const p=[];if(nV)p.push('⚠ '+nV+' '+(nV===1?'vencido':'vencidos'));const um=nR+nA===1&&L.find(l=>l.dias!=null&&l.dias>=0&&l.dias<=30); // um só na janela: mostra o prazo dele
+  if(um)p.push((nR&&!nV?'⚠ ':'')+'1 vence '+(um.dias===0?'hoje':um.dias===1?'amanhã':'em '+um.dias+' dias'));
+  else if(nR+nA)p.push((nR&&!nV?'⚠ ':'')+(nR+nA)+' <span class="mvLg">vencem </span>em até 30 dias');if(nK)p.push(nK+' '+(nK===1?'perto':'perto')+' dos km');
   const cor=nV||nR?'#b3261e':(nAv||nK?'#8a5a00':''),res=L.length+(p.length?' · <b'+(cor?' style="color:'+cor+'"':'')+'>'+p.join(' · ')+'</b>':'');
   return mvColapsa('lembretes',h0,L.length?res:'nenhum ainda')}
 function mvLembretesHtml0(max){
